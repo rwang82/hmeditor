@@ -446,7 +446,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				
 				pEditorGatewayL = g_instanceEditorL.GetGateway();
 				uFontIdLinkAddr = CreateLinkAddrFontId();
-				pStuffObjLinkAddr = new CStuffObjLinkAddr( _T("www.163.com"), uFontIdLinkAddr, pEditorGatewayL->GetCanvas() );
+				pStuffObjLinkAddr = new CStuffObjLinkAddr( _T("www.example.com"), uFontIdLinkAddr, pEditorGatewayL->GetCanvas() );
 				FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uFontIdLinkAddr );
 
 				if ( !pEditorGatewayL->CreateCurCaretPosObj( &pCurCaretPosObj ) )
