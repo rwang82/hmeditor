@@ -220,6 +220,4 @@ Demo 的运行时皮肤/图片资源在 `Debug/Image/` 与 `Release/Image/`(示�
 
 ## 许可证
 
-MIT——可自由使用,包括商业产品,只需保留版权声明。见 [LICENSE](LICENSE)(英文原文为准;[LICENSE.zh-CN.md](LICENSE.zh-CN.md) 为中文参考译文)。
-
-外部依赖 jsoncpp(从同级 `ThirdLib` 检出编入,不在本仓库内)遵循其自身许可(Public Domain / MIT),不受上述协议约束。
+待定——尚未选定许可证。在添加之前,代码按"保留所有权利"处理。
