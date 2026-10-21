@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{3AE989EA-B689-4D6F-A414-F88B4E2EF84F}</ProjectGuid>
+    <RootNamespace>HMEditor</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>18.0.12306.134</_ProjectFileVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <IntDir>$(Configuration)\</IntDir>
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
+    <IntDir>$(Configuration)\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>true</MinimalRebuild>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>Imm32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <TargetMachine>MachineX86</TargetMachine>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>Imm32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <TargetMachine>MachineX86</TargetMachine>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="CaretObjs\CaretObjBegin.cpp" />
+    <ClCompile Include="CaretObjs\CaretObjStone.cpp" />
+    <ClCompile Include="CaretObjs\CaretObjTxtSeg.cpp" />
+    <ClCompile Include="common\PatternFactory.cpp" />
+    <ClCompile Include="common\PatternObserver.cpp" />
+    <ClCompile Include="DataExport\DataExportJson.cpp" />
+    <ClCompile Include="DataExport\HMEditorDataExportBase.cpp" />
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderBase.cpp" />
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderHBITMAP.cpp" />
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderJson.cpp" />
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderUnicodeText.cpp" />
+    <ClCompile Include="DataImport\DataImportHBITMAP.cpp" />
+    <ClCompile Include="DataImport\DataImportJson.cpp" />
+    <ClCompile Include="DataImport\DataImportRawTextT.cpp" />
+    <ClCompile Include="DataImport\HMEditorDataImportBase.cpp" />
+    <ClCompile Include="dllmain.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+      </PrecompiledHeader>
+      <CompileAsManaged Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</CompileAsManaged>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+      </PrecompiledHeader>
+      <CompileAsManaged Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</CompileAsManaged>
+    </ClCompile>
+    <ClCompile Include="DragDrop\CFHMEditorJsonDropTarget.cpp" />
+    <ClCompile Include="DragDrop\CFTextDropTarget.cpp" />
+    <ClCompile Include="DragDrop\CFUnicodeTextDropTarget.cpp" />
+    <ClCompile Include="DragDrop\HMEditorDragData.cpp" />
+    <ClCompile Include="DragDrop\HMEditorDropSource.cpp" />
+    <ClCompile Include="DragDrop\HMEditorDropTarget.cpp" />
+    <ClCompile Include="DragDrop\HMEditorEnumFormatEtc.cpp" />
+    <ClCompile Include="EditorCmds\CmdDeletePickedObjs.cpp" />
+    <ClCompile Include="EditorCmds\CmdDeleteStuffObj.cpp" />
+    <ClCompile Include="EditorCmds\CmdDeleteStuffObjArray.cpp" />
+    <ClCompile Include="EditorCmds\CmdDeleteStuffObjById.cpp" />
+    <ClCompile Include="EditorCmds\CmdDeleteTxtDataInTxtSeg.cpp" />
+    <ClCompile Include="EditorCmds\CmdInsertStuffObjArray.cpp" />
+    <ClCompile Include="EditorCmds\CmdInsertStuffObjArrayToTxtSeg.cpp" />
+    <ClCompile Include="EditorCmds\CmdInsertTxtDataToTxtSeg.cpp" />
+    <ClCompile Include="EditorCmds\CmdSetAttribute.cpp" />
+    <ClCompile Include="ScrollDecorator\HMEditorScrollable.cpp" />
+    <ClCompile Include="ScrollDecorator\HMSBDefs.cpp" />
+    <ClCompile Include="ScrollDecorator\HMSBIADefault.cpp" />
+    <ClCompile Include="ScrollDecorator\HMSBStateInit.cpp" />
+    <ClCompile Include="ScrollDecorator\HMSBStatePressBtnArrow.cpp" />
+    <ClCompile Include="ScrollDecorator\HMSBStatePressBtnThumb.cpp" />
+    <ClCompile Include="ScrollDecorator\HMScrollBar.cpp" />
+    <ClCompile Include="ScrollDecorator\HMScrollBarImageAdaptorBase.cpp" />
+    <ClCompile Include="src\CanvasMonitor.cpp" />
+    <ClCompile Include="src\CaretMonitor.cpp" />
+    <ClCompile Include="src\CaretObjBase.cpp" />
+    <ClCompile Include="src\ClipboardPasteEngine.cpp" />
+    <ClCompile Include="src\EditorWndMsgHook.cpp" />
+    <ClCompile Include="src\FontDepository.cpp" />
+    <ClCompile Include="src\HMEditor.cpp" />
+    <ClCompile Include="src\HMEditorCanvas.cpp" />
+    <ClCompile Include="src\HMEditorCaretEngine.cpp" />
+    <ClCompile Include="src\HMEditorCfgParam.cpp" />
+    <ClCompile Include="src\HMEditorCmdBase.cpp" />
+    <ClCompile Include="src\HMEditorController.cpp" />
+    <ClCompile Include="src\HMEditorData.cpp" />
+    <ClCompile Include="src\HMEditorDrawGifEngine.cpp" />
+    <ClCompile Include="src\HMEditorDrawStuffObjTrigger.cpp" />
+    <ClCompile Include="src\HMEditorFocusEngine.cpp" />
+    <ClCompile Include="src\HMEditorFocusHive.cpp" />
+    <ClCompile Include="src\HMEditorGateway.cpp" />
+    <ClCompile Include="src\HMEditorLayoutEngine.cpp" />
+    <ClCompile Include="src\HMEditorMisc.cpp" />
+    <ClCompile Include="src\HMEditorPickEngine.cpp" />
+    <ClCompile Include="src\HMEditorRoot.cpp" />
+    <ClCompile Include="src\HMEditorView.cpp" />
+    <ClCompile Include="src\HMEditorViewOriginEngine.cpp" />
+    <ClCompile Include="src\HMEditorWMPCaretObj.cpp" />
+    <ClCompile Include="src\HMEditorWMPClipboard.cpp" />
+    <ClCompile Include="src\HMEditorWMPCmd.cpp" />
+    <ClCompile Include="src\HMEditorWMPCursor.cpp" />
+    <ClCompile Include="src\HMEditorWMPIME.cpp" />
+    <ClCompile Include="src\HMEditorWMPKeyboardInput.cpp" />
+    <ClCompile Include="src\HMEditorWMPMisc.cpp" />
+    <ClCompile Include="src\HMEditorWMPStuffObj.cpp" />
+    <ClCompile Include="src\HMEditorWMPZoomScale.cpp" />
+    <ClCompile Include="src\HMEditorWndMsgSink.cpp" />
+    <ClCompile Include="src\HMPhyCaret.cpp" />
+    <ClCompile Include="src\PickEngineStateInit.cpp" />
+    <ClCompile Include="src\PickEngineStateMoveStuffObj.cpp" />
+    <ClCompile Include="src\PickEngineStatePickSuccess.cpp" />
+    <ClCompile Include="src\PicObjBase.cpp" />
+    <ClCompile Include="src\PicObjBmp.cpp" />
+    <ClCompile Include="src\PicObjDepositoryTS.cpp" />
+    <ClCompile Include="src\PicObjGdiplus.cpp" />
+    <ClCompile Include="src\PicObjGif.cpp" />
+    <ClCompile Include="src\PositionObj.cpp" />
+    <ClCompile Include="src\StuffObjBase.cpp" />
+    <ClCompile Include="stdafx.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="StuffObjAttris\StuffObjAttriFont.cpp" />
+    <ClCompile Include="StuffObjAttris\StuffObjAttriTxtClr.cpp" />
+    <ClCompile Include="StuffObjs\StuffObjLineFeed.cpp" />
+    <ClCompile Include="StuffObjs\StuffObjPicGdiplus.cpp" />
+    <ClCompile Include="StuffObjs\StuffObjPicGif.cpp" />
+    <ClCompile Include="StuffObjs\StuffObjTab.cpp" />
+    <ClCompile Include="StuffObjs\StuffObjTxtSeg.cpp" />
+    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_reader.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_value.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_writer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="CaretObjs\CaretObjBegin.h" />
+    <ClInclude Include="CaretObjs\CaretObjStone.h" />
+    <ClInclude Include="CaretObjs\CaretObjTxtSeg.h" />
+    <ClInclude Include="Common\FuncPack.h" />
+    <ClInclude Include="Common\MemFuncPack.h" />
+    <ClInclude Include="common\PatternFactory.h" />
+    <ClInclude Include="common\PatternObserver.h" />
+    <ClInclude Include="DataExport\DataExportJson.h" />
+    <ClInclude Include="DataExport\HMEditorDataExportBase.h" />
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderBase.h" />
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderHBITMAP.h" />
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderJson.h" />
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderUnicodeText.h" />
+    <ClInclude Include="DataImport\DataImportHBITMAP.h" />
+    <ClInclude Include="DataImport\DataImportJson.h" />
+    <ClInclude Include="DataImport\DataImportRawTextT.h" />
+    <ClInclude Include="DataImport\HMEditorDataImportBase.h" />
+    <ClInclude Include="DragDrop\CFDropTargetBase.h" />
+    <ClInclude Include="DragDrop\CFHMEditorJsonDropTarget.h" />
+    <ClInclude Include="DragDrop\CFTextDropTarget.h" />
+    <ClInclude Include="DragDrop\CFUnicodeTextDropTarget.h" />
+    <ClInclude Include="DragDrop\HMEditorDragData.h" />
+    <ClInclude Include="DragDrop\HMEditorDropSource.h" />
+    <ClInclude Include="DragDrop\HMEditorDropTarget.h" />
+    <ClInclude Include="DragDrop\HMEditorEnumFormatEtc.h" />
+    <ClInclude Include="EditorCmds\CmdDeletePickedObjs.h" />
+    <ClInclude Include="EditorCmds\CmdDeleteStuffObj.h" />
+    <ClInclude Include="EditorCmds\CmdDeleteStuffObjArray.h" />
+    <ClInclude Include="EditorCmds\CmdDeleteStuffObjById.h" />
+    <ClInclude Include="EditorCmds\CmdDeleteTxtDataInTxtSeg.h" />
+    <ClInclude Include="EditorCmds\CmdInsertStuffObjArray.h" />
+    <ClInclude Include="EditorCmds\CmdInsertStuffObjArrayToTxtSeg.h" />
+    <ClInclude Include="EditorCmds\CmdInsertTxtDataToTxtSeg.h" />
+    <ClInclude Include="EditorCmds\CmdSetAttribute.h" />
+    <ClInclude Include="inc\CanvasMonitor.h" />
+    <ClInclude Include="inc\CaretMonitor.h" />
+    <ClInclude Include="inc\CaretObjBase.h" />
+    <ClInclude Include="inc\ClipboardPasteEngine.h" />
+    <ClInclude Include="inc\EditorWndMsgHook.h" />
+    <ClInclude Include="inc\FontDepository.h" />
+    <ClInclude Include="inc\HMEditor.h" />
+    <ClInclude Include="inc\HMEditorCanvas.h" />
+    <ClInclude Include="inc\HMEditorCaretEngine.h" />
+    <ClInclude Include="inc\HMEditorCfgParam.h" />
+    <ClInclude Include="inc\HMEditorCharConv.h" />
+    <ClInclude Include="inc\HMEditorCmdBase.h" />
+    <ClInclude Include="inc\HMEditorController.h" />
+    <ClInclude Include="inc\HMEditorData.h" />
+    <ClInclude Include="inc\HMEditorDefs.h" />
+    <ClInclude Include="inc\HMEditorDrawGifEngine.h" />
+    <ClInclude Include="inc\HMEditorDrawStuffObjTrigger.h" />
+    <ClInclude Include="inc\HMEditorEventDefs.h" />
+    <ClInclude Include="inc\HMEditorFocusEngine.h" />
+    <ClInclude Include="inc\HMEditorFocusHive.h" />
+    <ClInclude Include="inc\HMEditorGateway.h" />
+    <ClInclude Include="inc\HMEditorLayoutEngine.h" />
+    <ClInclude Include="inc\HMEditorMisc.h" />
+    <ClInclude Include="inc\HMEditorPickEngine.h" />
+    <ClInclude Include="inc\HMEditorRoot.h" />
+    <ClInclude Include="inc\HMEditorView.h" />
+    <ClInclude Include="inc\HMEditorViewOriginEngine.h" />
+    <ClInclude Include="inc\HMEditorWMPCaretObj.h" />
+    <ClInclude Include="inc\HMEditorWMPClipboard.h" />
+    <ClInclude Include="inc\HMEditorWMPCmd.h" />
+    <ClInclude Include="inc\HMEditorWMPCursor.h" />
+    <ClInclude Include="inc\HMEditorWMPIME.h" />
+    <ClInclude Include="inc\HMEditorWMPKeyboardInput.h" />
+    <ClInclude Include="inc\HMEditorWMPMisc.h" />
+    <ClInclude Include="inc\HMEditorWMPStuffObj.h" />
+    <ClInclude Include="inc\HMEditorWMPZoomScale.h" />
+    <ClInclude Include="inc\HMEditorWndMsgSink.h" />
+    <ClInclude Include="inc\HMPhyCaret.h" />
+    <ClInclude Include="inc\PickEngineStateInit.h" />
+    <ClInclude Include="inc\PickEngineStateMoveStuffObj.h" />
+    <ClInclude Include="inc\PickEngineStatePickSuccess.h" />
+    <ClInclude Include="inc\PicObjBase.h" />
+    <ClInclude Include="inc\PicObjBmp.h" />
+    <ClInclude Include="inc\PicObjDepositoryTS.h" />
+    <ClInclude Include="inc\PicObjGdiplus.h" />
+    <ClInclude Include="inc\PicObjGif.h" />
+    <ClInclude Include="inc\PositionObj.h" />
+    <ClInclude Include="inc\StuffObjAttributeBase.h" />
+    <ClInclude Include="inc\StuffObjBase.h" />
+    <ClInclude Include="inc\WndMsgSinkBase.h" />
+    <ClInclude Include="ScrollDecorator\HMEditorScrollable.h" />
+    <ClInclude Include="ScrollDecorator\HMSBDefs.h" />
+    <ClInclude Include="ScrollDecorator\HMSBIADefault.h" />
+    <ClInclude Include="ScrollDecorator\HMSBStateInit.h" />
+    <ClInclude Include="ScrollDecorator\HMSBStatePressBtnArrow.h" />
+    <ClInclude Include="ScrollDecorator\HMSBStatePressBtnThumb.h" />
+    <ClInclude Include="ScrollDecorator\HMScrollBar.h" />
+    <ClInclude Include="ScrollDecorator\HMScrollBarImageAdaptorBase.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="StuffObjAttris\StuffObjAttriFont.h" />
+    <ClInclude Include="StuffObjAttris\StuffObjAttriTxtClr.h" />
+    <ClInclude Include="StuffObjs\StuffObjLineFeed.h" />
+    <ClInclude Include="StuffObjs\StuffObjPicGdiplus.h" />
+    <ClInclude Include="StuffObjs\StuffObjPicGif.h" />
+    <ClInclude Include="StuffObjs\StuffObjTab.h" />
+    <ClInclude Include="StuffObjs\StuffObjTxtSeg.h" />
+    <ClInclude Include="targetver.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="ReadMe.txt" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

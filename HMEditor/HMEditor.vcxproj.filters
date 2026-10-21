@@ -1,0 +1,633 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav</Extensions>
+    </Filter>
+    <Filter Include="Common">
+      <UniqueIdentifier>{888a5780-74c4-4c9d-8df2-b4b9111fa049}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="StuffObjs">
+      <UniqueIdentifier>{8fa55f67-a068-4591-bbb9-b312c124057f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EditorCmds">
+      <UniqueIdentifier>{a6ef6283-0e29-43bd-9648-bb5655f66815}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="CaretObjs">
+      <UniqueIdentifier>{b48d781a-4567-40a0-86cf-752bac8c6db5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ScrollDecorator">
+      <UniqueIdentifier>{8445dfc6-c63a-4151-8216-1c393fa470d6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="DataExport">
+      <UniqueIdentifier>{6d9d1945-74bd-4846-9608-8f20a230ca6b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="StuffObjAttris">
+      <UniqueIdentifier>{348765bc-26bb-4b4b-95bb-19442c2c6602}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="DataImport">
+      <UniqueIdentifier>{53855449-443e-4577-b4ce-346e27c59bae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="DragDrop">
+      <UniqueIdentifier>{a7dc8111-5a56-447c-b3dd-2f5b9fbc85d0}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\CanvasMonitor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\CaretMonitor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\CaretObjBase.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ClipboardPasteEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="dllmain.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\EditorWndMsgHook.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\FontDepository.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorCanvas.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorCaretEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorCfgParam.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorCmdBase.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorData.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorDrawGifEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorDrawStuffObjTrigger.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorFocusEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorFocusHive.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorGateway.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorLayoutEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorMisc.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorPickEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorRoot.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorViewOriginEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPCaretObj.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPClipboard.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPCmd.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPCursor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPIME.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPKeyboardInput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPMisc.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPStuffObj.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWMPZoomScale.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMEditorWndMsgSink.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\HMPhyCaret.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PickEngineStateInit.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PickEngineStateMoveStuffObj.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PickEngineStatePickSuccess.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PicObjBase.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PicObjBmp.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PicObjDepositoryTS.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PicObjGdiplus.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PicObjGif.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\PositionObj.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="stdafx.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\StuffObjBase.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="common\PatternFactory.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="common\PatternObserver.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="StuffObjs\StuffObjLineFeed.cpp">
+      <Filter>StuffObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="StuffObjs\StuffObjPicGdiplus.cpp">
+      <Filter>StuffObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="StuffObjs\StuffObjPicGif.cpp">
+      <Filter>StuffObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="StuffObjs\StuffObjTab.cpp">
+      <Filter>StuffObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="StuffObjs\StuffObjTxtSeg.cpp">
+      <Filter>StuffObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdDeletePickedObjs.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdDeleteStuffObj.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdDeleteStuffObjArray.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdDeleteStuffObjById.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdDeleteTxtDataInTxtSeg.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdInsertStuffObjArray.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdInsertStuffObjArrayToTxtSeg.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdInsertTxtDataToTxtSeg.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorCmds\CmdSetAttribute.cpp">
+      <Filter>EditorCmds</Filter>
+    </ClCompile>
+    <ClCompile Include="CaretObjs\CaretObjBegin.cpp">
+      <Filter>CaretObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="CaretObjs\CaretObjStone.cpp">
+      <Filter>CaretObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="CaretObjs\CaretObjTxtSeg.cpp">
+      <Filter>CaretObjs</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMEditorScrollable.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMSBDefs.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMSBIADefault.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMSBStateInit.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMSBStatePressBtnArrow.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMSBStatePressBtnThumb.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMScrollBar.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="ScrollDecorator\HMScrollBarImageAdaptorBase.cpp">
+      <Filter>ScrollDecorator</Filter>
+    </ClCompile>
+    <ClCompile Include="DataExport\DataExportJson.cpp">
+      <Filter>DataExport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataExport\HMEditorDataExportBase.cpp">
+      <Filter>DataExport</Filter>
+    </ClCompile>
+    <ClCompile Include="StuffObjAttris\StuffObjAttriFont.cpp">
+      <Filter>StuffObjAttris</Filter>
+    </ClCompile>
+    <ClCompile Include="StuffObjAttris\StuffObjAttriTxtClr.cpp">
+      <Filter>StuffObjAttris</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderBase.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderHBITMAP.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderJson.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\ClipBoardDataImportBuilderUnicodeText.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\DataImportHBITMAP.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\DataImportJson.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\DataImportRawTextT.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DataImport\HMEditorDataImportBase.cpp">
+      <Filter>DataImport</Filter>
+    </ClCompile>
+    <ClCompile Include="DragDrop\CFHMEditorJsonDropTarget.cpp">
+      <Filter>DragDrop</Filter>
+    </ClCompile>
+    <ClCompile Include="DragDrop\CFTextDropTarget.cpp">
+      <Filter>DragDrop</Filter>
+    </ClCompile>
+    <ClCompile Include="DragDrop\CFUnicodeTextDropTarget.cpp">
+      <Filter>DragDrop</Filter>
+    </ClCompile>
+    <ClCompile Include="DragDrop\HMEditorDragData.cpp">
+      <Filter>DragDrop</Filter>
+    </ClCompile>
+    <ClCompile Include="DragDrop\HMEditorDropSource.cpp">
+      <Filter>DragDrop</Filter>
+    </ClCompile>
+    <ClCompile Include="DragDrop\HMEditorDropTarget.cpp">
+      <Filter>DragDrop</Filter>
+    </ClCompile>
+    <ClCompile Include="DragDrop\HMEditorEnumFormatEtc.cpp">
+      <Filter>DragDrop</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="inc\CanvasMonitor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\CaretMonitor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\CaretObjBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\ClipboardPasteEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\EditorWndMsgHook.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\FontDepository.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorCanvas.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorCaretEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorCfgParam.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorCharConv.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorCmdBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorData.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorDefs.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorDrawGifEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorDrawStuffObjTrigger.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorEventDefs.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorFocusEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorFocusHive.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorGateway.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorLayoutEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorMisc.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorPickEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorRoot.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorViewOriginEngine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPCaretObj.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPClipboard.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPCmd.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPCursor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPIME.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPKeyboardInput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPMisc.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPStuffObj.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWMPZoomScale.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMEditorWndMsgSink.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\HMPhyCaret.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PickEngineStateInit.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PickEngineStateMoveStuffObj.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PickEngineStatePickSuccess.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PicObjBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PicObjBmp.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PicObjDepositoryTS.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PicObjGdiplus.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PicObjGif.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\PositionObj.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="stdafx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\StuffObjAttributeBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\StuffObjBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="targetver.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="inc\WndMsgSinkBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\FuncPack.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\MemFuncPack.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\PatternFactory.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\PatternObserver.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="StuffObjs\StuffObjLineFeed.h">
+      <Filter>StuffObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="StuffObjs\StuffObjPicGdiplus.h">
+      <Filter>StuffObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="StuffObjs\StuffObjPicGif.h">
+      <Filter>StuffObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="StuffObjs\StuffObjTab.h">
+      <Filter>StuffObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="StuffObjs\StuffObjTxtSeg.h">
+      <Filter>StuffObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdDeletePickedObjs.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdDeleteStuffObj.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdDeleteStuffObjArray.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdDeleteStuffObjById.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdDeleteTxtDataInTxtSeg.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdInsertStuffObjArray.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdInsertStuffObjArrayToTxtSeg.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdInsertTxtDataToTxtSeg.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="EditorCmds\CmdSetAttribute.h">
+      <Filter>EditorCmds</Filter>
+    </ClInclude>
+    <ClInclude Include="CaretObjs\CaretObjBegin.h">
+      <Filter>CaretObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="CaretObjs\CaretObjStone.h">
+      <Filter>CaretObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="CaretObjs\CaretObjTxtSeg.h">
+      <Filter>CaretObjs</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMEditorScrollable.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMSBDefs.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMSBIADefault.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMSBStateInit.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMSBStatePressBtnArrow.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMSBStatePressBtnThumb.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMScrollBar.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="ScrollDecorator\HMScrollBarImageAdaptorBase.h">
+      <Filter>ScrollDecorator</Filter>
+    </ClInclude>
+    <ClInclude Include="DataExport\DataExportJson.h">
+      <Filter>DataExport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataExport\HMEditorDataExportBase.h">
+      <Filter>DataExport</Filter>
+    </ClInclude>
+    <ClInclude Include="StuffObjAttris\StuffObjAttriFont.h">
+      <Filter>StuffObjAttris</Filter>
+    </ClInclude>
+    <ClInclude Include="StuffObjAttris\StuffObjAttriTxtClr.h">
+      <Filter>StuffObjAttris</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderBase.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderHBITMAP.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderJson.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\ClipBoardDataImportBuilderUnicodeText.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\DataImportHBITMAP.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\DataImportJson.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\DataImportRawTextT.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DataImport\HMEditorDataImportBase.h">
+      <Filter>DataImport</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\CFDropTargetBase.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\CFHMEditorJsonDropTarget.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\CFTextDropTarget.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\CFUnicodeTextDropTarget.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\HMEditorDragData.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\HMEditorDropSource.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\HMEditorDropTarget.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+    <ClInclude Include="DragDrop\HMEditorEnumFormatEtc.h">
+      <Filter>DragDrop</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="ReadMe.txt" />
+  </ItemGroup>
+</Project>

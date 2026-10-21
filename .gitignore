@@ -1,0 +1,25 @@
+# IDE
+.vs/
+.claude/
+*.user
+*.aps
+.DS_Store
+
+# per-project build intermediates
+HMEditor/Debug/
+HMEditor/Release/
+Demo/Debug/
+Demo/Release/
+Test/*/Debug/
+Test/*/Release/
+
+# root build outputs (keep runtime Image resources)
+Debug/*
+!Debug/Image/
+Release/*
+!Release/Image/
+
+# misc
+*.log
+*.tlog
+*.ipch

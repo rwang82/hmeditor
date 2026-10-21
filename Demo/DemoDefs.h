@@ -1,0 +1,8 @@
+#ifndef __DEMODEFS_H__
+#define __DEMODEFS_H__
+
+#define STUFFOBJTYPE_DEMO_BEGIN (100)
+#define STUFFOBJTYPE_LINKADDR (STUFFOBJTYPE_DEMO_BEGIN + 1)
+
+
+#endif //__DEMODEFS_H__

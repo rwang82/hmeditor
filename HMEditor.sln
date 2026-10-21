@@ -1,0 +1,61 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.11.12306.390 stable
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HMEditor", "HMEditor\HMEditor.vcxproj", "{3AE989EA-B689-4D6F-A414-F88B4E2EF84F}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Demo", "Demo\Demo.vcxproj", "{615314FC-6520-4F4C-9636-FC096458AD5C}"
+	ProjectSection(ProjectDependencies) = postProject
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F} = {3AE989EA-B689-4D6F-A414-F88B4E2EF84F}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "TestHMEditorPhyCaret", "Test\TestHMEditorPhyCaret\TestHMEditorPhyCaret.vcxproj", "{573EB7A2-EF2E-4482-BB04-2B6C8472E36D}"
+	ProjectSection(ProjectDependencies) = postProject
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F} = {3AE989EA-B689-4D6F-A414-F88B4E2EF84F}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "TestHMScrollBar", "Test\TestHMScrollBar\TestHMScrollBar.vcxproj", "{18B2859C-4A81-42C6-AA42-13A3465AEDCA}"
+	ProjectSection(ProjectDependencies) = postProject
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F} = {3AE989EA-B689-4D6F-A414-F88B4E2EF84F}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Sample", "Test\Sample\Sample.vcxproj", "{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}"
+	ProjectSection(ProjectDependencies) = postProject
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F} = {3AE989EA-B689-4D6F-A414-F88B4E2EF84F}
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Win32 = Debug|Win32
+		Release|Win32 = Release|Win32
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F}.Debug|Win32.ActiveCfg = Debug|Win32
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F}.Debug|Win32.Build.0 = Debug|Win32
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F}.Release|Win32.ActiveCfg = Release|Win32
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F}.Release|Win32.Build.0 = Release|Win32
+		{615314FC-6520-4F4C-9636-FC096458AD5C}.Debug|Win32.ActiveCfg = Debug|Win32
+		{615314FC-6520-4F4C-9636-FC096458AD5C}.Debug|Win32.Build.0 = Debug|Win32
+		{615314FC-6520-4F4C-9636-FC096458AD5C}.Release|Win32.ActiveCfg = Release|Win32
+		{615314FC-6520-4F4C-9636-FC096458AD5C}.Release|Win32.Build.0 = Release|Win32
+		{573EB7A2-EF2E-4482-BB04-2B6C8472E36D}.Debug|Win32.ActiveCfg = Debug|Win32
+		{573EB7A2-EF2E-4482-BB04-2B6C8472E36D}.Debug|Win32.Build.0 = Debug|Win32
+		{573EB7A2-EF2E-4482-BB04-2B6C8472E36D}.Release|Win32.ActiveCfg = Release|Win32
+		{573EB7A2-EF2E-4482-BB04-2B6C8472E36D}.Release|Win32.Build.0 = Release|Win32
+		{18B2859C-4A81-42C6-AA42-13A3465AEDCA}.Debug|Win32.ActiveCfg = Debug|Win32
+		{18B2859C-4A81-42C6-AA42-13A3465AEDCA}.Debug|Win32.Build.0 = Debug|Win32
+		{18B2859C-4A81-42C6-AA42-13A3465AEDCA}.Release|Win32.ActiveCfg = Release|Win32
+		{18B2859C-4A81-42C6-AA42-13A3465AEDCA}.Release|Win32.Build.0 = Release|Win32
+		{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}.Debug|Win32.ActiveCfg = Debug|Win32
+		{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}.Debug|Win32.Build.0 = Debug|Win32
+		{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}.Release|Win32.ActiveCfg = Release|Win32
+		{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}.Release|Win32.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {8875EFE8-DC7C-4F35-BC9F-158DA63C232F}
+	EndGlobalSection
+EndGlobal
