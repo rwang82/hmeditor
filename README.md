@@ -274,5 +274,10 @@ them).
 
 ## License
 
-TBD — no license file has been chosen yet. Until one is added, the code is
-"All rights reserved".
+MIT — use freely, including in commercial products; just keep the copyright
+notice. See [LICENSE](LICENSE) (canonical English text;
+[LICENSE.zh-CN.md](LICENSE.zh-CN.md) is a reference translation).
+
+The external jsoncpp dependency (built from a sibling `ThirdLib` checkout,
+not vendored in this repository) is distributed under its own license
+(Public Domain / MIT) and is not subject to the above.
