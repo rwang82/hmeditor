@@ -1,0 +1,396 @@
+// HMEditorRegression.cpp : automated regression harness for the HMEditor DLL.
+//
+// Creates a hidden host window, attaches real editor instances (the DLL is
+// linked the same way Demo links it), runs a fixed list of cases and prints
+// "HMEditor: REGRESS <name> PASS/FAIL" for each one. The process exit code
+// equals the number of failed cases (0 = all green), so a batch/CI step can
+// judge the result without parsing output.
+//
+// This file intentionally contains ASCII only: the rest of the codebase is
+// GBK-encoded, and a UTF-8 source with non-ASCII characters would trip the
+// compiler's codepage assumptions.
+//
+// Regression trigger convention: run run_regression.cmd from the repository
+// root after every bug fix / feature lands, and before & after large
+// mechanical churn (renames, tree reshuffles). Add one case per fix; never
+// edit an existing case to make it pass - fix the product instead.
+
+#include <windows.h>
+#include <tchar.h>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+#include <gdiplus.h>
+#pragma comment( lib, "gdiplus.lib" )
+
+#include "HMEditor.h"
+#include "HMEditorGateway.h"
+#include "PositionObj.h"
+#include "FontDepository.h"
+
+// ------------------------------------------------------------------ harness
+
+static HWND g_hWndMain = NULL;
+static unsigned int g_uFontId = 0;
+static int s_nPass = 0;
+static int s_nFail = 0;
+
+#define REG_CHECK( cond, name ) \
+	do { \
+		if ( !(cond) ) { \
+			printf( "HMEditor: REGRESS %s FAIL at %s:%d (%s)\n", \
+				(name), __FILE__, __LINE__, #cond ); \
+			return FALSE; \
+		} \
+	} while ( 0 )
+
+static void PumpMessages() {
+	MSG msg;
+	while ( PeekMessage( &msg, NULL, 0, 0, PM_REMOVE ) ) {
+		TranslateMessage( &msg );
+		DispatchMessage( &msg );
+	}
+}
+
+static LRESULT CALLBACK RegWndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
+	return ::DefWindowProc( hWnd, message, wParam, lParam );
+}
+
+static BOOL CreateHiddenHostWindow( HINSTANCE hInst ) {
+	WNDCLASS wc;
+	memset( &wc, 0, sizeof(wc) );
+	wc.lpfnWndProc = RegWndProc;
+	wc.hInstance = hInst;
+	wc.lpszClassName = _T("HMEditorRegressionWnd");
+	if ( !::RegisterClass( &wc ) )
+		return FALSE;
+	// deliberately not shown: no WS_VISIBLE
+	g_hWndMain = ::CreateWindowEx( 0, wc.lpszClassName, _T("HMEditorRegression"),
+		WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 640, 480,
+		NULL, NULL, hInst, NULL );
+	return ( g_hWndMain != NULL );
+}
+
+// insert text at the current caret position; helper used by many cases
+static BOOL InsertTextAtCaret( HMEditorGateway* pGateway, const TCHAR* szText ) {
+	PosObjBase* pPosObj = NULL;
+	if ( !pGateway->CreateCurCaretPosObj( &pPosObj ) ) {
+		printf( "HMEditor: REGRESS detail CreateCurCaretPosObj failed (no current caret?)\n" );
+		return FALSE;
+	}
+	BOOL bRes = pGateway->InsertRawTxtData( pPosObj, g_uFontId, RGB(0,0,0), szText );
+	if ( !bRes )
+		printf( "HMEditor: REGRESS detail InsertRawTxtData failed (font id valid?)\n" );
+	pGateway->DestroyPosObj( pPosObj );
+	return bRes;
+}
+
+// build a tall document so the canvas has to grow (fires CANVASSIZE events)
+static BOOL InsertTallDocument( HMEditorGateway* pGateway, int nLines ) {
+	std::basic_string< TCHAR > tstrBlob;
+	for ( int i = 0; i < nLines; ++i ) {
+		tstrBlob += _T("regression line abcdefghijklmnopqrstuvwxyz 0123456789\r\n");
+	}
+	return InsertTextAtCaret( pGateway, tstrBlob.c_str() );
+}
+
+// export the whole document of an editor to a JSON string
+// (valid JSON for import cases is always produced by the exporter itself,
+// never hand-written, so the cases do not rot when the format evolves)
+static BOOL ExportWholeDocument( HMEditorGateway* pGateway, std::string& strJsonOut ) {
+	const PosObjBase* pPosObjForward = NULL;
+	const PosObjBase* pPosObjBackward = NULL;
+	unsigned int uSizeNeed = 0;
+
+	pGateway->PickAll();
+	if ( !pGateway->GetPickRange( &pPosObjForward, &pPosObjBackward ) )
+		return FALSE;
+	if ( !pPosObjForward || !pPosObjBackward )
+		return FALSE;
+	if ( !pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, NULL, uSizeNeed ) )
+		return FALSE;
+	std::vector< char > aryBuf( uSizeNeed );
+	unsigned int uSizeBuf = uSizeNeed;
+	if ( !pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, &aryBuf[0], uSizeBuf ) )
+		return FALSE;
+	strJsonOut.assign( &aryBuf[0] );
+	return ( strJsonOut.length() > 0 );
+}
+
+// a fresh editor attached to the hidden host window
+static HMEditor* NewAttachedEditor( int x, int y, int w, int h ) {
+	HMEditor* pEditor = new HMEditor();
+	pEditor->AttachWindow( g_hWndMain );
+	pEditor->Move( x, y, w, h );
+	pEditor->GetGateway()->FlushPendingLayout();
+	PumpMessages();
+
+	// simulate one click inside the view: the caret engine creates the
+	// initial caret (CaretObjBegin on an empty document) through the
+	// message path, so without a click there is no current caret and
+	// CreateCurCaretPosObj would fail. Same forwarding a real host does.
+	POINT ptClick;
+	ptClick.x = x + 5;
+	ptClick.y = y + 5;
+	BOOL bEat = FALSE;
+	LPARAM lParam = MAKELPARAM( ptClick.x, ptClick.y );
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONDOWN, MK_LBUTTON, lParam, &bEat );
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONUP, 0, lParam, &bEat );
+	PumpMessages();
+
+	return pEditor;
+}
+
+// ------------------------------------------------------------------- cases
+
+// R1: gateway callback registry isolation (fix 2026-10-24 #1).
+// CSCC and VLTOCC ids come from two independent counters, so both registries
+// hand out overlapping ids. UnRegVLTOCCItem used to forward to
+// UnRegCSCCItem, silently destroying the CSCC item and leaving the VLTOCC
+// item registered forever (dangling host callback -> crash on scroll).
+static unsigned int s_nR1CsccFired = 0;
+static unsigned int s_nR1VltoccFired = 0;
+static void R1CsccCallback( void* ) { ++s_nR1CsccFired; }
+static void R1VltoccCallback( void* ) { ++s_nR1VltoccFired; }
+
+static BOOL TestCase_CallbackRegistry() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+
+	unsigned int idCscc = pGateway->RegCSCCItem( R1CsccCallback, NULL );
+	unsigned int idVltocc = pGateway->RegVLTOCCItem( R1VltoccCallback, NULL );
+	REG_CHECK( idCscc != 0 && idVltocc != 0, "CallbackRegistry" );
+	REG_CHECK( idCscc == idVltocc, "CallbackRegistry" ); // pin the collision scenario
+
+	// grow content: CANVASSIZE must reach the CSCC callback
+	s_nR1CsccFired = 0; s_nR1VltoccFired = 0;
+	REG_CHECK( InsertTallDocument( pGateway, 40 ), "CallbackRegistry" );
+	PumpMessages();
+	REG_CHECK( s_nR1CsccFired >= 1, "CallbackRegistry" );
+
+	// scroll: SETVIEWLTORIGIN must reach the VLTOCC callback.
+	// NOTE: inserting the tall document left the view at the BOTTOM
+	// (caret-follow auto-scrolled while the caret moved to the document
+	// end), so scroll UP (-3) to make the origin actually change.
+	s_nR1CsccFired = 0; s_nR1VltoccFired = 0;
+	{
+		RECT rcView;
+		SIZE sizeCanvas = pGateway->GetCanvasSize();
+		POINT ptOriginBefore = pGateway->GetViewLTOriginInCanvas();
+		BOOL bMoved = pGateway->MoveViewLines( -3, TRUE );
+		POINT ptOriginAfter = pGateway->GetViewLTOriginInCanvas();
+		pEditor->GetRect( rcView );
+		printf( "HMEditor: REGRESS detail R1 view(%d,%d,%d,%d) canvas(%d,%d) totalH=%d "
+			"originBefore(%d,%d) moved=%d originAfter(%d,%d)\n",
+			rcView.left, rcView.top, rcView.right, rcView.bottom,
+			sizeCanvas.cx, sizeCanvas.cy,
+			pGateway->GetCurAllStuffObjTotalHeight(),
+			ptOriginBefore.x, ptOriginBefore.y, (int)bMoved,
+			ptOriginAfter.x, ptOriginAfter.y );
+		REG_CHECK( bMoved, "CallbackRegistry" );
+		REG_CHECK( ( ptOriginAfter.y != ptOriginBefore.y ), "CallbackRegistry" );
+	}
+	PumpMessages();
+	REG_CHECK( s_nR1VltoccFired >= 1, "CallbackRegistry" );
+
+	// the actual regression: unregister VLTOCC, both behaviours must flip
+	pGateway->UnRegVLTOCCItem( idVltocc );
+	s_nR1CsccFired = 0; s_nR1VltoccFired = 0;
+	REG_CHECK( pGateway->MoveViewLines( -3, TRUE ), "CallbackRegistry" );
+	PumpMessages();
+	REG_CHECK( s_nR1VltoccFired == 0, "CallbackRegistry" ); // must NOT fire anymore
+	REG_CHECK( InsertTallDocument( pGateway, 40 ), "CallbackRegistry" ); // grow again
+	PumpMessages();
+	REG_CHECK( s_nR1CsccFired >= 1, "CallbackRegistry" );  // CSCC must survive
+
+	pGateway->UnRegCSCCItem( idCscc );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
+// R2: InsertJsonData argument validation (fix 2026-10-24 #2).
+// Both conditions in the gateway were inverted: valid input failed and
+// invalid input reached an uninitialized importer.
+static BOOL TestCase_InsertJsonData() {
+	std::string strJson;
+	{
+		HMEditor* pEditorScratch = NewAttachedEditor( 10, 10, 300, 150 );
+		REG_CHECK( InsertTextAtCaret( pEditorScratch->GetGateway(), _T("json source text") ),
+			"InsertJsonData" );
+		REG_CHECK( ExportWholeDocument( pEditorScratch->GetGateway(), strJson ),
+			"InsertJsonData" );
+		delete pEditorScratch;
+		PumpMessages();
+	}
+
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	PosObjBase* pPosObj = NULL;
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InsertJsonData" );
+
+	REG_CHECK( !pGateway->InsertJsonData( NULL, strJson ), "InsertJsonData" );          // NULL pos
+	REG_CHECK( !pGateway->InsertJsonData( pPosObj, std::string("{ not json") ),        // broken json
+		"InsertJsonData" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "InsertJsonData" );                  // nothing leaked in
+
+	unsigned int uCountBefore = pGateway->GetStuffObjCount();
+	REG_CHECK( pGateway->InsertJsonData( pPosObj, strJson ), "InsertJsonData" );       // valid json
+	REG_CHECK( pGateway->GetStuffObjCount() > uCountBefore, "InsertJsonData" );
+
+	pGateway->DestroyPosObj( pPosObj );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
+// R3: ExportDataJson two-call buffer protocol (fix 2026-10-24 #3).
+// uBufSize used to be overwritten with the required size before the capacity
+// check, making the check always false and strcpy unbounded.
+static BOOL TestCase_ExportDataJson() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("export protocol sample") ),
+		"ExportDataJson" );
+
+	const PosObjBase* pPosObjForward = NULL;
+	const PosObjBase* pPosObjBackward = NULL;
+	pGateway->PickAll();
+	REG_CHECK( pGateway->GetPickRange( &pPosObjForward, &pPosObjBackward ), "ExportDataJson" );
+
+	// 1) size query
+	unsigned int uSizeNeed = 0;
+	REG_CHECK( pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, NULL, uSizeNeed ),
+		"ExportDataJson" );
+	REG_CHECK( uSizeNeed > 1, "ExportDataJson" );
+
+	// 2) buffer one byte too small must be rejected, and must report the size it needs
+	std::vector< char > arySmall( uSizeNeed - 1 );
+	unsigned int uSizeSmall = uSizeNeed - 1;
+	REG_CHECK( !pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, &arySmall[0], uSizeSmall ),
+		"ExportDataJson" );
+	REG_CHECK( uSizeSmall == uSizeNeed, "ExportDataJson" );
+
+	// 3) exact-size buffer must succeed and hold the document
+	std::vector< char > aryBuf( uSizeNeed );
+	unsigned int uSizeBuf = uSizeNeed;
+	REG_CHECK( pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, &aryBuf[0], uSizeBuf ),
+		"ExportDataJson" );
+	REG_CHECK( strstr( &aryBuf[0], "hmeditor_data_exchange_output_format" ) != NULL,
+		"ExportDataJson" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
+// R4: export -> import round trip between two editors.
+static BOOL TestCase_RoundTrip() {
+	std::string strJsonA;
+	unsigned int uCountA = 0;
+	{
+		HMEditor* pEditorA = NewAttachedEditor( 10, 10, 300, 150 );
+		HMEditorGateway* pGatewayA = pEditorA->GetGateway();
+		REG_CHECK( InsertTextAtCaret( pGatewayA, _T("round trip payload abc") ), "RoundTrip" );
+		REG_CHECK( ExportWholeDocument( pGatewayA, strJsonA ), "RoundTrip" );
+		uCountA = pGatewayA->GetStuffObjCount();
+		delete pEditorA;
+		PumpMessages();
+	}
+	REG_CHECK( uCountA > 0, "RoundTrip" );
+
+	HMEditor* pEditorB = NewAttachedEditor( 320, 10, 300, 150 );
+	HMEditorGateway* pGatewayB = pEditorB->GetGateway();
+	PosObjBase* pPosObj = NULL;
+	REG_CHECK( pGatewayB->CreateCurCaretPosObj( &pPosObj ), "RoundTrip" );
+	REG_CHECK( pGatewayB->InsertJsonData( pPosObj, strJsonA ), "RoundTrip" );
+	REG_CHECK( pGatewayB->GetStuffObjCount() == uCountA, "RoundTrip" );
+	pGatewayB->DestroyPosObj( pPosObj );
+
+	std::string strJsonB;
+	REG_CHECK( ExportWholeDocument( pGatewayB, strJsonB ), "RoundTrip" );
+	REG_CHECK( strJsonA == strJsonB, "RoundTrip" );
+
+	delete pEditorB;
+	PumpMessages();
+	return TRUE;
+}
+
+// R5: basic sanity - two editors on one window stay isolated, undo/redo
+// accounting works, and the whole create/destroy cycle is repeatable.
+static BOOL TestCase_Smoke() {
+	HMEditor* pEditorL = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditor* pEditorR = NewAttachedEditor( 320, 10, 300, 150 );
+
+	REG_CHECK( InsertTextAtCaret( pEditorL->GetGateway(), _T("left side only") ), "Smoke" );
+	REG_CHECK( pEditorL->GetGateway()->GetStuffObjCount() > 0, "Smoke" );
+	REG_CHECK( pEditorR->GetGateway()->GetStuffObjCount() == 0, "Smoke" );
+
+	unsigned int uCountBefore = pEditorL->GetGateway()->GetStuffObjCount();
+	unsigned int uUndoCount = pEditorL->GetGateway()->GetCanUndoCmdCount();
+	REG_CHECK( uUndoCount >= 1, "Smoke" );
+	pEditorL->GetGateway()->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pEditorL->GetGateway()->GetStuffObjCount() <= uCountBefore, "Smoke" );
+	pEditorL->GetGateway()->DoRedoCmd();
+	PumpMessages();
+	REG_CHECK( pEditorL->GetGateway()->GetStuffObjCount() == uCountBefore, "Smoke" );
+
+	delete pEditorR;
+	delete pEditorL;
+	PumpMessages();
+	return TRUE;
+}
+
+// --------------------------------------------------------------------- main
+
+struct RegTestCase {
+	const char* m_szName;
+	BOOL ( *m_pfnTestCase )();
+};
+
+static RegTestCase s_aryTestCases[] = {
+	{ "CallbackRegistry", TestCase_CallbackRegistry },   // fix 2026-10-24 #1
+	{ "InsertJsonData",   TestCase_InsertJsonData },     // fix 2026-10-24 #2
+	{ "ExportDataJson",   TestCase_ExportDataJson },     // fix 2026-10-24 #3
+	{ "RoundTrip",        TestCase_RoundTrip },
+	{ "Smoke",            TestCase_Smoke },
+};
+
+int main() {
+	Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+	ULONG_PTR uGdiplusToken = 0;
+	Gdiplus::GdiplusStartup( &uGdiplusToken, &gdiplusStartupInput, NULL );
+
+	HINSTANCE hInst = (HINSTANCE)::GetModuleHandle( NULL );
+	if ( !CreateHiddenHostWindow( hInst ) ) {
+		printf( "HMEditor: REGRESS harness FAIL (host window)\n" );
+		return 100;
+	}
+
+	LOGFONT lFont;
+	memset( &lFont, 0, sizeof(LOGFONT) );
+	lFont.lfCharSet = DEFAULT_CHARSET;
+	lFont.lfHeight = -18;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
+	g_uFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
+
+	int nCaseCount = sizeof( s_aryTestCases ) / sizeof( s_aryTestCases[0] );
+	for ( int i = 0; i < nCaseCount; ++i ) {
+		if ( s_aryTestCases[i].m_pfnTestCase() ) {
+			printf( "HMEditor: REGRESS %s PASS\n", s_aryTestCases[i].m_szName );
+			++s_nPass;
+		} else {
+			printf( "HMEditor: REGRESS %s FAIL\n", s_aryTestCases[i].m_szName );
+			++s_nFail;
+		}
+	}
+
+	FONTDEPOSITORY_INSTANCE->ReleaseFontRef( g_uFontId );
+	HMEditorShutdown();          // DLL contract: before GdiplusShutdown
+	Gdiplus::GdiplusShutdown( uGdiplusToken );
+
+	printf( "HMEditor: REGRESS summary %d pass, %d fail\n", s_nPass, s_nFail );
+	return s_nFail;
+}

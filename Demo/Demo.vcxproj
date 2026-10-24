@@ -13,6 +13,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <ProjectGuid>{615314FC-6520-4F4C-9636-FC096458AD5C}</ProjectGuid>
+  <PreferredToolArchitecture>x64</PreferredToolArchitecture>
     <RootNamespace>Demo</RootNamespace>
     <Keyword>Win32Proj</Keyword>
   </PropertyGroup>

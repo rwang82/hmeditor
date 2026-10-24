@@ -13,6 +13,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <ProjectGuid>{3AE989EA-B689-4D6F-A414-F88B4E2EF84F}</ProjectGuid>
+  <PreferredToolArchitecture>x64</PreferredToolArchitecture>
     <RootNamespace>HMEditor</RootNamespace>
     <Keyword>Win32Proj</Keyword>
   </PropertyGroup>

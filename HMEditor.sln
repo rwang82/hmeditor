@@ -25,6 +25,11 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Sample", "Test\Sample\Sampl
 		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F} = {3AE989EA-B689-4D6F-A414-F88B4E2EF84F}
 	EndProjectSection
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HMEditorRegression", "Test\HMEditorRegression\HMEditorRegression.vcxproj", "{D4E8A2C1-9B3F-4A76-8E52-1C0D5F6B7A93}"
+	ProjectSection(ProjectDependencies) = postProject
+		{3AE989EA-B689-4D6F-A414-F88B4E2EF84F} = {3AE989EA-B689-4D6F-A414-F88B4E2EF84F}
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Win32 = Debug|Win32
@@ -51,6 +56,10 @@ Global
 		{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}.Debug|Win32.Build.0 = Debug|Win32
 		{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}.Release|Win32.ActiveCfg = Release|Win32
 		{B1CB6190-1F98-40BD-9E53-3B819E8BAD35}.Release|Win32.Build.0 = Release|Win32
+		{D4E8A2C1-9B3F-4A76-8E52-1C0D5F6B7A93}.Debug|Win32.ActiveCfg = Debug|Win32
+		{D4E8A2C1-9B3F-4A76-8E52-1C0D5F6B7A93}.Debug|Win32.Build.0 = Debug|Win32
+		{D4E8A2C1-9B3F-4A76-8E52-1C0D5F6B7A93}.Release|Win32.ActiveCfg = Release|Win32
+		{D4E8A2C1-9B3F-4A76-8E52-1C0D5F6B7A93}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

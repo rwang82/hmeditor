@@ -13,6 +13,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <ProjectGuid>{573EB7A2-EF2E-4482-BB04-2B6C8472E36D}</ProjectGuid>
+  <PreferredToolArchitecture>x64</PreferredToolArchitecture>
     <RootNamespace>TestHMEditorPhyCaret</RootNamespace>
     <Keyword>Win32Proj</Keyword>
   </PropertyGroup>
