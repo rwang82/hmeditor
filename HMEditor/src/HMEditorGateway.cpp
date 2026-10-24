@@ -160,7 +160,7 @@ unsigned int HMEditorGateway::RegVLTOCCItem( fnViewLTOriginChangeCallbackType pf
 }
 
 void HMEditorGateway::UnRegVLTOCCItem( unsigned int idVLTOCC ) {
-	m_pCanvasMonitor->UnRegCSCCItem( idVLTOCC );
+	m_pCanvasMonitor->UnRegVLTOCCItem( idVLTOCC );
 }
 
 unsigned int HMEditorGateway::RegWMMItem( pfnWndMsgMonitorType pfnWMMProc, void* pWMMParam ) {
@@ -244,13 +244,13 @@ BOOL HMEditorGateway::InsertRawTxtData( const PosObjBase* pPosObj, unsigned int 
 }
 
 BOOL HMEditorGateway::InsertJsonData( const PosObjBase* pPosObj, const std::string& strDataJson ) {
-	if ( pPosObj ) {
+	if ( !pPosObj ) {
 		assert( FALSE );
 		return FALSE;
 	}
 	CDataImportJson dataImportJson( strDataJson, m_pEditorRoot );
 
-	if ( dataImportJson.CanImport2Editor() )
+	if ( !dataImportJson.CanImport2Editor() )
 		return FALSE;
 	return dataImportJson.DoImport2Editor( pPosObj );
 }
@@ -538,28 +538,27 @@ BOOL HMEditorGateway::ExportDataJson( const PosObjBase* pPosObjBegin, const PosO
 		assert( FALSE );
 		return FALSE;
 	}
-	BOOL bRes = FALSE;
+	// uBufSize carries the host buffer capacity on input; save it before
+	// overwriting with the required size, so the capacity check below works.
+	unsigned int uBufSizeIn = uBufSize;
+	unsigned int uBufSizeNeed;
 	std::string strDataExportJson;
 
 	if ( !::ExportDataJson( m_pEditorRoot, pPosObjBegin, pPosObjEnd, strDataExportJson ) ) {
 		return FALSE;
 	}
 	//
-	uBufSize = strDataExportJson.length() + 1;
+	uBufSizeNeed = strDataExportJson.length() + 1;
+	uBufSize = uBufSizeNeed;   // report required size in both query and copy modes
 	//
 	if ( !pDataExportJsonBuf ) {
-		return TRUE;
-	} else {
-		if ( uBufSize < strDataExportJson.length() + 1 ) {
-			return FALSE;
-		}
-		else {
-			strcpy( pDataExportJsonBuf, strDataExportJson.c_str() );
-			return TRUE;
-		}
+		return TRUE;   // size-query mode
 	}
-	assert( FALSE );
-	return FALSE;
+	if ( uBufSizeIn < uBufSizeNeed ) {
+		return FALSE;  // host buffer too small
+	}
+	strcpy( pDataExportJsonBuf, strDataExportJson.c_str() );
+	return TRUE;
 }
 
 void HMEditorGateway::FlushPendingLayout() {
