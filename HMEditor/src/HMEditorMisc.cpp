@@ -427,6 +427,9 @@ BOOL GetClipboardTextA( std::string& strData ) {
 	CFuncPack fpkGlobalUnlock( ::GlobalUnlock, hData );
 	// get tstrData
 	lpstr = (LPSTR)GlobalLock( hData ); 
+	if ( !lpstr ) {
+		return FALSE;   // GlobalLock can fail (data invalidated by another process)
+	}
 	//
 	strData = lpstr;
 	return TRUE;
@@ -446,6 +449,9 @@ BOOL GetClipboardTextW( std::basic_string< WCHAR >& wstrData ) {
 	CFuncPack fpkGlobalUnlock( ::GlobalUnlock, hData );
 	// get tstrData
 	lpwstr = (LPWSTR)GlobalLock( hData ); 
+	if ( !lpwstr ) {
+		return FALSE;   // GlobalLock can fail (data invalidated by another process)
+	}
 	//
 	wstrData = lpwstr;
 	return TRUE;
