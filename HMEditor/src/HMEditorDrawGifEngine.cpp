@@ -117,20 +117,8 @@ void HMEditorDrawGifEngine::Update( void* pSubject, UINT idEvent, long pEventPar
 		break;
 	case HMEDITORDATA_EVENT_INSERT_STUFFOBJS:
 		{
-#ifdef _DEBUG
-			DWORD dwTickBegin;
-			DWORD dwTickEnd;
-			TCHAR szMsg[200];
-
-			dwTickBegin = ::GetTickCount();
-#endif //_DEBUG
 			_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
 
-#ifdef _DEBUG
-			dwTickEnd = ::GetTickCount();
-			_stprintf_s( szMsg, _T("HMEDITORDATA_EVENT_INSERT_STUFFOBJS in HMEditorDrawGifEngine time:%dms\n"), dwTickEnd - dwTickBegin );
-			::OutputDebugString( szMsg );
-#endif //_DEBUG
 		}
 		break;
 	case HMEDITORDATA_EVENT_ERASING_STUFFOBJ:

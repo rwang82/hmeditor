@@ -45,12 +45,6 @@ void HMEditorWMPKeyboardInput::Update( void* pSubject, UINT idEvent, long pEvent
 	}
 }
 
-#define PRINT_WMSG_CASE( message ) case message: { \
-	TCHAR szMsg[100]; \
-	_stprintf_s( szMsg, _T("%s\n"), _T(#message) ); \
-	::OutputDebugString( szMsg ); \
-} break;
-
 void HMEditorWMPKeyboardInput::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORWNDMSGSINK_EVENT_MSG ) {
 		assert( FALSE );

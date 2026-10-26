@@ -73,7 +73,6 @@ void CPickEngineStatePickSuccess::ReSet() {
 }
 
 void CPickEngineStatePickSuccess::_On_WM_LBUTTONUP( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStatePickSuccess::_On_WM_LBUTTONUP\n") );
 	if ( !pWndMsg ) return;
 	assert( pWndMsg->m_message == WM_LBUTTONUP );
 	if ( pWndMsg->m_message != WM_LBUTTONUP )
@@ -144,7 +143,6 @@ void CPickEngineStatePickSuccess::_On_WM_LBUTTONUP( HMEditorWndMsg* pWndMsg ) {
 	CMemFuncPack mfpkExitNeutralGear( m_pEditorPickEngine->m_pEditorRoot->m_pEditorCaretEngine, &HMEditorCaretEngine::ExitNeutralGear );
 	//
 	m_pEditorPickEngine->_CheckPickEngineState();
-	::OutputDebugString( _T("Enter CPickEngineStatePickSuccess::_On_WM_LBUTTONUP\n") );
 }
 
 void CPickEngineStatePickSuccess::_HitTestPickEnd( HMEditorRoot* pEditorRoot, POINT ptInClient ) {
@@ -199,7 +197,6 @@ void CPickEngineStatePickSuccess::_HitTestPickEnd( HMEditorRoot* pEditorRoot, PO
 }
 
 void CPickEngineStatePickSuccess::_On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStatePickSuccess::_On_WM_LBUTTONDOWN\n") );
 	if ( !pWndMsg ) return;
 	assert( pWndMsg->m_message == WM_LBUTTONDOWN );
 	if ( pWndMsg->m_message != WM_LBUTTONDOWN )
@@ -304,11 +301,9 @@ void CPickEngineStatePickSuccess::_On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg ) 
 	// enable mouse pick.
 	m_pEditorPickEngine->_EnableMousePick( TRUE );
 	
-	::OutputDebugString( _T("Enter CPickEngineStatePickSuccess::_On_WM_LBUTTONDOWN\n") );
 }
 
 void CPickEngineStatePickSuccess::_On_WM_RBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStatePickSuccess::_On_WM_RBUTTONDOWN\n") );
 	if ( !pWndMsg ) return;
 	assert( pWndMsg->m_message == WM_RBUTTONDOWN );
 	if ( pWndMsg->m_message != WM_RBUTTONDOWN )
@@ -375,7 +370,6 @@ void CPickEngineStatePickSuccess::_On_WM_RBUTTONDOWN( HMEditorWndMsg* pWndMsg ) 
 }
 
 void CPickEngineStatePickSuccess::_On_WM_KEYDOWN( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStatePickSuccess::_On_WM_KEYDOWN\n") );
 	if ( !pWndMsg ) return;
 	if ( pWndMsg->m_message != WM_KEYDOWN ) {
 		assert( FALSE );
@@ -492,7 +486,6 @@ void CPickEngineStatePickSuccess::_On_WM_KILLFOCUS( HMEditorWndMsg* pWndMsg ) {
 }
 
 void CPickEngineStatePickSuccess::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStatePickSuccess::_On_WM_MOUSEMOVE\n") );
 	if ( !pWndMsg ) return;
 	assert( pWndMsg->m_message == WM_MOUSEMOVE );
 	if ( pWndMsg->m_message != WM_MOUSEMOVE )
@@ -521,11 +514,6 @@ void CPickEngineStatePickSuccess::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {
 	pEditorRoot->m_pEditorView->GetRect( rcViewInWnd );
 	ptInClient.x = GET_X_LPARAM(pWndMsg->m_lParam);
 	ptInClient.y = GET_Y_LPARAM(pWndMsg->m_lParam);
-	//{
-	//	TCHAR szMsg[100];
-	//	_stprintf_s( szMsg, _T("ptInClient.x:%d, ptInClient.y:%d\n"), ptInClient.x, ptInClient.y );
-	//	::OutputDebugString( szMsg );
-	//}
 	if ( !pEditorCanvas->PointClient2Canvas( ptInClient, ptInCanvas ) )
 		return;
 	if ( ptInCanvas.x < 0 ) 
@@ -561,12 +549,4 @@ void CPickEngineStatePickSuccess::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {
 	// trigger m_pEditorPickEngine to check new State.
 	m_pEditorPickEngine->_CheckPickEngineState();
 	
-	//{	
-	//	TCHAR szMsg[200];
-	//	
-	//	static unsigned int s_indexData = 0;
-	//	++s_indexData;
-	//	_stprintf_s( szMsg, _T("Enter %u CPickEngineStatePickSuccess::_On_WM_MOUSEMOVE\n"), s_indexData );
-	//	::OutputDebugString( szMsg );
-	//}
 }

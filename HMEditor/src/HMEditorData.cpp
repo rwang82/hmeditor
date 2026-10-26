@@ -133,15 +133,6 @@ BOOL HMEditorData::InsertStuffObjs( unsigned int uIndex, stuffobj_container_type
 		return FALSE;
 	}
 
-#ifdef _DEBUG
-	DWORD dwTickCountBegin;
-	DWORD dwTickCountEnd;
-	DWORD dwTime1;
-	DWORD dwTime2;
-	TCHAR szMsg[200];
-
-	dwTickCountBegin = ::GetTickCount();
-#endif //_DEBUG
 	
 	m_containerStuffObjs.insert(m_containerStuffObjs.begin() + uIndex, containerStuffObj.begin(), containerStuffObj.end());
 
@@ -154,20 +145,9 @@ BOOL HMEditorData::InsertStuffObjs( unsigned int uIndex, stuffobj_container_type
 	//	}
 	//}
 	
-#ifdef _DEBUG
-	dwTickCountEnd = ::GetTickCount();
-	dwTime1 = dwTickCountEnd - dwTickCountBegin;
-	dwTickCountBegin = dwTickCountEnd;
-#endif //_DEBUG
 
 	Notify( HMEDITORDATA_EVENT_INSERT_STUFFOBJS, (long)(&containerStuffObj), (long)uIndex );
 
-#ifdef _DEBUG
-	dwTickCountEnd = ::GetTickCount();
-	dwTime2 = dwTickCountEnd - dwTickCountBegin;
-	_stprintf_s( szMsg, _T("time1:%d time2:%d\n"), dwTime1, dwTime2 );
-	::OutputDebugString( szMsg );
-#endif //_DEBUG
 	return TRUE;
 }
 

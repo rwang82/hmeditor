@@ -70,11 +70,9 @@ void CPickEngineStateMoveStuffObj::_On_WM_KILLFOCUS( HMEditorWndMsg* pWndMsg ) {
 
 void CPickEngineStateMoveStuffObj::_On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {
 	assert( FALSE );
-	ATLTRACE( _T("Enter CPickEngineStateMoveStuffObj::_On_WM_LBUTTONDOWN\n") );
 }
 
 void CPickEngineStateMoveStuffObj::_On_WM_LBUTTONUP( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStateMoveStuffObj::_On_WM_LBUTTONUP\n") );
 	if ( !pWndMsg ) return;
 	assert( pWndMsg->m_message == WM_LBUTTONUP );
 	if ( pWndMsg->m_message != WM_LBUTTONUP )
@@ -193,11 +191,9 @@ void CPickEngineStateMoveStuffObj::_On_WM_LBUTTONUP( HMEditorWndMsg* pWndMsg ) {
 	}
 	
 
-	::OutputDebugString( _T("Enter CPickEngineStateMoveStuffObj::_On_WM_LBUTTONUP\n") );
 }
 
 void CPickEngineStateMoveStuffObj::_On_WM_RBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStateMoveStuffObj::_On_WM_RBUTTONDOWN\n") );
 	if ( !pWndMsg ) return;
 	assert( pWndMsg->m_message == WM_RBUTTONDOWN );
 	if ( pWndMsg->m_message != WM_RBUTTONDOWN )
@@ -264,7 +260,6 @@ void CPickEngineStateMoveStuffObj::_On_WM_RBUTTONDOWN( HMEditorWndMsg* pWndMsg )
 }
 
 void CPickEngineStateMoveStuffObj::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {
-	ATLTRACE( _T("Enter CPickEngineStateMoveStuffObj::_On_WM_MOUSEMOVE\n") );
 	if ( !pWndMsg ) return;
 	if ( pWndMsg->m_message != WM_MOUSEMOVE ) {
 		assert( FALSE );
@@ -371,14 +366,10 @@ void CPickEngineStateMoveStuffObj::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {
 	{
 	case E_OUTOFMEMORY: 
 		{
-			ATLTRACE( _T("After DoDragDrop : E_OUTOFMEMORY\n") );
 		}
 		break;
 	case DRAGDROP_S_DROP:
 		{
-			TCHAR szMsg[ 200 ];
-			_stprintf_s( szMsg, _T("After DoDragDrop : DRAGDROP_S_DROP, dwEffect:%d\n"), dwEffect );
-			ATLTRACE( szMsg );
 			if ( dwEffect & DROPEFFECT_COPY ) {
 				// need do nothing.
 			} else if ( dwEffect & DROPEFFECT_MOVE ) {
@@ -407,12 +398,10 @@ void CPickEngineStateMoveStuffObj::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {
 		break;
 	case DRAGDROP_S_CANCEL:
 		{
-			ATLTRACE( _T("After DoDragDrop : DRAGDROP_S_CANCEL\n") );
 		}
 		break;
 	default:
 		{
-			ATLTRACE( _T("After DoDragDrop : other\n") );
 		}
 		break;
 	}

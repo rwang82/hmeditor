@@ -25,13 +25,6 @@ BOOL ClipBoardPasteEngine::DoPaste( HMEditorRoot* pEditorRoot ) {
 	CaretObjBase* pCaretObjCur = NULL;
 	PosObjBase* pPosObjCur = NULL;
 
-#ifdef _DEBUG
-	DWORD dwTickBegin;
-	DWORD dwTickEnd;
-	TCHAR szMsg[200];
-	
-	dwTickBegin = ::GetTickCount();
-#endif //_DEBUG
 
 	if ( !::OpenClipboard( NULL ) )
 		return FALSE;
@@ -74,11 +67,6 @@ BOOL ClipBoardPasteEngine::DoPaste( HMEditorRoot* pEditorRoot ) {
 		pPosObjCur = pCaretObjCur->CreatePosObj();
 		CFuncPack fpkDelPosObj( gfnDelAnyObj< PosObjBase >, pPosObjCur );
 
-#ifdef _DEBUG
-		dwTickEnd = ::GetTickCount();
-		_stprintf_s( szMsg, _T("before call DoImport2Editor spend:%d\n"), dwTickEnd - dwTickBegin );
-		::OutputDebugString( szMsg );
-#endif //_DEBUG
 
 		//
 		if ( pDataImportBase->DoImport2Editor( pPosObjCur ) )

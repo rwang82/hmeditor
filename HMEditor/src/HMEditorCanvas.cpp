@@ -255,11 +255,6 @@ void HMEditorCanvas::_AddDirtyArea( const RECT& rectDirtyArea ) {
 	RECT* pDirtyArea = new RECT();
 	memcpy( pDirtyArea, &rectDirtyArea, sizeof(RECT) );
 	m_containerDirtyArea.push_back( pDirtyArea ); 
-	//{
-	//	TCHAR szMsg[100];
-	//	_stprintf_s( szMsg, _T("uCount:%d NEW DirtyArea: l:%d, r:%d, t:%d, b:%d\n"), m_containerDirtyArea.size(), rectDirtyArea.left, rectDirtyArea.right, rectDirtyArea.top, rectDirtyArea.bottom );
-	//	::OutputDebugString( szMsg );
-	//}
 }
 
 BOOL HMEditorCanvas::DrawText( LPCTSTR lpString, int nCount, LPRECT lpRect, UINT uFormat, BOOL bUpdate2View ) {

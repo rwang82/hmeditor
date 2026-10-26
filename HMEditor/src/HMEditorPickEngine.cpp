@@ -227,19 +227,7 @@ void HMEditorPickEngine::Update( void* pSubject, UINT idEvent, long pEventParam,
 		break;
 	case HMEDITORDATA_EVENT_INSERT_STUFFOBJS:
 		{
-#ifdef _DEBUG
-			DWORD dwTickBegin;
-			DWORD dwTickEnd;
-			TCHAR szMsg[200];
-
-			dwTickBegin = ::GetTickCount();
-#endif //_DEBUG
 			_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
-#ifdef _DEBUG
-			dwTickEnd = ::GetTickCount();
-			_stprintf_s( szMsg, _T("HMEDITORDATA_EVENT_INSERT_STUFFOBJS in HMEditorPickEngine time:%dms\n"), dwTickEnd - dwTickBegin );
-			::OutputDebugString( szMsg );
-#endif //_DEBUG
 		}
 		break;
 	default:
@@ -560,7 +548,6 @@ void HMEditorPickEngine::_DrawStuffObjState() {
 		break;
 	case EPICKSTATE_MOVE_STUFFOBJ:
 		{
-			::OutputDebugString(_T("Enter _DrawStuffObjState EPICKSTATE_MOVE_STUFFOBJ...\n"));
 		}
 	case EPICKSTATE_PICK_SUCCESS:
 		{
@@ -726,14 +713,6 @@ BOOL HMEditorPickEngine::_MakeSurePickStartEndPos() {
 		if ( !pCaretObjCur )
 			return FALSE;
 
-		{
-			unsigned int uStuffObjId;
-			TCHAR szMsg[100];
-
-			pCaretObjCur->GetHitStuffObjId( uStuffObjId );
-			_stprintf_s( szMsg, _T("Caret HitTest uStuffObjId:%d\n"), uStuffObjId );
-			::OutputDebugString( szMsg );
-		}
 
 		pPickStartNew = pCaretObjCur->CreatePosObj();
 		_SetPickStartPosObj( pPickStartNew );
@@ -919,11 +898,6 @@ void HMEditorPickEngine::_MovePickEndPos_Up() {
 			return;
 		}
 	} else {
-		//{
-		//	TCHAR szMsg[100];
-		//	_stprintf_s( szMsg, _T("in _MovePickEndPos_Up, m_uPickEndXPosOrigin:%d\n"), m_uPickEndXPosOrigin );
-		//	::OutputDebugString( szMsg );
-		//}
 		if ( !_CreatePosObj( uCLIndexPickEnd - 1, m_uPickEndXPosOrigin, &pPosObjNew ) ) {
 			assert( FALSE );
 			return;

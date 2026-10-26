@@ -52,21 +52,9 @@ void HMEditorDrawStuffObjTrigger::Update( void* pSubject, UINT idEvent, long pEv
 		break;
 	case HMEDITORDATA_EVENT_INSERT_STUFFOBJS:
 		{
-#ifdef _DEBUG
-			DWORD dwTickBegin;
-			DWORD dwTickEnd;
-			TCHAR szMsg[200];
-
-			dwTickBegin = ::GetTickCount();
-#endif //_DEBUG
 
 			_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
 
-#ifdef _DEBUG
-			dwTickEnd = ::GetTickCount();
-			_stprintf_s( szMsg, _T("HMEDITORDATA_EVENT_INSERT_STUFFOBJS in HMEditorDrawStuffObjTrigger time:%dms\n"), dwTickEnd - dwTickBegin );
-			::OutputDebugString( szMsg );
-#endif //_DEBUG
 		}
 		break;
 	case HMEDITORDATA_EVENT_ERASING_STUFFOBJ:
@@ -135,23 +123,10 @@ BOOL HMEditorDrawStuffObjTrigger::_DrawBackwardStuffObj( unsigned int uStuffObjI
 	containerStuffObj.push_front( pStuffObj1st );
 	
 
-#ifdef _DEBUG
-	DWORD dwTickBegin;
-	DWORD dwTickEnd;
-	TCHAR szMsg[200];
-
-	dwTickBegin = ::GetTickCount();
-#endif //_DEBUG
 	// erase bk
 	if ( !_EraseBackwardCanvasBk( uCLIndex ) )
 		return FALSE;
 
-#ifdef _DEBUG
-	dwTickEnd = ::GetTickCount();
-	_stprintf_s( szMsg, _T("_EraseBackwardCanvasBk time:%dms\n"), dwTickEnd - dwTickBegin );
-	::OutputDebugString( szMsg );
-	dwTickBegin = dwTickEnd;
-#endif //_DEBUG
 	// draw all stuff object that need show.
 	iendStuffObj = containerStuffObj.end();
 	for ( itStuffObj = containerStuffObj.begin(); itStuffObj!=iendStuffObj; ++itStuffObj ) {
@@ -164,21 +139,10 @@ BOOL HMEditorDrawStuffObjTrigger::_DrawBackwardStuffObj( unsigned int uStuffObjI
 	}
 
 
-#ifdef _DEBUG
-	dwTickEnd = ::GetTickCount();
-	_stprintf_s( szMsg, _T("all pStuffObj->Show time:%dms\n"), dwTickEnd - dwTickBegin );
-	::OutputDebugString( szMsg );
-	dwTickBegin = dwTickEnd;
-#endif //_DEBUG
 	// update canvas content to view.
 	m_pEditorRoot->m_pEditorView->GetCanvas()->UpdateCanvas2View();
 
 
-#ifdef _DEBUG
-	dwTickEnd = ::GetTickCount();
-	_stprintf_s( szMsg, _T("UpdateCanvas2View time:%dms\n"), dwTickEnd - dwTickBegin );
-	::OutputDebugString( szMsg );
-#endif //_DEBUG
 	return TRUE;
 }
 

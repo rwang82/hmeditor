@@ -322,7 +322,6 @@ void CPickEngineStateInit::_On_WM_LBUTTONUP( HMEditorWndMsg* pWndMsg ) {
 	}
 	
 	m_pEditorPickEngine->_CheckPickEngineState();
-	::OutputDebugString( _T("Enter CPickEngineStateInit::_On_WM_LBUTTONUP\n") );
 }
 
 void CPickEngineStateInit::_On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {

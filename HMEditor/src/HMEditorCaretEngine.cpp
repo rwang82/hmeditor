@@ -102,20 +102,8 @@ void HMEditorCaretEngine::Update( void* pSubject, UINT idEvent, long pEventParam
 	case HMEDITORDATA_EVENT_INSERT_STUFFOBJS:
 		{
 
-#ifdef _DEBUG
-			DWORD dwTickBegin;
-			DWORD dwTickEnd;
-			TCHAR szMsg[200];
-
-			dwTickBegin = ::GetTickCount();
-#endif //_DEBUG
 
 			_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
-#ifdef _DEBUG
-			dwTickEnd = ::GetTickCount();
-			_stprintf_s( szMsg, _T("HMEDITORDATA_EVENT_INSERT_STUFFOBJS in HMEditorCaretEngine time:%dms\n"), dwTickEnd - dwTickBegin );
-			::OutputDebugString( szMsg );
-#endif //_DEBUG
 
 		}
 		break;
@@ -277,30 +265,22 @@ void HMEditorCaretEngine::_On_HMEDITORPICKENGINE_EVENT_STATE_CHANGED( void* pSub
 		break;
 	case HMEditorPickEngine::EPICKSTATE_PICK_SUCCESS:
 		{
-			DWORD dwLast;
-			DWORD dwCurrent;
 
 			if ( oldState == newState )
 				return;
-			dwLast = ::GetTickCount();
 
 			if ( oldState == HMEditorPickEngine::EPICKSTATE_INIT )
 				EnterNeutralGear();
 
-			dwCurrent = ::GetTickCount();
 		}
 		break;
 	case HMEditorPickEngine::EPICKSTATE_MOVE_STUFFOBJ:
 		{
-			DWORD dwLast;
-			DWORD dwCurrent;
 
-			dwLast = ::GetTickCount();
 			
 			if ( oldState == HMEditorPickEngine::EPICKSTATE_INIT )
 				EnterNeutralGear();
 
-			dwCurrent = ::GetTickCount();
 		}
 		break;
 	default:

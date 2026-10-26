@@ -623,21 +623,9 @@ void HMEditorDoPaste( HMEditorRoot* pEditorRoot ) {
 		pDataImportBuilder = NULL;
 	}
 
-#ifdef _DEBUG
-	DWORD dwTickCountBegin;
-	DWORD dwTickCountEnd;
-	TCHAR szMsg[200];
-
-	dwTickCountBegin = ::GetTickCount();
-#endif //_DEBUG
 
 	engineClipBoard.DoPaste( pEditorRoot );
 
-#ifdef _DEBUG
-	dwTickCountEnd = ::GetTickCount();
-	_stprintf_s( szMsg, _T("total time:%d\n"), dwTickCountEnd - dwTickCountBegin );
-	::OutputDebugString( szMsg );
-#endif //_DEBUG
 
 }
 

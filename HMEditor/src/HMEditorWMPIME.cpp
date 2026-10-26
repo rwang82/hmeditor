@@ -149,39 +149,18 @@ void HMEditorWMPIME::_On_WM_IME_REQUEST( HMEditorWndMsg* pWndMsg ) {
 	switch ( pWndMsg->m_wParam )
 	{
 	case IMR_COMPOSITIONWINDOW:
-		{
-			::OutputDebugString( _T("Enter IMR_COMPOSITIONWINDOW\n") );
-		}
 		break;
 	case IMR_CANDIDATEWINDOW:
-		{
-			::OutputDebugString( _T("Enter IMR_CANDIDATEWINDOW\n") );
-		}
 		break;
 	case IMR_COMPOSITIONFONT:
-		{
-			::OutputDebugString( _T("Enter IMR_COMPOSITIONFONT\n") );
-		}
 		break;
 	case IMR_RECONVERTSTRING:
-		{
-			::OutputDebugString( _T("Enter IMR_RECONVERTSTRING\n") );
-		}
 		break;
 	case IMR_CONFIRMRECONVERTSTRING:
-		{
-			::OutputDebugString( _T("Enter IMR_CONFIRMRECONVERTSTRING\n") );
-		}
 		break;
 	case IMR_QUERYCHARPOSITION:
-		{
-			::OutputDebugString( _T("Enter IMR_QUERYCHARPOSITION\n") );
-		}
 		break;
 	case IMR_DOCUMENTFEED:
-		{
-			::OutputDebugString( _T("Enter IMR_DOCUMENTFEED\n") );
-		}
 		break;
 	default:
 		break;
