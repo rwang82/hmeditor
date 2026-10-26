@@ -6,7 +6,7 @@ rem before & after large mechanical churn (renames, tree reshuffles).
 setlocal
 rem optional platform argument: Win32 (default), x64 or ARM64
 set "PLAT=%~1"
-if not defined PLAT set "PLAT=Win32"
+if not defined PLAT set "PLAT=ARM64"
 cd /d "%~dp0"
 
 set "MSBUILD="
