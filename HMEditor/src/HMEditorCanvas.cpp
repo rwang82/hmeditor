@@ -131,11 +131,14 @@ BOOL HMEditorCanvas::_SetFont( unsigned int uFontId ) {
 	
 	//
 	FONTDEPOSITORY_INSTANCE->AddFontRef( uFontId );
-	FONTDEPOSITORY_INSTANCE->ReleaseFontRef( m_uCurFontId );
 	//
 	hCurFont = FONTDEPOSITORY_INSTANCE->GetFontObj( uFontId )->GetHFONT();
 	CMemFuncPack mfpkReleaseFont( FONTDEPOSITORY_INSTANCE, &FontDepository::ReleaseFontRef, uFontId );
 	hFontOld = (HFONT)::SelectObject( m_hCanvasDC, hCurFont );
+	// release the previous font only after deselecting it: at refcount 0 its
+	// HFONT would be deleted while still selected in the DC - GDI refuses to
+	// delete a selected object, leaking the handle.
+	FONTDEPOSITORY_INSTANCE->ReleaseFontRef( m_uCurFontId );
 	//
 	m_uCurFontId = uFontId;
 	return TRUE;
