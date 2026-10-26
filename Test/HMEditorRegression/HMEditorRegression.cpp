@@ -670,6 +670,67 @@ static BOOL TestCase_LineStartClick() {
 	return TRUE;
 }
 
+// read the line index of a pick-range endpoint
+static BOOL GetPosLineIndex( const PosObjBase* pPosObj, HMEditorRoot* pRoot, unsigned int& uLineIndex ) {
+	unsigned int uX; unsigned int uH;
+	return pPosObj && pPosObj->GetPosition( uLineIndex, uX, uH, pRoot );
+}
+
+// R13: Shift+Up must keep extending the selection upward across a tall
+// picture line (doc/Design.md known bug: selection froze when crossing a
+// large image). Layout: [text][big picture][text]; caret into the last
+// line, two Shift+Up strokes - the selection start must climb from the
+// picture line to the first text line.
+static BOOL TestCase_ShiftUpAcrossPicture() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+
+	TCHAR szPathBmp[ MAX_PATH ];
+	REG_CHECK( MakeImagePath( _T("Image\\7cpt.bMp"), szPathBmp, MAX_PATH ), "ShiftUpAcrossPicture" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aaa\r\n") ), "ShiftUpAcrossPicture" );   // line 1
+	PosObjBase* pPosObj = NULL;
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "ShiftUpAcrossPicture" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathBmp ) ), "ShiftUpAcrossPicture" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("\r\nccc") ), "ShiftUpAcrossPicture" );   // line 3
+	REG_CHECK( pGateway->GetStuffObjCount() == 5, "ShiftUpAcrossPicture" );              // aaa LF pic LF ccc
+
+	// click into the last line (near the bottom of the content)
+	unsigned int uTotalH = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uTotalH > 40, "ShiftUpAcrossPicture" );
+	ClickInView( pEditor, 20, 10 + (int)uTotalH - 6 );
+
+	// hold a REAL shift (pick handlers read GetAsyncKeyState), press Up twice.
+	// collect results first, release the key BEFORE any assert can bail out.
+	::keybd_event( VK_SHIFT, 0, 0, 0 );
+	const PosObjBase* pFwd = NULL;
+	const PosObjBase* pBwd = NULL;
+	BOOL bRange1 = FALSE, bPos1 = FALSE, bRange2 = FALSE, bPos2 = FALSE;
+	unsigned int uLineFwd1 = 0xFFFFFFFF, uLineFwd2 = 0xFFFFFFFF;
+
+	SendKeyDown( pEditor, VK_UP );
+	bRange1 = pGateway->GetPickRange( &pFwd, &pBwd );
+	if ( bRange1 )
+		bPos1 = GetPosLineIndex( pFwd, pGateway->GetEditorRoot(), uLineFwd1 );
+
+	SendKeyDown( pEditor, VK_UP );
+	bRange2 = pGateway->GetPickRange( &pFwd, &pBwd );
+	if ( bRange2 )
+		bPos2 = GetPosLineIndex( pFwd, pGateway->GetEditorRoot(), uLineFwd2 );
+
+	::keybd_event( VK_SHIFT, 0, KEYEVENTF_KEYUP, 0 );
+
+	REG_CHECK( bRange1 && bPos1, "ShiftUpAcrossPicture" );
+	REG_CHECK( uLineFwd1 == 1, "ShiftUpAcrossPicture" );          // selection covers [pic .. line3]
+	REG_CHECK( bRange2 && bPos2, "ShiftUpAcrossPicture" );
+	REG_CHECK( uLineFwd2 == 0, "ShiftUpAcrossPicture" );          // must climb across the picture to line 1
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -690,6 +751,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "UndoDeleteRestore", TestCase_UndoDeleteRestore },   // Rollback BACK/DELETE caret restore
 	{ "GifEngineTeardown", TestCase_GifEngineTeardown },   // exit assert after last GIF removed
 	{ "LineStartClick",    TestCase_LineStartClick },      // doc/Design.md known bug
+	{ "ShiftUpAcrossPic",  TestCase_ShiftUpAcrossPicture }, // doc/Design.md known bug
 };
 
 int main() {

@@ -145,5 +145,5 @@ void CDataExportJson::Visit( const StuffObjBase* pStuffObj ) {
 | 已修(回归锁定) | Delete 一张图片后再 Delete,删的不是后一个字符而是后面整个字符串 | 2026-10-26 行为验证:回归用例 R9 DeleteAfterPic(删图后第二次 DELETE 恰删首字符) |
 | 建议 | 擦除对象时按被删对象的上一个对象的位置擦背景更靠谱 | |
 | 已修(人工验证) | 输入法合成窗一直停在最下面,未用 ImmSetCompositionWindow 指定位置 | 2026-10-26 核实:WMPIME::MoveCandiateWindow2CaretPos 已完整实现并挂接 WM_IME_STARTCOMPOSITION/WM_IME_COMPOSITION/IMN_OPENCANDIDATE 三处(光标定位+ImmSetCompositionWindow+合成字体),Demo 转发 WM_IME_* 全家;中文输入人工验证正常。IMR_* 空壳为被动应答式 API,主动定位方案下无需实现 |
-| 未修 | Shift+Up 跨大图片场景无法继续向上选取 | |
+| 已修(回归锁定) | Shift+Up 跨大图片场景无法继续向上选取 | 2026-10-26 行为验证:三行布局(文本/大图/文本),Shift+Up×2 选区起点行号持续上爬跨过图行;回归用例 R13 ShiftUpAcrossPic(keybd_event 伪造 Shift) |
 
