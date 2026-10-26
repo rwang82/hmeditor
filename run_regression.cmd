@@ -24,7 +24,15 @@ if errorlevel 1 (
 )
 
 echo HMEditor: REGRESS run begin
-Release\HMEditorRegression.exe >> regression.log 2>&1
+rem run the harness with output to BOTH the console and regression.log
+Release\HMEditorRegression.exe > regression_run.tmp 2>&1
 set "RETCODE=%errorlevel%"
-echo HMEditor: REGRESS run end (exit code %RETCODE%, full output in regression.log)
+type regression_run.tmp
+type regression_run.tmp >> regression.log
+del regression_run.tmp
+if "%RETCODE%"=="0" (
+    echo HMEditor: REGRESS ALL GREEN ^(exit code 0^)
+) else (
+    echo HMEditor: REGRESS FAILED: %RETCODE% case^(s^) failed, full output in regression.log
+)
 exit /b %RETCODE%
