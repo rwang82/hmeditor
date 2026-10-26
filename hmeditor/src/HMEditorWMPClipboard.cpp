@@ -32,7 +32,7 @@ HMEditorWMPClipBoard::~HMEditorWMPClipBoard() {
 
 }
 
-void HMEditorWMPClipBoard::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorWMPClipBoard::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORWNDMSGSINK_EVENT_MSG:
@@ -45,7 +45,7 @@ void HMEditorWMPClipBoard::Update( void* pSubject, UINT idEvent, long pEventPara
 	}
 }
 
-void HMEditorWMPClipBoard::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorWMPClipBoard::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORWNDMSGSINK_EVENT_MSG ) {
 		assert( FALSE );
 		return;

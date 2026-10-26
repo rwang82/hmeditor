@@ -18,7 +18,7 @@ CanvasMonitor::~CanvasMonitor() {
 	_ClearAllVLTOCCItem();
 }
 
-void CanvasMonitor::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void CanvasMonitor::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORCANVAS_EVENT_CANVASSIZE:
@@ -30,12 +30,13 @@ void CanvasMonitor::Update( void* pSubject, UINT idEvent, long pEventParam, long
 		{
 			_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
 		}
+		break;
 	default:
 		break;
 	}
 }
 
-void CanvasMonitor::_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void CanvasMonitor::_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS ) {
 		assert( FALSE );
 		return;
@@ -45,7 +46,7 @@ void CanvasMonitor::_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSub
 	_NotifyViewLTOriginChange();
 }
 
-void CanvasMonitor::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void CanvasMonitor::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORCANVAS_EVENT_CANVASSIZE ) {
 		assert( FALSE );
 		return;

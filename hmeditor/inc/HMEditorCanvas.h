@@ -78,7 +78,7 @@ protected:
 	void _EraseCanvasBK( const RECT& rectInCanvas );
 	void _SetCanvasSize( const SIZE& newCanvasSize );
 	BOOL _SetFont( unsigned int uFontId );
-	void _Notify( event_id_type idEvent, long pEventParam, long pEventParam2 );
+	void _Notify( event_id_type idEvent, LPARAM pEventParam, LPARAM pEventParam2 );
 	void _InitFont( unsigned int uFontId );
 	void _UnInitFont();
 

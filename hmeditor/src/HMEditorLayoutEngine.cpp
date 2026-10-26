@@ -721,7 +721,7 @@ CanvasLineInfo* HMEditorLayoutEngine::_PushBackNewLine() {
 	return pCanvasLineInfoNew;
 }
 
-void HMEditorLayoutEngine::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorLayoutEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent ) {
 	case HMEDITORVIEW_EVENT_MOVE:
 		{
@@ -760,7 +760,7 @@ void HMEditorLayoutEngine::Update( void* pSubject, UINT idEvent, long pEventPara
 	}
 }
 
-void HMEditorLayoutEngine::_OnHMEDITORVIEW_EVENT_MOVE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorLayoutEngine::_OnHMEDITORVIEW_EVENT_MOVE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	RECT* prcViewInWndNew = NULL;
 	RECT* prcViewInWndOld = NULL;
 	int nWidthViewNew;
@@ -792,7 +792,7 @@ void HMEditorLayoutEngine::_OnHMEDITORVIEW_EVENT_MOVE( void* pSubject, UINT idEv
 	}
 }
 
-void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_INSERT_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -839,7 +839,7 @@ void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubjec
 	
 }
 
-void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	StuffObjBase* pStuffObj = NULL;
 	StuffObjBase* pStuffObjNext = NULL;
 	unsigned int uStuffObjIndex;
@@ -971,7 +971,7 @@ BOOL HMEditorLayoutEngine::_EraseStuffObjPosition( const stuffobjid_container_ty
 	return TRUE;
 }
 
-void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ZOOMSCALE_CHANGE ) {
 		assert( FALSE );
 		return;
@@ -992,7 +992,7 @@ void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE( void* pSubjec
 	CalcAllStuffObjPosition( rcViewWnd.right - rcViewWnd.left );
 }
 
-void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ERASING_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -1013,7 +1013,7 @@ void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubje
 	_EraseStuffObjPosition( *pContainerIdNeedErase );
 }
 
-void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorLayoutEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	StuffObjBase* pStuffObj = NULL;
 
 	pStuffObj = (StuffObjBase*)pEventParam;

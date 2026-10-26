@@ -23,14 +23,14 @@ public:
 
 	// interface of HMObserver
 public:
-	virtual void Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 public:
 	cocc_id_type RegCOCCItem( fnCaretObjChangingCallbackType pfnCOCCProc, void* pCOCCParam );
 	void UnRegCOCCItem( cocc_id_type idCOCC );
 
 private:
-	void _On_HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 private:
 	BOOL _HasCOCCItem( cocc_id_type idCOCC ) const;

@@ -8,7 +8,7 @@ public:
 	virtual ~CPickEngineStatePickSuccess();
 
 public:
-	virtual void On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	virtual void On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 	virtual void ReSet();
 
 private:

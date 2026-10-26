@@ -85,7 +85,7 @@ void HMEditorView::Move( HMEditorData* pEditorData, int X, int Y, unsigned int u
 		m_pEditorCanvas->AddStopUpdate2ViewRefCount();
 	}
 
-	Notify( HMEDITORVIEW_EVENT_MOVE, (long)&rcViewInWndNew, (long)&rcViewInWndOld );
+	Notify( HMEDITORVIEW_EVENT_MOVE, (LPARAM)&rcViewInWndNew, (LPARAM)&rcViewInWndOld );
 
 	if ( !bRepaint ) {
 		m_pEditorCanvas->ReleaseStopUpdate2ViewRefCount();
@@ -128,7 +128,7 @@ void HMEditorView::_FlushPendingWidthMove() {
 		m_pEditorCanvas->AddStopUpdate2ViewRefCount();
 	}
 
-	Notify( HMEDITORVIEW_EVENT_MOVE, (long)&rcViewInWndNew, (long)&rcViewInWndOld );
+	Notify( HMEDITORVIEW_EVENT_MOVE, (LPARAM)&rcViewInWndNew, (LPARAM)&rcViewInWndOld );
 
 	if ( !m_bWidthMovePendingRepaint ) {
 		m_pEditorCanvas->ReleaseStopUpdate2ViewRefCount();
@@ -144,7 +144,7 @@ void HMEditorView::AttachWindow( HWND hWndAttached ) {
 
 	hWndOld = m_hWndAttached;
 	m_hWndAttached = hWndAttached;
-	Notify( HMEDITORVIEW_EVENT_ATTACHWINDOW, (long)hWndAttached, (long)hWndOld );
+	Notify( HMEDITORVIEW_EVENT_ATTACHWINDOW, (LPARAM)hWndAttached, (LPARAM)hWndOld );
 }
 
 void HMEditorView::UpdateRect2DC( HDC hDC, const RECT& rectInWnd ) {

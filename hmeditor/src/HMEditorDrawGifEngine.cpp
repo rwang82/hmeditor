@@ -102,7 +102,7 @@ HMEditorDrawGifEngine::~HMEditorDrawGifEngine() {
 	::CloseHandle( m_hEventAccessNeedDrawContainer );
 }
 
-void HMEditorDrawGifEngine::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawGifEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORWNDMSGSINK_EVENT_MSG:
@@ -141,7 +141,7 @@ void HMEditorDrawGifEngine::Update( void* pSubject, UINT idEvent, long pEventPar
 	}
 }
 
-void HMEditorDrawGifEngine::_OnHMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawGifEngine::_OnHMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORVIEW_EVENT_ATTACHWINDOW ) {
 		assert( FALSE );
 		return;
@@ -152,7 +152,7 @@ void HMEditorDrawGifEngine::_OnHMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, 
 	hWndDrawGif = hWndAttach;
 }
 
-void HMEditorDrawGifEngine::_OnHMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawGifEngine::_OnHMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORWNDMSGSINK_EVENT_MSG ) {
 		assert( FALSE );
 		return;
@@ -173,7 +173,7 @@ void HMEditorDrawGifEngine::_OnHMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UIN
 
 }
 
-void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_INSERT_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -220,7 +220,7 @@ void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubje
 	_CheckIsNeedStartTriggerThread();
 }
 
-void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_INSERT_STUFFOBJ ) {
 		assert( FALSE );
 		return;
@@ -283,7 +283,7 @@ BOOL HMEditorDrawGifEngine::_FilterGifObjId( const stuffobjid_container_type& co
 	return TRUE;
 }
 
-void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ERASING_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -331,7 +331,7 @@ void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubj
 	_CheckIsNeedStopTriggerThread();
 }
 
-void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawGifEngine::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ERASING_STUFFOBJ ) {
 		assert( FALSE );
 		return;

@@ -95,7 +95,7 @@ void HMEditorPickEngine::_SetPickState( ENUMPICKSTATETYPE ePickState ) {
 	m_ePickState = ePickState; 
 	
 	// notify
-	Notify( HMEDITORPICKENGINE_EVENT_STATE_CHANGED, (long)oldState, (long)m_ePickState );
+	Notify( HMEDITORPICKENGINE_EVENT_STATE_CHANGED, (LPARAM)oldState, (LPARAM)m_ePickState );
 
 	// do some check operation.
 	// check m_pPosObjPickEnd
@@ -192,7 +192,7 @@ void HMEditorPickEngine::PickAll() {
 	_CheckPickEngineState();
 }
 
-void HMEditorPickEngine::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORWNDMSGSINK_EVENT_MSG:
@@ -235,7 +235,7 @@ void HMEditorPickEngine::Update( void* pSubject, UINT idEvent, long pEventParam,
 	}
 }
 
-void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ERASING_STUFFOBJ ) {
 		assert( FALSE );
 		return;
@@ -245,7 +245,7 @@ void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject
 		CancelPick();
 }
 
-void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ERASING_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -255,7 +255,7 @@ void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubjec
 		CancelPick();
 }
 
-void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_INSERT_STUFFOBJ ) {
 		assert( FALSE );
 		return;
@@ -265,7 +265,7 @@ void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject,
 		CancelPick();
 }
 
-void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_INSERT_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -304,10 +304,10 @@ void HMEditorPickEngine::_SetPickEndPosObj( PosObjBase* pPosObj, const unsigned 
 	m_pPosObjPickEnd = pPosObj;
 	
 	//
-	Notify( HMEDITORPICKENGINE_EVENT_SETPICKENDPOS, (long)(m_pPosObjPickEnd), 0 );
+	Notify( HMEDITORPICKENGINE_EVENT_SETPICKENDPOS, (LPARAM)(m_pPosObjPickEnd), 0 );
 }
 
-void HMEditorPickEngine::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_MOVE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_MOVE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	CaretObjBase* pCurCaretObj = NULL;
 
 	pCurCaretObj = m_pEditorRoot->m_pEditorCaretEngine->GetCurCaretObj();
@@ -320,7 +320,7 @@ void HMEditorPickEngine::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_MOVE( void* pSub
 	}
 }
 
-void HMEditorPickEngine::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	CaretObjBase* pCaretObjOld = (CaretObjBase*)pEventParam;
 	CaretObjBase* pCaretObjNew = (CaretObjBase*)pEventParam2;
 	
@@ -334,7 +334,7 @@ void HMEditorPickEngine::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING( void* 
 	
 }
 
-void HMEditorPickEngine::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorPickEngine::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	HMEditorWndMsg* pWndMsg = (HMEditorWndMsg*)pEventParam;
 	if ( !pWndMsg ) return;
 	PickEngineStateBase* pPickEngineInner = NULL;
@@ -766,7 +766,7 @@ void HMEditorPickEngine::_MovePickEndPos_Left() {
 		}
 		m_uPickEndXPosOrigin = uXPosPickEndOrigin;
 		//
-		Notify( HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE, (long)m_pPosObjPickEnd, 0 );
+		Notify( HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE, (LPARAM)m_pPosObjPickEnd, 0 );
 		return;
 	}
 	// get pStuffObjLeftSide
@@ -827,7 +827,7 @@ void HMEditorPickEngine::_MovePickEndPos_Right() {
 		}
 		m_uPickEndXPosOrigin  = uXPosPickEndOrigin;
 		//
-		Notify( HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE, (long)m_pPosObjPickEnd, 0 );
+		Notify( HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE, (LPARAM)m_pPosObjPickEnd, 0 );
 		return;
 	}
 	//

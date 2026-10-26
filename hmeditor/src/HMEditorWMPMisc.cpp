@@ -12,7 +12,7 @@ HMEditorWMPMisc::HMEditorWMPMisc( HMEditorRoot* pEditorRoot )
 
 HMEditorWMPMisc::~HMEditorWMPMisc() {}
 
-void HMEditorWMPMisc::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorWMPMisc::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORWNDMSGSINK_EVENT_MSG:
@@ -25,7 +25,7 @@ void HMEditorWMPMisc::Update( void* pSubject, UINT idEvent, long pEventParam, lo
 	}
 }
 
-void HMEditorWMPMisc::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorWMPMisc::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORWNDMSGSINK_EVENT_MSG ) {
 		assert( FALSE );
 		return;

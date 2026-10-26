@@ -5,7 +5,7 @@ HMSubject::HMSubject() {}
 
 HMSubject::~HMSubject() {}
 
-void HMSubject::Notify( event_id_type idEvent, long pEventParam, long pEventParam2 ) {
+void HMSubject::Notify( event_id_type idEvent, LPARAM pEventParam, LPARAM pEventParam2 ) {
 	observer_container_type::iterator itObs, iendObs;
 	BOOL bContinue;
 	

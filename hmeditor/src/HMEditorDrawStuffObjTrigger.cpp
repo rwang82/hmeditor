@@ -22,7 +22,7 @@ HMEditorDrawStuffObjTrigger::~HMEditorDrawStuffObjTrigger() {
 
 }
 
-void HMEditorDrawStuffObjTrigger::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawStuffObjTrigger::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORVIEW_EVENT_MOVE:
@@ -224,7 +224,7 @@ void HMEditorDrawStuffObjTrigger::_EraseWholeLineBk( unsigned int uCLIndex, BOOL
 	m_pEditorRoot->m_pEditorView->GetCanvas()->_EraseCanvasBK( rectCL );
 }
 
-void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ZOOMSCALE_CHANGE ) {
 		assert( FALSE );
 		return;
@@ -239,7 +239,7 @@ void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE( void* 
 	m_pEditorRoot->m_pEditorView->GetCanvas()->UpdateCanvas2View();
 }
 
-void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ERASING_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -333,7 +333,7 @@ void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJS( void*
 	m_pEditorRoot->m_pEditorView->GetCanvas()->UpdateCanvas2View();
 }
 
-void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	StuffObjBase* pStuffObjDel = NULL;
 	StuffObjBase* pStuffObj = NULL;
 	HMEditorData* pHMEditorData = NULL;
@@ -419,7 +419,7 @@ void DrawStuffObjEnumProc( StuffObjBase* pStuffObj, void* pParam ) {
 	pStuffObj->Show( pEditorRoot, pEditorCanvas );
 }
 
-void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_INSERT_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -454,7 +454,7 @@ void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* 
 	_DrawBackwardStuffObj( uStuffObjIdBeginDraw );
 }
 
-void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorDrawStuffObjTrigger::_OnHMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	StuffObjBase* pStuffObjInsert = NULL;
 	unsigned int uStuffObjIdBeginDraw;
 	unsigned int uCLIndexBeginDraw;

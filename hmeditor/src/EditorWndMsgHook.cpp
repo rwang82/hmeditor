@@ -13,7 +13,7 @@ EditorWndMsgHook::~EditorWndMsgHook() {
 	_ClearAllWMMItem();
 }
 
-void EditorWndMsgHook::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void EditorWndMsgHook::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORWNDMSGSINK_EVENT_MSG:
@@ -41,7 +41,7 @@ void EditorWndMsgHook::_NotifyWndMsg( HMEditorWndMsg* pEditorWndMsg ) {
 	}
 }
 
-void EditorWndMsgHook::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void EditorWndMsgHook::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORWNDMSGSINK_EVENT_MSG ) {
 		assert( FALSE );
 		return;

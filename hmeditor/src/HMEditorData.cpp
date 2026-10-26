@@ -115,7 +115,7 @@ BOOL HMEditorData::InsertStuffObj( unsigned int uIndex, StuffObjBase* pStuffObj 
 	bRes = _InsertStuffObj( uIndex, pStuffObj );
 	
 	if ( bRes )
-		Notify( HMEDITORDATA_EVENT_INSERT_STUFFOBJ, (long)pStuffObj, (long)uIndex );
+		Notify( HMEDITORDATA_EVENT_INSERT_STUFFOBJ, (LPARAM)pStuffObj, (LPARAM)uIndex );
 
 	return bRes;
 }
@@ -148,7 +148,7 @@ BOOL HMEditorData::InsertStuffObjs( unsigned int uIndex, stuffobj_container_type
 
 	
 
-	Notify( HMEDITORDATA_EVENT_INSERT_STUFFOBJS, (long)(&containerStuffObj), (long)uIndex );
+	Notify( HMEDITORDATA_EVENT_INSERT_STUFFOBJS, (LPARAM)(&containerStuffObj), (LPARAM)uIndex );
 
 	return TRUE;
 }
@@ -159,7 +159,7 @@ BOOL HMEditorData::EraseStuffObj( unsigned int uIndex, StuffObjBase** ppStuffObj
 	
 	//
 	pStuffObjTmp = m_containerStuffObjs[ uIndex ];
-	Notify( HMEDITORDATA_EVENT_ERASING_STUFFOBJ, (long)pStuffObjTmp, (long)uIndex );
+	Notify( HMEDITORDATA_EVENT_ERASING_STUFFOBJ, (LPARAM)pStuffObjTmp, (LPARAM)uIndex );
 	
 	//
 	return _EraseStuffObj( uIndex, ppStuffObj );
@@ -167,7 +167,7 @@ BOOL HMEditorData::EraseStuffObj( unsigned int uIndex, StuffObjBase** ppStuffObj
 
 
 BOOL HMEditorData::EraseStuffObjs( const stuffobjid_container_type& containerStuffObjId, stuffobj_container_type& containerStuffObj ) {
-	Notify( HMEDITORDATA_EVENT_ERASING_STUFFOBJS, (long)(&containerStuffObjId) );
+	Notify( HMEDITORDATA_EVENT_ERASING_STUFFOBJS, (LPARAM)(&containerStuffObjId) );
 
 	return _EraseStuffObjs( containerStuffObjId, containerStuffObj );
 }
@@ -336,7 +336,7 @@ BOOL HMEditorData::_GetStuffObjs( unsigned int uStuffObjIndex, unsigned int uStu
 	unsigned int uStuffObjTotal; 
 
 	uStuffObjTotal = m_containerStuffObjs.size();
-	if ( uStuffObjIndex + uStuffObjCount > uStuffObjTotal ) {
+	if ( uStuffObjIndex > uStuffObjTotal || uStuffObjCount > uStuffObjTotal - uStuffObjIndex ) {   // overflow-free bounds check
 		assert( FALSE );
 		return FALSE;
 	}

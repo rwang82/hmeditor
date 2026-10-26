@@ -709,7 +709,7 @@ BOOL HMEditorCanvas::_UpdateRect2View( const RECT& rectInCanvas ) {
 	return bRes;
 }
 
-void HMEditorCanvas::_Notify( event_id_type idEvent, long pEventParam, long pEventParam2 ) {
+void HMEditorCanvas::_Notify( event_id_type idEvent, LPARAM pEventParam, LPARAM pEventParam2 ) {
 	Notify( idEvent, pEventParam, pEventParam2 );
 }
 
@@ -734,7 +734,7 @@ BOOL HMEditorCanvas::_UpdateRect2View( HDC hDC, const RECT& rectInCanvas ) {
 	if ( !_RectCanvas2Wnd( rectInCanvas, rcRectInWnd ) )
 		return FALSE;
 	Notify( HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_BEGIN );
-	CMemFuncPack mfpkNotify( this, &HMEditorCanvas::_Notify, (event_id_type)HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END, (long)hDC, (long)(&rcRectInWnd) );
+	CMemFuncPack mfpkNotify( this, &HMEditorCanvas::_Notify, (event_id_type)HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END, (LPARAM)hDC, (LPARAM)(&rcRectInWnd) );
 	
 	::BitBlt( hDC, rcRectInWnd.left, rcRectInWnd.top, (rcRectInWnd.right - rcRectInWnd.left), ( rcRectInWnd.bottom - rcRectInWnd.top ),
 		m_hCanvasDC, rectInCanvas.left, rectInCanvas.top, SRCCOPY );

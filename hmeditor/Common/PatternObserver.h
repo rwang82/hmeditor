@@ -14,7 +14,7 @@ class HMEDITOR_API HMObserver
 {	
 	// interface
 public:
-	virtual void Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) = 0;
+	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) = 0;
 
 public:
 	HMObserver(){};
@@ -34,7 +34,7 @@ public:
 	virtual ~HMSubject();
 	
 public:
-	void Notify( event_id_type idEvent, long pEventParam = NULL, long pEventParam2 = NULL );
+	void Notify( event_id_type idEvent, LPARAM pEventParam = NULL, LPARAM pEventParam2 = NULL );
 	void Register( HMObserver* pObserver );
 	bool HasRegister( HMObserver* pObserver ) const;
 	void UnRegister( HMObserver* pObserver );

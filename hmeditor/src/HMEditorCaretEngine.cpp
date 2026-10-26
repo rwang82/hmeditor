@@ -81,7 +81,7 @@ void HMEditorCaretEngine::ExitNeutralGear() {
 	}
 }
 
-void HMEditorCaretEngine::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORWNDMSGSINK_EVENT_MSG: 
@@ -147,11 +147,11 @@ void HMEditorCaretEngine::Update( void* pSubject, UINT idEvent, long pEventParam
 	}
 }
 
-void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	_UpdateCaretPos();
 }
 
-void HMEditorCaretEngine::_On_HMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	HWND hWndAttached;
 
 	hWndAttached = ( HWND )pEventParam;
@@ -161,7 +161,7 @@ void HMEditorCaretEngine::_On_HMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, U
 
 }
 
-void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_BEGIN( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_BEGIN( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_BEGIN ) {
 		assert( FALSE );
 		return;
@@ -170,7 +170,7 @@ void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_BEGIN( void* 
 
 }
 
-void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END ) {
 		assert( FALSE );
 		return;
@@ -215,7 +215,7 @@ void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END( void* pS
 	}
 }
 
-void HMEditorCaretEngine::_On_HMEDITORPICKENGINE_EVENT_STATE_CHANGED( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORPICKENGINE_EVENT_STATE_CHANGED( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORPICKENGINE_EVENT_STATE_CHANGED ) {
 		assert( FALSE );
 		return;
@@ -325,7 +325,7 @@ void HMEditorCaretEngine::_UpdateCaretPos() {
 	unsigned int uCaretHeightInWnd;
 	
 	//
-	Notify( HMEDITORCARETENGINE_EVENT_UPDATECARETPOS, (long)m_pCurCaretPos, 0 );
+	Notify( HMEDITORCARETENGINE_EVENT_UPDATECARETPOS, (LPARAM)m_pCurCaretPos, 0 );
 
 	//
 	if ( !m_pCurCaretPos ) {
@@ -373,7 +373,7 @@ void HMEditorCaretEngine::_SetNewCaretPos( CaretObjBase* pNewCaretPos ) {
 	}
 
 	//
-	Notify( HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING, (long)m_pCurCaretPos, (long)pNewCaretPos );
+	Notify( HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING, (LPARAM)m_pCurCaretPos, (LPARAM)pNewCaretPos );
 
 	//
 	if ( m_pCurCaretPos != pNewCaretPos ) {
@@ -453,7 +453,7 @@ BOOL HMEditorCaretEngine::_CaretPosCanvas2View( const POINT& ptCaretInCanvas, un
 	return TRUE;
 }
 
-void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_ERASING_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -521,7 +521,7 @@ void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubje
 	}
 }
 
-void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	HMEditorData* pEditorData = (HMEditorData*)pSubject;
 	StuffObjBase* pStuffObj = (StuffObjBase*)pEventParam;
 	StuffObjBase* pStuffObjLast = NULL;
@@ -574,7 +574,7 @@ void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubjec
 	}
 }
 
-void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORDATA_EVENT_INSERT_STUFFOBJS ) {
 		assert( FALSE );
 		return;
@@ -614,7 +614,7 @@ void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubjec
 	
 }
 
-void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ(  void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ(  void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	StuffObjBase* pStuffObj = NULL;
 	unsigned int uStuffObjIndex;
 	unsigned int uSSLInfoCount = 0;
@@ -638,7 +638,7 @@ void HMEditorCaretEngine::_On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ(  void* pSubjec
 	}
 }
 
-void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( !m_pCurCaretPos || !m_pEditorRoot->m_pEditorView->GetHWND() )
 		return;
 	unsigned int uStuffObjId;
@@ -652,7 +652,7 @@ void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, U
 	return;
 }
 
-void HMEditorCaretEngine::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorCaretEngine::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORWNDMSGSINK_EVENT_MSG ) {
 		assert( FALSE );
 		return;
@@ -826,7 +826,7 @@ void HMEditorCaretEngine::_On_VK_LEFT( HWND hWnd, UINT message, WPARAM wParam, L
 		return;
 		
 	if ( m_pCurCaretPos->_MoveStep( CaretObjBase::EDIRECTION_FORWARD ) ) {
-		Notify( HMEDITORCARETENGINE_EVENT_CARETOBJ_MOVE, (long)m_pCurCaretPos );
+		Notify( HMEDITORCARETENGINE_EVENT_CARETOBJ_MOVE, (LPARAM)m_pCurCaretPos );
 		_UpdateCaretPos();
 		return;
 	}
@@ -922,7 +922,7 @@ void HMEditorCaretEngine::_On_VK_RIGHT( HWND hWnd, UINT message, WPARAM wParam, 
 		return;
 	
 	if ( m_pCurCaretPos->_MoveStep( CaretObjBase::EDIRECTION_BACKWORD ) ) {
-		Notify( HMEDITORCARETENGINE_EVENT_CARETOBJ_MOVE, (long)m_pCurCaretPos );
+		Notify( HMEDITORCARETENGINE_EVENT_CARETOBJ_MOVE, (LPARAM)m_pCurCaretPos );
 		_UpdateCaretPos();
 		return;
 	}

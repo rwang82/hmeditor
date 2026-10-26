@@ -19,7 +19,7 @@ public:
 
 	// interface of HMObserver
 public:
-	virtual void Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 public:
 	CaretObjBase* GetCurCaretObj() { return m_pCurCaretPos; }
@@ -36,17 +36,17 @@ public:
 	static BOOL CreateCaretObj( HMEditorRoot* pEditorRoot, unsigned int uCLIndex, unsigned int uXPosHitTest, CaretObjBase** ppCaretObj );
 	
 private:
-	void _On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORPICKENGINE_EVENT_STATE_CHANGED( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_BEGIN( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORDATA_EVENT_INSERT_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORDATA_EVENT_INSERT_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORDATA_EVENT_ERASING_STUFFOBJ( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORDATA_EVENT_ERASING_STUFFOBJS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORPICKENGINE_EVENT_STATE_CHANGED( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_BEGIN( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 	
 private:
 	void _On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg );

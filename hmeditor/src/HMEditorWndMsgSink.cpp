@@ -22,7 +22,7 @@ HMEditorWndMsgSink::~HMEditorWndMsgSink() {
 LRESULT HMEditorWndMsgSink::OnWndMsg( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, BOOL* pbEatWndMsg ) {
 	HMEditorWndMsg wndMsg( hWnd, message, wParam, lParam );
 
-	Notify( HMEDITORWNDMSGSINK_EVENT_MSG, (long)&wndMsg );
+	Notify( HMEDITORWNDMSGSINK_EVENT_MSG, (LPARAM)&wndMsg );
 
 	if ( wndMsg.m_bEatWndMsg ) {
 		*pbEatWndMsg = TRUE;

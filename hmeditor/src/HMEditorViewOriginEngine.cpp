@@ -50,7 +50,7 @@ void HMEditorViewOriginEngine::ExitNeutralGear() {
 	}
 }
 
-void HMEditorViewOriginEngine::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorViewOriginEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORCARETENGINE_EVENT_UPDATECARETPOS:
@@ -78,7 +78,7 @@ void HMEditorViewOriginEngine::Update( void* pSubject, UINT idEvent, long pEvent
 	}
 }
 
-void HMEditorViewOriginEngine::_On_HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorViewOriginEngine::_On_HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE ) {
 		assert( FALSE );
 		return;
@@ -124,7 +124,7 @@ void HMEditorViewOriginEngine::_On_HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE( voi
 	m_pEditorRoot->m_pEditorView->GetCanvas()->SetViewLTOriginInCanvas( ptViewLTOriginInCanvasNew );
 }
 
-void HMEditorViewOriginEngine::_On_HMEDITORPICKENGINE_EVENT_SETPICKENDPOS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorViewOriginEngine::_On_HMEDITORPICKENGINE_EVENT_SETPICKENDPOS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORPICKENGINE_EVENT_SETPICKENDPOS ) {
 		assert( FALSE );
 		return;
@@ -178,7 +178,7 @@ void HMEditorViewOriginEngine::_On_HMEDITORPICKENGINE_EVENT_SETPICKENDPOS( void*
 	m_pEditorRoot->m_pEditorView->GetCanvas()->SetViewLTOriginInCanvas( ptViewLTOriginInCanvasNew );
 }
 
-void HMEditorViewOriginEngine::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorViewOriginEngine::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORCANVAS_EVENT_CANVASSIZE ) {
 		assert( FALSE );
 		return;
@@ -209,7 +209,7 @@ void HMEditorViewOriginEngine::_On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubje
 	
 }
 
-void HMEditorViewOriginEngine::_On_HMEDITORCARETENGINE_EVENT_UPDATECARETPOS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void HMEditorViewOriginEngine::_On_HMEDITORCARETENGINE_EVENT_UPDATECARETPOS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORCARETENGINE_EVENT_UPDATECARETPOS ) {
 		assert( FALSE );
 		return;

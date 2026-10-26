@@ -33,7 +33,7 @@ public:
 
 	// interface of HMObserver
 public:
-	virtual void Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 public:
 	cscc_id_type RegCSCCItem( fnCanvasSizeChangeCallbackType pfnCSCCProc, void* pCSCCParam );
@@ -44,8 +44,8 @@ public:
 
 
 private:
-	void _On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 private:
 	BOOL _HasCSCCItem( cscc_id_type idCSSS );

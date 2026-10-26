@@ -11,7 +11,7 @@ public:
 
 	// interface
 public:
-	virtual void Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 public:
 	void EnterNeutralGear();
@@ -19,10 +19,10 @@ public:
 	BOOL IsInNeutralGear();
 	
 private:
-	void _On_HMEDITORCARETENGINE_EVENT_UPDATECARETPOS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORPICKENGINE_EVENT_SETPICKENDPOS( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
-	void _On_HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCARETENGINE_EVENT_UPDATECARETPOS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORCANVAS_EVENT_CANVASSIZE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORPICKENGINE_EVENT_SETPICKENDPOS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORPICKENGINE_EVENT_PICKENDPOS_MOVE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 private:
 	BOOL _CalcNewViewLTOriginInCanvas( unsigned int uYPosStartNeedShow, unsigned int uHeightNeedShow, POINT& ptViewLTOriginInCanvasNew );

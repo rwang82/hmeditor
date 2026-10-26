@@ -23,14 +23,14 @@ public:
 
 	// interface of HMObserver
 public:
-	virtual void Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 public:
 	wmm_id_type RegWMMItem( pfnWndMsgMonitorType pfnWndMsgMonitor, void* pWMMParam );
 	void UnRegWMMItem( wmm_id_type idWMM );
 
 private:
-	void _On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue );
+	void _On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 	
 private:
 	BOOL _HasRegWMMItem( wmm_id_type idWMM );

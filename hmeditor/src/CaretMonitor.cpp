@@ -13,7 +13,7 @@ CaretMonitor::~CaretMonitor() {
 	_ClearAllCOCCItem();
 }
 
-void CaretMonitor::Update( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void CaretMonitor::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	switch ( idEvent )
 	{
 	case HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING:
@@ -26,7 +26,7 @@ void CaretMonitor::Update( void* pSubject, UINT idEvent, long pEventParam, long 
 	}
 }
 
-void CaretMonitor::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void CaretMonitor::_On_HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORCARETENGINE_EVENT_CARETOBJ_CHANGING ) {
 		assert( FALSE );
 		return;

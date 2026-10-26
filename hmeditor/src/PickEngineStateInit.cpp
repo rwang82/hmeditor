@@ -21,7 +21,7 @@ CPickEngineStateInit::CPickEngineStateInit( HMEditorPickEngine* pEditorPickEngin
 
 CPickEngineStateInit::~CPickEngineStateInit() {}
 
-void CPickEngineStateInit::On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, long pEventParam, long pEventParam2, BOOL* pbContinue ) {
+void CPickEngineStateInit::On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	if ( idEvent != HMEDITORWNDMSGSINK_EVENT_MSG )
 		return;
 	HMEditorWndMsg* pWndMsg = (HMEditorWndMsg*)pEventParam;
