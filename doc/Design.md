@@ -144,6 +144,6 @@ void CDataExportJson::Visit( const StuffObjBase* pStuffObj ) {
 | 已修(回归锁定) | CCmdDeleteStuffObj 的 Rollback 需区别 BACK/DELETE,以正确恢复光标位置 | 2026-10-26 审阅确认:Rollback 已按 EOPTYPE 分支恢复(BACK→对象尾,DELETE→对象首,含 Stone 兜底);回归用例 R10 |
 | 已修(回归锁定) | Delete 一张图片后再 Delete,删的不是后一个字符而是后面整个字符串 | 2026-10-26 行为验证:回归用例 R9 DeleteAfterPic(删图后第二次 DELETE 恰删首字符) |
 | 建议 | 擦除对象时按被删对象的上一个对象的位置擦背景更靠谱 | |
-| 未修 | 输入法合成窗一直停在最下面,未用 ImmSetCompositionWindow 指定位置 | |
+| 已修(人工验证) | 输入法合成窗一直停在最下面,未用 ImmSetCompositionWindow 指定位置 | 2026-10-26 核实:WMPIME::MoveCandiateWindow2CaretPos 已完整实现并挂接 WM_IME_STARTCOMPOSITION/WM_IME_COMPOSITION/IMN_OPENCANDIDATE 三处(光标定位+ImmSetCompositionWindow+合成字体),Demo 转发 WM_IME_* 全家;中文输入人工验证正常。IMR_* 空壳为被动应答式 API,主动定位方案下无需实现 |
 | 未修 | Shift+Up 跨大图片场景无法继续向上选取 | |
 
