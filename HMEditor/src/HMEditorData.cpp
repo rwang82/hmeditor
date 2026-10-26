@@ -123,7 +123,6 @@ BOOL HMEditorData::InsertStuffObj( unsigned int uIndex, StuffObjBase* pStuffObj 
 BOOL HMEditorData::InsertStuffObjs( unsigned int uIndex, stuffobj_container_type& containerStuffObj ) {
 	if ( containerStuffObj.size() == 0 )
 		return TRUE;
-	stuffobj_container_type::reverse_iterator ritStuffObj, riendStuffObj;
 	unsigned int uStuffObjCount;
 	StuffObjBase* pStuffObj = NULL;
 
@@ -133,17 +132,20 @@ BOOL HMEditorData::InsertStuffObjs( unsigned int uIndex, stuffobj_container_type
 		return FALSE;
 	}
 
-	
+	// validate like the single-object path: reject NULL elements and objects
+	// already held by the document - fail before touching the container.
+	stuffobj_container_type::const_iterator citStuffObj, ciendStuffObj;
+	ciendStuffObj = containerStuffObj.end();
+	for ( citStuffObj = containerStuffObj.begin(); citStuffObj!=ciendStuffObj; ++citStuffObj ) {
+		pStuffObj = (*citStuffObj);
+		if ( !pStuffObj || _HasStuffObj( pStuffObj ) ) {
+			assert( FALSE );
+			return FALSE;
+		}
+	}
+
 	m_containerStuffObjs.insert(m_containerStuffObjs.begin() + uIndex, containerStuffObj.begin(), containerStuffObj.end());
 
-	//riendStuffObj = containerStuffObj.rend();
-	//for ( ritStuffObj = containerStuffObj.rbegin(); ritStuffObj!=riendStuffObj; ++ritStuffObj ) {
-	//	pStuffObj = (*ritStuffObj);
-	//	if ( !_InsertStuffObj( uIndex, pStuffObj ) ) {
-	//		assert( FALSE );
-	//		return FALSE;
-	//	}
-	//}
 	
 
 	Notify( HMEDITORDATA_EVENT_INSERT_STUFFOBJS, (long)(&containerStuffObj), (long)uIndex );
