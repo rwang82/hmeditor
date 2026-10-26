@@ -55,7 +55,7 @@ typedef enum _ENUMFOCUSTYPE {
 
 //////////////////////////////////////////////////////////////////////////
 // define the windows message used by hmeditor.
-#define WM_HMEDITOR_BEGIN ( WM_USER + 2012 )
+#define WM_HMEDITOR_BEGIN ( WM_USER + 2026 )
 //////////////////////////////////////////////////////////////////////////
 // WM_HMEDITOR_DRAWGIFTRIGGER
 // wParam - specify the pointer of HMEditorDrawGifEngine. 

@@ -268,7 +268,7 @@ them).
 - `Move()` width changes are debounced; call
   `GetGateway()->FlushPendingLayout()` if you need canvas metrics
   immediately after a resize.
-- The editor defines three private window messages (base `WM_USER + 2012`)
+- The editor defines three private window messages (base `WM_USER + 2026`)
   for GIF frames and caret blinking — forward them from the host WndProc
   as shown in the integration snippet.
 
