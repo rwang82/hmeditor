@@ -172,13 +172,25 @@ BOOL HMEditorData::EraseStuffObjs( const stuffobjid_container_type& containerStu
 	return _EraseStuffObjs( containerStuffObjId, containerStuffObj );
 }
 
-void HMEditorData::EraseAllStuffObj() {
-	if ( m_containerStuffObjs.size() != 0 )
-		m_containerStuffObjs.clear();
-}
-
 void HMEditorData::DeleteAllStuffObj() {
-	_DeleteAllStuffObj();
+	// runtime-safe clear: fire ERASING events (observers evacuate cleanly),
+	// then delete the detached objects. The teardown path keeps using
+	// _DeleteAllStuffObj directly (observers already severed there).
+	if ( m_containerStuffObjs.size() == 0 )
+		return;
+	stuffobjid_container_type containerStuffObjId;
+	stuffobj_container_type containerStuffObjPopped;
+	stuffobj_container_type::iterator itStuffObj, iendStuffObj;
+
+	if ( !GetStuffObjId( 0, m_containerStuffObjs.size() - 1, containerStuffObjId ) )
+		return;
+	if ( !EraseStuffObjs( containerStuffObjId, containerStuffObjPopped ) )
+		return;
+	iendStuffObj = containerStuffObjPopped.end();
+	for ( itStuffObj = containerStuffObjPopped.begin(); itStuffObj!=iendStuffObj; ++itStuffObj ) {
+		if ( (*itStuffObj) )
+			delete (*itStuffObj);
+	}
 }
 
 void HMEditorData::_DeleteAllStuffObj() {

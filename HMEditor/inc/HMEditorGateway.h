@@ -112,6 +112,10 @@ public:
 	void SetAttributes( const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, const stuffobjattri_container_type& containerAttri, BOOL bSetPickState );
 	//
 	void ClearCmdCache();
+	// clear the whole document at runtime: drop undo/redo commands first
+	// (they may own or reference document objects), then erase all objects
+	// through the event-firing path.
+	void ClearAllContent();
 	//
 	void HoldKeyboardInputFocus();
 	//

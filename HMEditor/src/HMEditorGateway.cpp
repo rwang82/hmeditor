@@ -441,6 +441,11 @@ void HMEditorGateway::ClearCmdCache() {
 	m_pEditorRoot->m_pEditorController->ClearCmdCache();
 }
 
+void HMEditorGateway::ClearAllContent() {
+	m_pEditorRoot->m_pEditorController->ClearCmdCache();
+	m_pEditorRoot->m_pEditorData->DeleteAllStuffObj();
+}
+
 void HMEditorGateway::SetAttributes( const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, const stuffobjattri_container_type& containerAttri, BOOL bSetPickState ) {
 	if ( !pPosObjBegin || !pPosObjEnd || ( containerAttri.size() == 0 ) )
 		return;

@@ -24,7 +24,6 @@ public:
 	BOOL InsertStuffObjs( unsigned int uIndex, stuffobj_container_type& containerStuffObj );
 	BOOL EraseStuffObj( unsigned int uIndex, StuffObjBase** ppStuffObj = NULL );
 	BOOL EraseStuffObjs( const stuffobjid_container_type& containerStuffObjId, stuffobj_container_type& containerStuffObj );
-	void EraseAllStuffObj();
 	void DeleteAllStuffObj();
 	void EnumAllStuffObj( fnStuffObjEnumProcType pfnEnumProc, void* pParam );
 	BOOL GetStuffObjById( const stuffobjid_container_type& containerStuffObjId, stuffobj_container_type& containerStuffObj );

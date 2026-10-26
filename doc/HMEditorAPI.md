@@ -84,6 +84,7 @@ Gdiplus::GdiplusShutdown( token );
 **命令/剪贴板**
 
 - `DoUndoCmd / DoRedoCmd / GetCanUndoCmdCount / GetCanRedoCmdCount / ClearCmdCache`
+- `ClearAllContent()` — 运行期清空整篇文档:内部先弃撤销/重做命令(它们可能持有对象指针/所有权),再走事件化擦除,观察者(光标/GIF/布局)安全撤离
 - `DoCopy / DoPaste / DoCut / PickAll`
 - `ExportDataJson(begin, end, buf, size)` — 导出 §5 JSON
 - `SetAttributes(begin, end, attrs, bSetPickState)` — 批量设置字体/颜色

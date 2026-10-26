@@ -343,6 +343,31 @@ static BOOL TestCase_Smoke() {
 	return TRUE;
 }
 
+// R6: ClearAllContent (fix 2026-10-26 #7).
+// The old runtime clear paths (EraseAllStuffObj / DeleteAllStuffObj)
+// leaked every object and fired no events, leaving observers dangling.
+static BOOL TestCase_ClearAllContent() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("to be cleared") ), "ClearAllContent" );
+	REG_CHECK( InsertTallDocument( pGateway, 10 ), "ClearAllContent" );
+	REG_CHECK( pGateway->GetStuffObjCount() > 0, "ClearAllContent" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() > 0, "ClearAllContent" );
+
+	pGateway->ClearAllContent();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "ClearAllContent" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 0, "ClearAllContent" );
+
+	// the editor must stay fully usable after the clear
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("after clear") ), "ClearAllContent" );
+	REG_CHECK( pGateway->GetStuffObjCount() > 0, "ClearAllContent" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -356,6 +381,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "ExportDataJson",   TestCase_ExportDataJson },     // fix 2026-10-24 #3
 	{ "RoundTrip",        TestCase_RoundTrip },
 	{ "Smoke",            TestCase_Smoke },
+	{ "ClearAllContent",  TestCase_ClearAllContent },  // fix 2026-10-26 #7
 };
 
 int main() {
