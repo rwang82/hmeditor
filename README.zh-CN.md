@@ -186,7 +186,7 @@ class CStuffObjLinkAddr : public StuffObjBase {   // 超链接(来自 Demo)
 
 ## 构建
 
-用 **Visual Studio 2026** 打开 `hmeditor.sln`(工具集 **v145**、Win32/x86、Unicode)直接编。共 5 个工程:
+用 **Visual Studio 2026** 打开 `hmeditor.sln`(工具集 **v145**,平台 Win32 / x64 / ARM64,Unicode)直接编。共 6 个工程:
 
 | 工程 | 产物 |
 |---|---|
@@ -194,10 +194,13 @@ class CStuffObjLinkAddr : public StuffObjBase {   // 超链接(来自 Demo)
 | `Demo` | 宿主示例:一个窗口两个编辑器、按钮、拖放、自定义超链接对象 |
 | `Sample` | 最小宿主 |
 | `TestHMEditorPhyCaret`、`TestHMScrollBar` | 独立组件测试(直编源码,不依赖 DLL) |
+| `HMEditorRegression` | 自动回归测试:隐藏宿主窗口驱动真实编辑器实例,退出码 = 失败用例数 |
 
 **前置条件**:[jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 须位于**本仓库同级**的 `..\..\ThirdLib\jsoncpp-1.9.6`(解决方案把它的三个 .cpp 直接编入 DLL)。要么在仓库检出目录旁放一个 `ThirdLib` 目录,要么改 `hmeditor/hmeditor.vcxproj` 里的引用路径。
 
-Demo 的运行时皮肤/图片资源在 `Debug/Image/` 与 `Release/Image/`(示例 EXE 从同级 `Image\` 目录加载皮肤)。
+Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 `Release/Image/`(示例 EXE 从同级 `Image\` 目录加载皮肤);64 位输出目录(`x64/`、`ARM64/`)由生成后事件自动从 `Release/Image/` 拷出一份。
+
+修 bug / 功能落地后,从仓库根运行 `run_regression.cmd`:全量重编 DLL 与回归工程(默认 ARM64 Release)并跑全部用例,退出码 0 = 全绿。
 
 ## 仓库结构
 
@@ -207,19 +210,20 @@ Demo 的运行时皮肤/图片资源在 `Debug/Image/` 与 `Release/Image/`(示�
 | `Demo/` | 集成示例——一个窗口两个编辑器、自定义对象、OLE 拖放 |
 | `Test/Sample/` | 最小宿主程序 |
 | `Test/TestHMEditorPhyCaret/`、`Test/TestHMScrollBar/` | 组件测试 |
+| `Test/HMEditorRegression/` | 自动回归测试工程 |
 | `doc/` | `Introduce.md` / `Design.md` / `HMEditorAPI.md`(中文) |
 | `Debug/Image/`、`Release/Image/` | Demo 宿主的运行时皮肤资源 |
 
 ## 平台与依赖
 
 - **语言**:C++(Win32 API + GDI+),不用 MFC
-- **工具集**:Visual Studio 2026(v145),Win32(x86),Unicode
+- **工具集**:Visual Studio 2026(v145),Win32 / x64 / ARM64,Unicode
 - **依赖**:jsoncpp 1.9.6(同级 `ThirdLib` 检出,直接编入 DLL)、ATL 头
 - GDI+ 启动/关闭与 OLE 初始化由宿主程序负责
 
 ## 备注
 
-- 源文件为 **GBK 编码**(中文注释)——早于 UTF-8 源码惯例,编辑器打开时注意。
+- 源码注释为 ASCII 英文;仅个别文件残留 GBK 编码的中文**字符串字面量**(如字体名"微软雅黑"),编辑这些文件时注意编码。
 - 已知未修问题记录在 `doc/Design.md`(相邻文字段间的光标边角案例、输入法合成窗位置、若干删除/回滚边角)。
 - `Move()` 的宽度变化带防抖;若在 resize 后需要立即读画布尺寸,调用 `GetGateway()->FlushPendingLayout()`。
 - 编辑器定义了三个私有窗口消息(基址 `WM_USER + 2026`)用于 GIF 帧推进与光标闪烁——按接入示例原样转发即可。

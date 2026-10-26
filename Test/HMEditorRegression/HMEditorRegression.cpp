@@ -6,9 +6,9 @@
 // equals the number of failed cases (0 = all green), so a batch/CI step can
 // judge the result without parsing output.
 //
-// This file intentionally contains ASCII only: the rest of the codebase is
-// GBK-encoded, and a UTF-8 source with non-ASCII characters would trip the
-// compiler's codepage assumptions.
+// This file intentionally contains ASCII only: the toolchain assumes the
+// local codepage for sources, and a UTF-8 source with non-ASCII characters
+// would trip it (a few sources still carry GBK string literals).
 //
 // Regression trigger convention: run run_regression.cmd from the repository
 // root after every bug fix / feature lands, and before & after large

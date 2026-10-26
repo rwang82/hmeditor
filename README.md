@@ -226,8 +226,8 @@ through it.
 
 ## Building
 
-Open `hmeditor.sln` in **Visual Studio 2026** (toolset **v145**, Win32/x86,
-Unicode) and build. Five projects:
+Open `hmeditor.sln` in **Visual Studio 2026** (toolset **v145**; Win32, x64
+and ARM64; Unicode) and build. Six projects:
 
 | Project | Output |
 |---|---|
@@ -235,6 +235,7 @@ Unicode) and build. Five projects:
 | `Demo` | host application: two editors on one window, buttons, drag-drop, custom hyperlink object |
 | `Sample` | minimal host |
 | `TestHMEditorPhyCaret`, `TestHMScrollBar` | standalone component tests (compile the sources directly, no DLL dependency) |
+| `HMEditorRegression` | automated regression harness: drives real editor instances on a hidden host window; exit code = failed-case count |
 
 **Prerequisite**: [jsoncpp](https://github.com/open-source-parsers/jsoncpp)
 1.9.6 must exist at `..\..\ThirdLib\jsoncpp-1.9.6` **relative to this
@@ -243,8 +244,13 @@ DLL). Either place a `ThirdLib` directory next to the repo checkout, or
 adjust the include/compile paths in `hmeditor/hmeditor.vcxproj`.
 
 Runtime skin/image resources for the demos live in `Debug/Image/` and
-`Release/Image/` (the demo EXEs load skins from an `Image\` folder beside
-them).
+`Release/Image/` at the repository root (the demo EXEs load skins from an
+`Image\` folder beside them); the 64-bit output directories (`x64/`,
+`ARM64/`) get their copy from `Release/Image/` via a post-build event.
+
+After every bug fix / feature lands, run `run_regression.cmd` from the
+repository root: it fully rebuilds the DLL and the regression project
+(ARM64 Release by default) and runs every case — exit code 0 = all green.
 
 ## Repository Layout
 
@@ -254,21 +260,23 @@ them).
 | `Demo/` | integration demo — two editors on one window, custom object, OLE drag-drop |
 | `Test/Sample/` | minimal host application |
 | `Test/TestHMEditorPhyCaret/`, `Test/TestHMScrollBar/` | component tests |
+| `Test/HMEditorRegression/` | automated regression harness project |
 | `doc/` | `Introduce.md` / `Design.md` / `HMEditorAPI.md` (Chinese) |
 | `Debug/Image/`, `Release/Image/` | runtime skin resources for the demo hosts |
 
 ## Platform & Dependencies
 
 - **Language**: C++ (Win32 API + GDI+), no MFC
-- **Toolset**: Visual Studio 2026 (v145), Win32 (x86), Unicode
+- **Toolset**: Visual Studio 2026 (v145), Win32 / x64 / ARM64, Unicode
 - **Dependencies**: jsoncpp 1.9.6 (expected as a sibling `ThirdLib`
   checkout, compiled into the DLL), ATL headers
 - The host application owns GDI+ startup/shutdown and OLE initialization
 
 ## Notes
 
-- Source files are **GBK-encoded** (Chinese comments) — they predate UTF-8
-  source conventions; open accordingly in editors.
+- Source comments are ASCII English; a handful of GBK Chinese **string
+  literals** (font names) remain — watch the encoding when editing those
+  files.
 - Known open issues are tracked in `doc/Design.md` (caret edge cases across
   adjacent text runs, IME composition window positioning, a few
   delete/rollback corner cases).
