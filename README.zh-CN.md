@@ -151,9 +151,15 @@ case WM_HMEDITOR_PHYCARET_BLINK1FRAME:        // 原样转发即可
 // 3) 尺寸变化 → 移动视口(宽度变化内部自动防抖)
 case WM_SIZE: g_editor.Move( x, y, NEW_W, NEW_H ); break;
 
-// 4) 经 Gateway 插入内容
-g_editor.GetGateway()->InsertRawTxtData( NULL, fontId, clr, _T("hello") );
-g_editor.GetGateway()->InsertStuffObj( NULL, pMyStuffObj );
+// 4) 经 Gateway 插入内容:插入点取自当前光标(点击/持焦后光标才存在,
+//    空文档点击后为文档起点),PosObj 用完必须归还
+HMEditorGateway* pGateway = g_editor.GetGateway();
+PosObjBase* pPosObj = NULL;
+if ( pGateway->CreateCurCaretPosObj( &pPosObj ) ) {
+    pGateway->InsertRawTxtData( pPosObj, fontId, clr, _T("hello") );
+    pGateway->InsertStuffObj( pPosObj, pMyStuffObj );
+    pGateway->DestroyPosObj( pPosObj );
+}
 
 // 5) 绘制
 case WM_PAINT: g_editor.UpdateView( hDC, rc ); break;

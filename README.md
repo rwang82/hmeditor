@@ -181,9 +181,16 @@ case WM_HMEDITOR_PHYCARET_BLINK1FRAME:        // just pass them through
 // 3) resize → move the viewport (width changes are debounced internally)
 case WM_SIZE: g_editor.Move( x, y, NEW_W, NEW_H ); break;
 
-// 4) insert content through the gateway
-g_editor.GetGateway()->InsertRawTxtData( NULL, fontId, clr, _T("hello") );
-g_editor.GetGateway()->InsertStuffObj( NULL, pMyStuffObj );
+// 4) insert content through the gateway: insertion points come from the
+//    current caret (which exists after a click / focus - the document
+//    start on an empty document); every PosObj must be returned after use
+HMEditorGateway* pGateway = g_editor.GetGateway();
+PosObjBase* pPosObj = NULL;
+if ( pGateway->CreateCurCaretPosObj( &pPosObj ) ) {
+    pGateway->InsertRawTxtData( pPosObj, fontId, clr, _T("hello") );
+    pGateway->InsertStuffObj( pPosObj, pMyStuffObj );
+    pGateway->DestroyPosObj( pPosObj );
+}
 
 // 5) paint
 case WM_PAINT: g_editor.UpdateView( hDC, rc ); break;
