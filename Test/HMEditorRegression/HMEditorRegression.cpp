@@ -590,6 +590,44 @@ static BOOL TestCase_UndoDeleteRestore() {
 	return TRUE;
 }
 
+// R11: GIF engine teardown in both thread states. The trigger thread is
+// created lazily with the first GIF and self-stops when the last GIF
+// leaves the document; the engine destructor used to wait on a NULL
+// handle in that case (WAIT_FAILED -> assert in Debug) and never closed
+// the thread handle on any path.
+static BOOL TestCase_GifEngineTeardown() {
+	TCHAR szPathGif[ MAX_PATH ];
+	REG_CHECK( MakeImagePath( _T("Image\\dwa.GIF"), szPathGif, MAX_PATH ), "GifEngineTeardown" );
+
+	{   // path 1: GIF inserted then removed -> trigger thread self-stopped
+		HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+		HMEditorGateway* pGateway = pEditor->GetGateway();
+		PosObjBase* pPosObj = NULL;
+		REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "GifEngineTeardown" );
+		REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGif( szPathGif ) ), "GifEngineTeardown" );
+		pGateway->DestroyPosObj( pPosObj );
+		REG_CHECK( pGateway->GetStuffObjCount() == 1, "GifEngineTeardown" );
+		REG_CHECK( pGateway->DelStuffObjs( 0, 1 ), "GifEngineTeardown" );   // last GIF leaves
+		PumpMessages();
+		delete pEditor;   // destructor with a NULL thread handle
+		PumpMessages();
+	}
+
+	{   // path 2: GIF still in the document at destruction -> live-thread join
+		HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+		HMEditorGateway* pGateway = pEditor->GetGateway();
+		PosObjBase* pPosObj = NULL;
+		REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "GifEngineTeardown" );
+		REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGif( szPathGif ) ), "GifEngineTeardown" );
+		pGateway->DestroyPosObj( pPosObj );
+		REG_CHECK( pGateway->GetStuffObjCount() == 1, "GifEngineTeardown" );
+		delete pEditor;   // destructor joins the running trigger thread
+		PumpMessages();
+	}
+
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -608,6 +646,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "VKBackAcrossSegs", TestCase_VKBackAcrossSegments }, // doc/Design.md known bug
 	{ "DeleteAfterPic",   TestCase_DeleteAfterPicture },   // doc/Design.md known bug
 	{ "UndoDeleteRestore", TestCase_UndoDeleteRestore },   // Rollback BACK/DELETE caret restore
+	{ "GifEngineTeardown", TestCase_GifEngineTeardown },   // exit assert after last GIF removed
 };
 
 int main() {

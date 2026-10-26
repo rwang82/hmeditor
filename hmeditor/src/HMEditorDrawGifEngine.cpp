@@ -87,11 +87,19 @@ HMEditorDrawGifEngine::~HMEditorDrawGifEngine() {
 	m_uFlag = DGFFLAG_EXITTHREAD;
 	::SetEvent( m_hEventCancelAccess );
 	::SetEvent( m_hEventExitTriggerThread );
-	dwWait = ::WaitForSingleObject( m_hThreadDrawGifTrigger, INFINITE );
-	if ( dwWait == WAIT_OBJECT_0 ) {
-		_ClearAllGifInfo();
+	if ( m_hThreadDrawGifTrigger ) {
+		dwWait = ::WaitForSingleObject( m_hThreadDrawGifTrigger, INFINITE );
+		::CloseHandle( m_hThreadDrawGifTrigger );   // the handle was never closed anywhere
+		m_hThreadDrawGifTrigger = NULL;
+		if ( dwWait == WAIT_OBJECT_0 ) {
+			_ClearAllGifInfo();
+		} else {
+			assert( FALSE );
+		}
 	} else {
-		assert( FALSE );
+		// the trigger thread was never started, or already self-stopped
+		// when the last GIF left the document - nothing to join
+		_ClearAllGifInfo();
 	}
 	//
 	_ClearNeedDraw();
@@ -460,6 +468,7 @@ void HMEditorDrawGifEngine::_CheckIsNeedStopTriggerThread() {
 		::SetEvent( m_hEventExitTriggerThread );
 		dwWait = ::WaitForSingleObject( m_hThreadDrawGifTrigger, INFINITE );
 		if ( dwWait == WAIT_OBJECT_0 ) {
+			::CloseHandle( m_hThreadDrawGifTrigger );
 			m_hThreadDrawGifTrigger = NULL;
 		} else {
 			assert( FALSE );
