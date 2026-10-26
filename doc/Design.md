@@ -138,10 +138,10 @@ void CDataExportJson::Visit( const StuffObjBase* pStuffObj ) {
 | 已有对策 | WM_SIZE 时把所有对象画到 memory bitmap,对象多时拉伸卡 | 宽度变化自动防抖合并 + 位图按 64px 带增长,重排频率大幅降低;深文档可进一步做"只画可视区" |
 | 未修 | 首行放 LineFeed 后加字符,改字符字体高度再拉伸窗口,首行高度会意外变化 | |
 | 未验证 | 插入/删除/擦除对象时后方对象的背景残影 | |
-| 未修 | 两字符串相连,光标在第二个串内按 VK_BACK 到前串末尾后,继续按会删掉整个前串(应只删最后一个字符) | |
+| 已修(回归锁定) | 两字符串相连,光标在第二个串内按 VK_BACK 到前串末尾后,继续按会删掉整个前串(应只删最后一个字符) | 2026-10-26 行为验证:跨段委托机制(CreateCaretObj+OnWndMsg)有效;回归用例 R8 VKBackAcrossSegs(逐字删/删空段原子移除/文档起点退格无操作) |
 | 未修 | 鼠标按在行首字符左半边,光标跑到上一行末尾 | |
 | 未修 | CCmdDeleteStuffObj 的 Rollback 需区别 BACK/DELETE,以正确恢复光标位置 | |
-| 未修 | Delete 一张图片后再 Delete,删的不是后一个字符而是后面整个字符串 | |
+| 已修(回归锁定) | Delete 一张图片后再 Delete,删的不是后一个字符而是后面整个字符串 | 2026-10-26 行为验证:回归用例 R9 DeleteAfterPic(删图后第二次 DELETE 恰删首字符) |
 | 建议 | 擦除对象时按被删对象的上一个对象的位置擦背景更靠谱 | |
 | 未修 | 输入法合成窗一直停在最下面,未用 ImmSetCompositionWindow 指定位置 | |
 | 未修 | Shift+Up 跨大图片场景无法继续向上选取 | |

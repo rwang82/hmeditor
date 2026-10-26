@@ -30,6 +30,7 @@
 #include "FontDepository.h"
 #include "StuffObjPicGdiplus.h"
 #include "StuffObjPicGif.h"
+#include "StuffObjTxtSeg.h"
 
 // ------------------------------------------------------------------ harness
 
@@ -106,16 +107,24 @@ static BOOL ExportWholeDocument( HMEditorGateway* pGateway, std::string& strJson
 	unsigned int uSizeNeed = 0;
 
 	pGateway->PickAll();
-	if ( !pGateway->GetPickRange( &pPosObjForward, &pPosObjBackward ) )
+	if ( !pGateway->GetPickRange( &pPosObjForward, &pPosObjBackward ) ) {
+		printf( "HMEditor: REGRESS detail export: GetPickRange failed\n" );
 		return FALSE;
-	if ( !pPosObjForward || !pPosObjBackward )
+	}
+	if ( !pPosObjForward || !pPosObjBackward ) {
+		printf( "HMEditor: REGRESS detail export: pick range NULL ends\n" );
 		return FALSE;
-	if ( !pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, NULL, uSizeNeed ) )
+	}
+	if ( !pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, NULL, uSizeNeed ) ) {
+		printf( "HMEditor: REGRESS detail export: size query failed\n" );
 		return FALSE;
+	}
 	std::vector< char > aryBuf( uSizeNeed );
 	unsigned int uSizeBuf = uSizeNeed;
-	if ( !pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, &aryBuf[0], uSizeBuf ) )
+	if ( !pGateway->ExportDataJson( pPosObjForward, pPosObjBackward, &aryBuf[0], uSizeBuf ) ) {
+		printf( "HMEditor: REGRESS detail export: copy-out failed (need %u)\n", uSizeNeed );
 		return FALSE;
+	}
 	strJsonOut.assign( &aryBuf[0] );
 	return ( strJsonOut.length() > 0 );
 }
@@ -418,6 +427,123 @@ static BOOL TestCase_InsertPicture() {
 	return TRUE;
 }
 
+// ---------- keyboard simulation helpers (host-style message forwarding) ----
+
+static void SendKeyDown( HMEditor* pEditor, WPARAM vk ) {
+	BOOL bEat = FALSE;
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_KEYDOWN, vk, 0, &bEat );
+	PumpMessages();
+}
+
+static void ClickInView( HMEditor* pEditor, int x, int y ) {
+	BOOL bEat = FALSE;
+	LPARAM lParam = MAKELPARAM( x, y );
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONDOWN, MK_LBUTTON, lParam, &bEat );
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONUP, 0, lParam, &bEat );
+	PumpMessages();
+}
+
+// count total text characters WITHOUT touching the pick state
+// (ExportWholeDocument/PickAll leave an active selection behind, which
+// turns the next VK_BACK into "delete selection" - correct editor
+// behavior, but fatal for keyboard-semantics test cases)
+static BOOL EnumCountTextChars( const StuffObjBase* pStuffObj, void* pParam ) {
+	// GetTxtData() is not const-qualified; reading through a const_cast is fine here
+	CStuffObjTxtSeg* pTxtSeg = dynamic_cast< CStuffObjTxtSeg* >( const_cast< StuffObjBase* >( pStuffObj ) );
+	if ( pTxtSeg )
+		*( (unsigned int*)pParam ) += (unsigned int)pTxtSeg->GetTxtData().length();
+	return TRUE;   // continue enumeration
+}
+
+static unsigned int CountTextChars( HMEditorGateway* pGateway ) {
+	unsigned int uTotal = 0;
+	pGateway->EnumStuffObjs( EnumCountTextChars, &uTotal );
+	return uTotal;
+}
+
+// R8: VK_BACK across two adjacent text segments (doc/Design.md known bug:
+// continuing BACKSPACE at the start of the second segment deleted the whole
+// previous segment instead of its last character). Correct behavior: every
+// BACKSPACE removes exactly one character and keeps the object count.
+static BOOL TestCase_VKBackAcrossSegments() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+
+	// two SEPARATE adjacent segments: the raw-text importer always creates
+	// a new CStuffObjTxtSeg per call
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "VKBackAcrossSegments" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("def") ), "VKBackAcrossSegments" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "VKBackAcrossSegments" );
+	REG_CHECK( CountTextChars( pGateway ) == 6, "VKBackAcrossSegments" );
+
+	// caret sits at the end of "def"; walk left to its start
+	SendKeyDown( pEditor, VK_LEFT );
+	SendKeyDown( pEditor, VK_LEFT );
+	SendKeyDown( pEditor, VK_LEFT );
+
+	// BACKSPACE #1: must delete 'c' (one char), keep both segments
+	SendKeyDown( pEditor, VK_BACK );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "VKBackAcrossSegments" ); // whole-segment delete would drop this
+	REG_CHECK( CountTextChars( pGateway ) == 5, "VKBackAcrossSegments" );
+
+	// BACKSPACE #2: must delete 'b' - the documented bug fired here
+	SendKeyDown( pEditor, VK_BACK );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "VKBackAcrossSegments" );
+	REG_CHECK( CountTextChars( pGateway ) == 4, "VKBackAcrossSegments" );
+
+	// BACKSPACE #3 deletes 'a'; the emptied segment object is removed in the
+	// same stroke (caret-level handler routes to the object-delete command)
+	SendKeyDown( pEditor, VK_BACK );
+	REG_CHECK( CountTextChars( pGateway ) == 3, "VKBackAcrossSegments" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "VKBackAcrossSegments" );
+	// BACKSPACE #4: the caret now sits at the document start ("def" moved to
+	// the front) - backward delete there is a correct no-op
+	SendKeyDown( pEditor, VK_BACK );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "VKBackAcrossSegments" );
+	REG_CHECK( CountTextChars( pGateway ) == 3, "VKBackAcrossSegments" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
+// R9: DELETE after a picture (doc/Design.md known bug: after deleting the
+// picture, the next DELETE removed the whole following string instead of
+// its first character).
+static BOOL TestCase_DeleteAfterPicture() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+
+	TCHAR szPathBmp[ MAX_PATH ];
+	REG_CHECK( MakeImagePath( _T("Image\\7cpt.bMp"), szPathBmp, MAX_PATH ), "DeleteAfterPicture" );
+	PosObjBase* pPosObj = NULL;
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "DeleteAfterPicture" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathBmp ) ), "DeleteAfterPicture" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("xyz") ), "DeleteAfterPicture" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "DeleteAfterPicture" ); // [pic][txt]
+
+	// click at the far left of the first line: caret lands before the picture
+	ClickInView( pEditor, 12, 12 );
+
+	SendKeyDown( pEditor, VK_DELETE );
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "DeleteAfterPicture" ); // picture gone, text intact
+
+	// the documented bug: this DELETE removed the whole "xyz" segment
+	SendKeyDown( pEditor, VK_DELETE );
+	std::string strJson;
+	REG_CHECK( ExportWholeDocument( pGateway, strJson ), "DeleteAfterPicture" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "DeleteAfterPicture" ); // segment must survive
+	REG_CHECK( strstr( strJson.c_str(), "yz" ) != NULL, "DeleteAfterPicture" ); // exactly 'x' removed
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -433,6 +559,8 @@ static RegTestCase s_aryTestCases[] = {
 	{ "Smoke",            TestCase_Smoke },
 	{ "ClearAllContent",  TestCase_ClearAllContent },  // fix 2026-10-26 #7
 	{ "InsertPicture",    TestCase_InsertPicture },    // 2026-10-26 ARM64 image-path incident
+	{ "VKBackAcrossSegs", TestCase_VKBackAcrossSegments }, // doc/Design.md known bug
+	{ "DeleteAfterPic",   TestCase_DeleteAfterPicture },   // doc/Design.md known bug
 };
 
 int main() {
