@@ -49,7 +49,7 @@ Gdiplus::GdiplusShutdown( token );
 | 方法                                                    | 说明                                            |
 | ----------------------------------------------------- | --------------------------------------------- |
 | `AttachWindow(HWND)`                                  | 附着宿主窗口                                        |
-| `Move(X, Y, W, H, bRepaint=FALSE)`                    | 视口定位;**宽度变化会触发全量重排**,连续拖拽时内部自动 100~180ms 防抖合并。注意:Scrollable 的 `Move` 只有四参(无 bRepaint) |
+| `Move(X, Y, W, H, bRepaint=FALSE)`                    | 视口定位;**宽度变化会触发全量重排**,连续拖拽时内部自动 180ms 防抖合并。注意:Scrollable 的 `Move` 只有四参(无 bRepaint) |
 | `GetRect(RECT&)`                                      | 取视口矩形                                         |
 | `UpdateView(HDC, RECT)`                               | 把画布内容贴到窗口;`Update2Wnd()` 为 HMEditor 方法,Scrollable 未提供 |
 | `GetWndMsgSink()`                                     | 消息入口(见 §1)                                    |
