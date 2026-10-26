@@ -649,6 +649,7 @@ void HMEditorCanvas::UpdateCanvas2View() {
 	HDC hDC;
 
 	hWndView = m_pEditorView->GetHWND();
+	if ( !hWndView ) return;   // not attached: GetDC(NULL) would target the whole screen
 	hDC = ::GetDC( hWndView );
 
 	_UpdateCanvas2View( hDC );
@@ -695,6 +696,7 @@ BOOL HMEditorCanvas::_UpdateRect2View( const RECT& rectInCanvas ) {
 	BOOL bRes;
 
 	hWndView = m_pEditorView->GetHWND();
+	if ( !hWndView ) return FALSE;   // not attached: GetDC(NULL) would target the whole screen
 	hDC = ::GetDC( hWndView );
 	
 	bRes = _UpdateRect2View( hDC, rectInCanvas );
