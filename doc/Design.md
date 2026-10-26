@@ -133,6 +133,7 @@ void CDataExportJson::Visit( const StuffObjBase* pStuffObj ) {
 
 | 状态 | 问题 | 备注 |
 |---|---|---|
+| 设计语义(2026-10-26 查明) | 撤销"删除选区"后无文字光标 | 非缺陷:Rollback 恢复选区范围 → 选取态 PICK_SUCCESS → 光标引擎空挡(EnterNeutralGear 销毁光标)——选区模式下键盘作用于选区。已回归锁定(R10),API 文档已注明 |
 | 未完成 | RECT(0,0,0,0) 在 Dirty Area 列表中未被清除 | |
 | 考虑中 | Dirty Area 是否改用单个 Union Rect 表示 | |
 | 已有对策 | WM_SIZE 时把所有对象画到 memory bitmap,对象多时拉伸卡 | 宽度变化自动防抖合并 + 位图按 64px 带增长,重排频率大幅降低;深文档可进一步做"只画可视区" |

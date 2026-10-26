@@ -81,6 +81,8 @@ Gdiplus::GdiplusShutdown( token );
 - `GetPickRange(&fwd, &bwd)` / `GetCurCaretHitTestStuffObj` / `GetCurCursorHitTestStuffObj`
 - `IsFocusOwner / HasFocusOwner`
 
+> **选区模式语义**:`GetCurCaretHitTestStuffObj` 在选区活跃时返回 FALSE——选区模式下编辑器**没有文字光标**(光标引擎处于空挡),键盘操作作用于选区本身(退格/删除=删选区)。撤销"删除选区"命令会**恢复选区**(回到选区模式),此时同样无光标,属预期行为而非缺陷(回归用例 R10 锁定)。
+
 **命令/剪贴板**
 
 - `DoUndoCmd / DoRedoCmd / GetCanUndoCmdCount / GetCanRedoCmdCount / ClearCmdCache`
