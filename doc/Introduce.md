@@ -53,9 +53,9 @@ HMEditor 是一个 Win32 C++ 富文本编辑器 **DLL**,面向即时通讯类客
 
 从外部插入的每个内容,添加/修改/删除都是**一个命令**:
 
-- CmdInsertTxtDataToTxtSeg / CmdInsertStuffObjArray / CmdInsertStuffObjArrayToTxtSeg
-- CmdDeleteStuffObj / CmdDeleteTxtDataInTxtSeg / CmdDeleteStuffObjArray / CmdDeletePickedObjs
-- CmdSetAttribute
+- CCmdInsertTxtDataToTxtSeg / CCmdInsertStuffObjArray / CCmdInsertStuffObjArrayToTxtSeg
+- CCmdDeleteStuffObj / CCmdDeleteStuffObjById / CCmdDeleteTxtDataInTxtSeg / CCmdDeleteStuffObjArray / CCmdDeletePickedObjs
+- CCmdSetAttribute
 
 所有操作支持 Undo/Redo(命令模式,上限可配,见 Design.md)。
 

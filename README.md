@@ -64,7 +64,7 @@ The document is a flat stream of objects. Built-in types:
 
 All content is composed onto one large memory bitmap; the viewport maps a
 rectangle of it, so scrolling is a `BitBlt`, not a re-layout. The canvas
-grows in 64-pixel bands and width changes are debounced (~100–180 ms) and
+grows in 64-pixel bands and width changes are debounced (180 ms) and
 coalesced — dragging the host window around doesn't trigger a relayout
 storm.
 
@@ -279,9 +279,10 @@ repository root: it fully rebuilds the DLL and the regression project
 - Source comments are ASCII English; a handful of GBK Chinese **string
   literals** (font names) remain — watch the encoding when editing those
   files.
-- Known open issues are tracked in `doc/Design.md` (caret edge cases across
-  adjacent text runs, IME composition window positioning, a few
-  delete/rollback corner cases).
+- Open items are tracked in `doc/Design.md` (background residue behind
+  inserted/deleted objects still unverified, whether Dirty Areas should
+  become a single union rect, WM_SIZE full-repaint cost on deep
+  documents).
 - `Move()` width changes are debounced; call
   `GetGateway()->FlushPendingLayout()` if you need canvas metrics
   immediately after a resize.

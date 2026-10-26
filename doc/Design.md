@@ -90,7 +90,7 @@ virtual BOOL Execute() = 0;
 virtual BOOL Rollback() = 0;
 ```
 
-现有命令:CCmdDeletePickedObjs / CCmdDeleteStuffObjArray / CCmdDeleteTxtDataInTxtSeg / CCmdInsertStuffObjArray / CCmdInsertStuffObjArrayToTxtSeg / CCmdInsertTxtDataToTxtSeg / CCmdSetAttribute。
+现有命令:CCmdDeletePickedObjs / CCmdDeleteStuffObj / CCmdDeleteStuffObjArray / CCmdDeleteStuffObjById / CCmdDeleteTxtDataInTxtSeg / CCmdInsertStuffObjArray / CCmdInsertStuffObjArrayToTxtSeg / CCmdInsertTxtDataToTxtSeg / CCmdSetAttribute。
 
 撤销栈上限为 `HMEditorController::MAX_CMD_CACHE_COUNT`(200),超出丢弃最老命令。
 
@@ -134,7 +134,7 @@ void CDataExportJson::Visit( const StuffObjBase* pStuffObj ) {
 | 状态 | 问题 | 备注 |
 |---|---|---|
 | 设计语义(2026-10-26 查明) | 撤销"删除选区"后无文字光标 | 非缺陷:Rollback 恢复选区范围 → 选取态 PICK_SUCCESS → 光标引擎空挡(EnterNeutralGear 销毁光标)——选区模式下键盘作用于选区。已回归锁定(R10),API 文档已注明 |
-| 未完成 | RECT(0,0,0,0) 在 Dirty Area 列表中未被清除 | |
+| 已修(审阅验证) | RECT(0,0,0,0) 在 Dirty Area 列表中未被清除 | 2026-10-26 审阅确认:零矩形入表被拒(`_AddDirtyArea` → `IsAvaliableRect`,HMEditorCanvas.cpp:256),残留的不可用矩形在 `_UpdateDirtyAreaRecords` 中删除清除(:614-617);Dirty Area 无对外可观察接口,不建回归用例 |
 | 考虑中 | Dirty Area 是否改用单个 Union Rect 表示 | |
 | 已有对策 | WM_SIZE 时把所有对象画到 memory bitmap,对象多时拉伸卡 | 宽度变化自动防抖合并 + 位图按 64px 带增长,重排频率大幅降低;深文档可进一步做"只画可视区" |
 | 已修(回归锁定) | 首行放 LineFeed 后加字符,改字符字体高度再拉伸窗口,首行高度会意外变化 | 2026-10-26 行为验证:[LF][abc] 布局 + SetAttributes 加高字体 + 两次宽度拉伸,总高度稳定;回归用例 R14 FirstLineHeightStability |
