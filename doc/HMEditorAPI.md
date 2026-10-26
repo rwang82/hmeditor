@@ -1,6 +1,6 @@
 # HMEditor 对外接口(API)
 
-> 头文件:`HMEditor/inc/HMEditor.h`、`HMEditorGateway.h`、`HMEditorMisc.h`、`ScrollDecorator/HMEditorScrollable.h`
+> 头文件:`hmeditor/inc/HMEditor.h`、`HMEditorGateway.h`、`HMEditorMisc.h`、`ScrollDecorator/HMEditorScrollable.h`
 
 ## 1. 宿主接入步骤
 

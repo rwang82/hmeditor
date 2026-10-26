@@ -219,12 +219,12 @@ through it.
 
 ## Building
 
-Open `HMEditor.sln` in **Visual Studio 2026** (toolset **v145**, Win32/x86,
+Open `hmeditor.sln` in **Visual Studio 2026** (toolset **v145**, Win32/x86,
 Unicode) and build. Five projects:
 
 | Project | Output |
 |---|---|
-| `HMEditor` | the DLL + import lib |
+| `hmeditor` | the DLL + import lib |
 | `Demo` | host application: two editors on one window, buttons, drag-drop, custom hyperlink object |
 | `Sample` | minimal host |
 | `TestHMEditorPhyCaret`, `TestHMScrollBar` | standalone component tests (compile the sources directly, no DLL dependency) |
@@ -233,7 +233,7 @@ Unicode) and build. Five projects:
 1.9.6 must exist at `..\..\ThirdLib\jsoncpp-1.9.6` **relative to this
 repository** (the solution compiles its three .cpp files directly into the
 DLL). Either place a `ThirdLib` directory next to the repo checkout, or
-adjust the include/compile paths in `HMEditor/HMEditor.vcxproj`.
+adjust the include/compile paths in `hmeditor/hmeditor.vcxproj`.
 
 Runtime skin/image resources for the demos live in `Debug/Image/` and
 `Release/Image/` (the demo EXEs load skins from an `Image\` folder beside
@@ -243,7 +243,7 @@ them).
 
 | Path | Description |
 |---|---|
-| `HMEditor/` | core DLL (engine sources, `inc/` public headers) |
+| `hmeditor/` | core DLL (engine sources, `inc/` public headers) |
 | `Demo/` | integration demo — two editors on one window, custom object, OLE drag-drop |
 | `Test/Sample/` | minimal host application |
 | `Test/TestHMEditorPhyCaret/`, `Test/TestHMScrollBar/` | component tests |

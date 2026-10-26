@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\HMEditor\src\HMPhyCaret.cpp">
+    <ClCompile Include="..\..\hmeditor\src\HMPhyCaret.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="stdafx.cpp">
@@ -26,7 +26,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\HMEditor\inc\HMPhyCaret.h">
+    <ClInclude Include="..\..\hmeditor\inc\HMPhyCaret.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Resource.h">

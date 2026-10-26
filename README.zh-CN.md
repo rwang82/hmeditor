@@ -180,16 +180,16 @@ class CStuffObjLinkAddr : public StuffObjBase {   // 超链接(来自 Demo)
 
 ## 构建
 
-用 **Visual Studio 2026** 打开 `HMEditor.sln`(工具集 **v145**、Win32/x86、Unicode)直接编。共 5 个工程:
+用 **Visual Studio 2026** 打开 `hmeditor.sln`(工具集 **v145**、Win32/x86、Unicode)直接编。共 5 个工程:
 
 | 工程 | 产物 |
 |---|---|
-| `HMEditor` | DLL + 导入库 |
+| `hmeditor` | DLL + 导入库 |
 | `Demo` | 宿主示例:一个窗口两个编辑器、按钮、拖放、自定义超链接对象 |
 | `Sample` | 最小宿主 |
 | `TestHMEditorPhyCaret`、`TestHMScrollBar` | 独立组件测试(直编源码,不依赖 DLL) |
 
-**前置条件**:[jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 须位于**本仓库同级**的 `..\..\ThirdLib\jsoncpp-1.9.6`(解决方案把它的三个 .cpp 直接编入 DLL)。要么在仓库检出目录旁放一个 `ThirdLib` 目录,要么改 `HMEditor/HMEditor.vcxproj` 里的引用路径。
+**前置条件**:[jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 须位于**本仓库同级**的 `..\..\ThirdLib\jsoncpp-1.9.6`(解决方案把它的三个 .cpp 直接编入 DLL)。要么在仓库检出目录旁放一个 `ThirdLib` 目录,要么改 `hmeditor/hmeditor.vcxproj` 里的引用路径。
 
 Demo 的运行时皮肤/图片资源在 `Debug/Image/` 与 `Release/Image/`(示例 EXE 从同级 `Image\` 目录加载皮肤)。
 
@@ -197,7 +197,7 @@ Demo 的运行时皮肤/图片资源在 `Debug/Image/` 与 `Release/Image/`(示�
 
 | 路径 | 说明 |
 |---|---|
-| `HMEditor/` | 核心 DLL(引擎源码,`inc/` 公共头) |
+| `hmeditor/` | 核心 DLL(引擎源码,`inc/` 公共头) |
 | `Demo/` | 集成示例——一个窗口两个编辑器、自定义对象、OLE 拖放 |
 | `Test/Sample/` | 最小宿主程序 |
 | `Test/TestHMEditorPhyCaret/`、`Test/TestHMScrollBar/` | 组件测试 |

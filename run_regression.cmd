@@ -17,7 +17,7 @@ rem serial + no node reuse: parallel/lingering cl.exe and msbuild nodes
 rem exhausted PCH virtual memory in the VM (C3859/C1076).
 rem Build ONLY the two projects the regression needs - unrelated host
 rem samples (Demo/Sample/...) must not be able to fail the gate.
-"%MSBUILD%" HMEditor.sln /t:HMEditor;HMEditorRegression /p:Configuration=Release /p:Platform=Win32 /nr:false /v:m > regression.log 2>&1
+"%MSBUILD%" hmeditor.sln /t:hmeditor;HMEditorRegression /p:Configuration=Release /p:Platform=Win32 /nr:false /v:m > regression.log 2>&1
 if errorlevel 1 (
     echo HMEditor: REGRESS harness FAIL - build error, see regression.log
     exit /b 100

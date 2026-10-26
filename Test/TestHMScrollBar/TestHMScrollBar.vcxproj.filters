@@ -15,25 +15,25 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBDefs.cpp">
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBDefs.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBIADefault.cpp">
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBIADefault.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBStateInit.cpp">
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBStateInit.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnArrow.cpp">
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnArrow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnThumb.cpp">
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnThumb.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMScrollBar.cpp">
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMScrollBar.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMScrollBarImageAdaptorBase.cpp">
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMScrollBarImageAdaptorBase.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="stdafx.cpp">
@@ -44,28 +44,28 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\HMEditor\inc\HMEditorDefs.h">
+    <ClInclude Include="..\..\hmeditor\inc\HMEditorDefs.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBDefs.h">
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBDefs.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBIADefault.h">
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBIADefault.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBStateInit.h">
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBStateInit.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnArrow.h">
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnArrow.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnThumb.h">
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnThumb.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMScrollBar.h">
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMScrollBar.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMScrollBarImageAdaptorBase.h">
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMScrollBarImageAdaptorBase.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Resource.h">

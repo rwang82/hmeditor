@@ -6,8 +6,8 @@
 .DS_Store
 
 # per-project build intermediates
-HMEditor/Debug/
-HMEditor/Release/
+hmeditor/Debug/
+hmeditor/Release/
 Demo/Debug/
 Demo/Release/
 Test/*/Debug/

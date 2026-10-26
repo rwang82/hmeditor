@@ -57,7 +57,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>..\..\HMEditor\inc; ..\..\HMEditor\Common\; ..\..\HMEditor\ScrollDecorator\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\hmeditor\inc; ..\..\hmeditor\Common\; ..\..\hmeditor\ScrollDecorator\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;HMEDITOR_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -76,7 +76,7 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>..\..\HMEditor\inc; ..\..\HMEditor\Common\; ..\..\HMEditor\ScrollDecorator\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\hmeditor\inc; ..\..\hmeditor\Common\; ..\..\hmeditor\ScrollDecorator\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;HMEDITOR_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -93,13 +93,13 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBDefs.cpp" />
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBIADefault.cpp" />
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBStateInit.cpp" />
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnArrow.cpp" />
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnThumb.cpp" />
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMScrollBar.cpp" />
-    <ClCompile Include="..\..\HMEditor\ScrollDecorator\HMScrollBarImageAdaptorBase.cpp" />
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBDefs.cpp" />
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBIADefault.cpp" />
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBStateInit.cpp" />
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnArrow.cpp" />
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnThumb.cpp" />
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMScrollBar.cpp" />
+    <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMScrollBarImageAdaptorBase.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
@@ -107,14 +107,14 @@
     <ClCompile Include="TestHMScrollBar.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\HMEditor\inc\HMEditorDefs.h" />
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBDefs.h" />
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBIADefault.h" />
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBStateInit.h" />
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnArrow.h" />
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMSBStatePressBtnThumb.h" />
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMScrollBar.h" />
-    <ClInclude Include="..\..\HMEditor\ScrollDecorator\HMScrollBarImageAdaptorBase.h" />
+    <ClInclude Include="..\..\hmeditor\inc\HMEditorDefs.h" />
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBDefs.h" />
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBIADefault.h" />
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBStateInit.h" />
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnArrow.h" />
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMSBStatePressBtnThumb.h" />
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMScrollBar.h" />
+    <ClInclude Include="..\..\hmeditor\ScrollDecorator\HMScrollBarImageAdaptorBase.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
