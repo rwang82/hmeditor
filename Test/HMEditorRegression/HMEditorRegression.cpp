@@ -31,6 +31,7 @@
 #include "StuffObjPicGdiplus.h"
 #include "StuffObjPicGif.h"
 #include "StuffObjTxtSeg.h"
+#include "StuffObjAttris/StuffObjAttriFont.h"
 
 // ------------------------------------------------------------------ harness
 
@@ -731,6 +732,64 @@ static BOOL TestCase_ShiftUpAcrossPicture() {
 	return TRUE;
 }
 
+// R14: first-line height stability across a width resize (doc/Design.md
+// known bug: leading LineFeed + a character whose font height was raised,
+// then stretching the window, changed the FIRST line's height).
+static BOOL TestCase_FirstLineHeightStability() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+
+	// [LineFeed][abc]: line 1 is the empty leading line, line 2 holds "abc"
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("\r\n") ), "FirstLineHeightStability" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "FirstLineHeightStability" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "FirstLineHeightStability" );
+	pGateway->FlushPendingLayout();
+	unsigned int uH0 = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uH0 > 8, "FirstLineHeightStability" );
+
+	// raise the font height of "abc" (bottom of line 2 selects the segment)
+	LOGFONT lFont;
+	memset( &lFont, 0, sizeof(LOGFONT) );
+	lFont.lfCharSet = DEFAULT_CHARSET;
+	lFont.lfHeight = -32;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
+	unsigned int uBigFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
+	{
+		PosObjBase* pPosBegin = NULL;
+		PosObjBase* pPosEnd = NULL;
+		REG_CHECK( pGateway->CreatePosObj( 1, uH0 - 2, &pPosBegin ), "FirstLineHeightStability" );
+		REG_CHECK( pGateway->CreatePosObj( 200, uH0 - 2, &pPosEnd ), "FirstLineHeightStability" );
+		HMEditorGateway::stuffobjattri_container_type containerAttri;
+		StuffObjAttriFont* pAttriFont = new StuffObjAttriFont( uBigFontId );
+		containerAttri.push_back( pAttriFont );
+		pGateway->SetAttributes( pPosBegin, pPosEnd, containerAttri, FALSE );
+		pGateway->DestroyPosObj( pPosBegin );
+		pGateway->DestroyPosObj( pPosEnd );
+		delete pAttriFont;    // the command clones attributes
+	}
+	pGateway->FlushPendingLayout();
+	unsigned int uH1 = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uH1 > uH0, "FirstLineHeightStability" );     // bigger font applied
+
+	// the "stretch": width change + settle, twice - no content change, so
+	// the total height must stay put (the bug moved the FIRST line's height)
+	pEditor->Move( 10, 10, 260, 150 );
+	pGateway->FlushPendingLayout();
+	unsigned int uH2 = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uH2 == uH1, "FirstLineHeightStability" );
+
+	pEditor->Move( 10, 10, 300, 150 );
+	pGateway->FlushPendingLayout();
+	unsigned int uH3 = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uH3 == uH1, "FirstLineHeightStability" );
+
+	FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uBigFontId );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -752,6 +811,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "GifEngineTeardown", TestCase_GifEngineTeardown },   // exit assert after last GIF removed
 	{ "LineStartClick",    TestCase_LineStartClick },      // doc/Design.md known bug
 	{ "ShiftUpAcrossPic",  TestCase_ShiftUpAcrossPicture }, // doc/Design.md known bug
+	{ "FirstLineHeight",   TestCase_FirstLineHeightStability }, // doc/Design.md known bug
 };
 
 int main() {
