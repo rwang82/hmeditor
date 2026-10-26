@@ -544,6 +544,52 @@ static BOOL TestCase_DeleteAfterPicture() {
 	return TRUE;
 }
 
+// R10: undo restores a DELETE-removed object and puts the caret back on it
+// (Rollback branches on BACK/DELETE; this locks the object+caret round trip).
+static BOOL TestCase_UndoDeleteRestore() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+
+	TCHAR szPathBmp[ MAX_PATH ];
+	REG_CHECK( MakeImagePath( _T("Image\\7cpt.bMp"), szPathBmp, MAX_PATH ), "UndoDeleteRestore" );
+	PosObjBase* pPosObj = NULL;
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "UndoDeleteRestore" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathBmp ) ), "UndoDeleteRestore" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("tail") ), "UndoDeleteRestore" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "UndoDeleteRestore" );
+
+	// delete the picture (caret before it via far-left click), then undo
+	ClickInView( pEditor, 12, 12 );
+	SendKeyDown( pEditor, VK_DELETE );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "UndoDeleteRestore" );
+	unsigned int uUndoCount = pGateway->GetCanUndoCmdCount();
+	REG_CHECK( uUndoCount >= 1, "UndoDeleteRestore" );
+
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "UndoDeleteRestore" ); // picture restored
+	{
+		const StuffObjBase* pProbe = NULL;
+		printf( "HMEditor: REGRESS detail R10 after undo: count=%u undo=%u redo=%u hitcaret=%d hitcursor=%d\n",
+			pGateway->GetStuffObjCount(), pGateway->GetCanUndoCmdCount(), pGateway->GetCanRedoCmdCount(),
+			(int)pGateway->GetCurCaretHitTestStuffObj( &pProbe ),
+			(int)pGateway->GetCurCursorHitTestStuffObj( &pProbe ) );
+	}
+
+	// behavioral caret probe: undo of a forward-delete must leave a LIVE
+	// caret at the pre-delete position (before the picture) - pressing
+	// DELETE again must remove the picture a second time. A lost caret
+	// would make this a no-op (count stays 2).
+	SendKeyDown( pEditor, VK_DELETE );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "UndoDeleteRestore" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -561,6 +607,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "InsertPicture",    TestCase_InsertPicture },    // 2026-10-26 ARM64 image-path incident
 	{ "VKBackAcrossSegs", TestCase_VKBackAcrossSegments }, // doc/Design.md known bug
 	{ "DeleteAfterPic",   TestCase_DeleteAfterPicture },   // doc/Design.md known bug
+	{ "UndoDeleteRestore", TestCase_UndoDeleteRestore },   // Rollback BACK/DELETE caret restore
 };
 
 int main() {

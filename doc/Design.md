@@ -140,7 +140,7 @@ void CDataExportJson::Visit( const StuffObjBase* pStuffObj ) {
 | 未验证 | 插入/删除/擦除对象时后方对象的背景残影 | |
 | 已修(回归锁定) | 两字符串相连,光标在第二个串内按 VK_BACK 到前串末尾后,继续按会删掉整个前串(应只删最后一个字符) | 2026-10-26 行为验证:跨段委托机制(CreateCaretObj+OnWndMsg)有效;回归用例 R8 VKBackAcrossSegs(逐字删/删空段原子移除/文档起点退格无操作) |
 | 未修 | 鼠标按在行首字符左半边,光标跑到上一行末尾 | |
-| 未修 | CCmdDeleteStuffObj 的 Rollback 需区别 BACK/DELETE,以正确恢复光标位置 | |
+| 已修(回归锁定) | CCmdDeleteStuffObj 的 Rollback 需区别 BACK/DELETE,以正确恢复光标位置 | 2026-10-26 审阅确认:Rollback 已按 EOPTYPE 分支恢复(BACK→对象尾,DELETE→对象首,含 Stone 兜底);回归用例 R10 |
 | 已修(回归锁定) | Delete 一张图片后再 Delete,删的不是后一个字符而是后面整个字符串 | 2026-10-26 行为验证:回归用例 R9 DeleteAfterPic(删图后第二次 DELETE 恰删首字符) |
 | 建议 | 擦除对象时按被删对象的上一个对象的位置擦背景更靠谱 | |
 | 未修 | 输入法合成窗一直停在最下面,未用 ImmSetCompositionWindow 指定位置 | |
