@@ -170,8 +170,11 @@ Gdiplus::GdiplusShutdown( token );
 
 ## 8. 剪贴板 / 拖放格式
 
-| 格式                                                | 支持方                                        |
-| ------------------------------------------------- | ------------------------------------------ |
-| CF_TEXT / CF_UNICODETEXT                          | 复制粘贴 + 拖放双向                                |
-| CF_BITMAP / HBITMAP                               | 粘贴(DataImportHBITMAP)                      |
-| `HMEditorDataExportJson`(RegisterClipboardFormat) | 拖放/剪贴板内的自家完整格式(自定义剪贴板格式名,见 HMEditorDefs.h) |
+| 格式                                                | 复制写出                            | 粘贴读入              | OLE 拖出 | OLE 拖入 |
+| ------------------------------------------------- | ------------------------------- | ----------------- | ------ | ------ |
+| CF_UNICODETEXT                                    | ✓(Windows 自动由此合成 CF_TEXT)     | ✓                 | ✗      | ✓      |
+| CF_TEXT                                           | —(由上行的系统合成覆盖)                | ✓                 | ✗      | ✓      |
+| CF_BITMAP / HBITMAP                               | ✗                               | ✓(DataImportHBITMAP) | ✗      | ✗      |
+| `HMEditorDataExportJson`(RegisterClipboardFormat) | ✓                               | ✓                 | ✓      | ✓      |
+
+注:拖出路径(`PickEngineStateMoveStuffObj` → `DoDragDrop`)目前只提供自家 JSON 格式,拖到记事本等外部纯文本目标拿不到文本——需要时可为其增补 `CF_UNICODETEXT`。格式名定义见 `HMEditorDefs.h`。

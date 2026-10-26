@@ -82,9 +82,11 @@ storm.
 - **Undo/redo** — command pattern: every mutation is a command with
   `Execute()`/`Rollback()`; bounded stack (default 200) with oldest-first
   eviction.
-- **Clipboard & OLE drag-drop** — copies/pastes and drags in both
-  directions as `CF_TEXT` / `CF_UNICODETEXT` / `CF_BITMAP`, plus a
-  private clipboard format that preserves fonts, colors and images exactly.
+- **Clipboard & OLE drag-drop** — copy writes `CF_UNICODETEXT` (the system
+  synthesizes `CF_TEXT` from it) plus a private JSON format that preserves
+  fonts, colors and images exactly; paste and drop read `CF_TEXT` /
+  `CF_UNICODETEXT` / `CF_BITMAP` and the private format; OLE drag-out
+  offers the private format only (external text targets get no text).
 - **IME** — composition-window placement is managed; CJK input works.
 - **Zoom** — Ctrl+wheel scaling of the whole document.
 
