@@ -628,6 +628,48 @@ static BOOL TestCase_GifEngineTeardown() {
 	return TRUE;
 }
 
+struct SegPtrs { const StuffObjBase* ary[2]; int n; };
+static BOOL EnumCollectSegs( const StuffObjBase* pStuffObj, void* pParam ) {
+	SegPtrs* pSegs = (SegPtrs*)pParam;
+	CStuffObjTxtSeg* pTxtSeg = dynamic_cast< CStuffObjTxtSeg* >( const_cast< StuffObjBase* >( pStuffObj ) );
+	if ( pTxtSeg && pSegs->n < 2 )
+		pSegs->ary[ pSegs->n++ ] = pStuffObj;
+	return TRUE;
+}
+
+// R12: clicking the left half of a line's first character must keep the
+// caret on THAT line (doc/Design.md known bug: the caret jumped to the
+// end of the previous line).
+static BOOL TestCase_LineStartClick() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+
+	// two lines: "abc" / "def" - one raw-text import splits on \r\n
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc\r\ndef") ), "LineStartClick" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 3, "LineStartClick" );   // abc, LineFeed, def
+
+	SegPtrs segs = { { NULL, NULL }, 0 };
+	pGateway->EnumStuffObjs( EnumCollectSegs, &segs );
+	REG_CHECK( segs.n == 2 && segs.ary[0] != NULL && segs.ary[1] != NULL, "LineStartClick" );
+
+	// make sure the view shows the top of the document, then click just
+	// inside the left edge of the second line (both lines share the font,
+	// so the second line starts at half the total height)
+	pGateway->SetViewLTOriginInCanvas( POINT{ 0, 0 } );
+	PumpMessages();
+	unsigned int uTotalH = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uTotalH > 8, "LineStartClick" );
+	ClickInView( pEditor, 12, 10 + (int)uTotalH / 2 + 2 );
+
+	const StuffObjBase* pCaretHit = NULL;
+	REG_CHECK( pGateway->GetCurCaretHitTestStuffObj( &pCaretHit ), "LineStartClick" );
+	REG_CHECK( pCaretHit == segs.ary[1], "LineStartClick" );   // must sit on "def", not "abc"
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -647,6 +689,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "DeleteAfterPic",   TestCase_DeleteAfterPicture },   // doc/Design.md known bug
 	{ "UndoDeleteRestore", TestCase_UndoDeleteRestore },   // Rollback BACK/DELETE caret restore
 	{ "GifEngineTeardown", TestCase_GifEngineTeardown },   // exit assert after last GIF removed
+	{ "LineStartClick",    TestCase_LineStartClick },      // doc/Design.md known bug
 };
 
 int main() {
