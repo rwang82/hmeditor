@@ -28,6 +28,8 @@
 #include "HMEditorGateway.h"
 #include "PositionObj.h"
 #include "FontDepository.h"
+#include "StuffObjPicGdiplus.h"
+#include "StuffObjPicGif.h"
 
 // ------------------------------------------------------------------ harness
 
@@ -368,6 +370,54 @@ static BOOL TestCase_ClearAllContent() {
 	return TRUE;
 }
 
+// R7: picture insertion pipeline (file load -> layout -> draw).
+// Guards the 2026-10-26 ARM64 incident class: image files missing next to
+// the exe produced invalid objects and asserted inside CStuffObjPicGif
+// layout (StuffObjPicGif.cpp:311). The height delta discriminates a real
+// image from a broken one (broken loads lay out as a ~1px line).
+static BOOL MakeImagePath( const TCHAR* szName, TCHAR* szBuf, unsigned int uBufCount ) {
+	if ( !::GetModuleFileName( NULL, szBuf, uBufCount ) )
+		return FALSE;
+	TCHAR* pPosBackSlash = _tcsrchr( szBuf, _T('\\') );
+	if ( !pPosBackSlash )
+		return FALSE;
+	_tcsncpy_s( pPosBackSlash + 1, uBufCount - (unsigned int)( pPosBackSlash + 1 - szBuf ), szName, _TRUNCATE );
+	return TRUE;
+}
+
+static BOOL TestCase_InsertPicture() {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+
+	TCHAR szPathBmp[ MAX_PATH ];
+	TCHAR szPathGif[ MAX_PATH ];
+	REG_CHECK( MakeImagePath( _T("Image\\7cpt.bMp"), szPathBmp, MAX_PATH ), "InsertPicture" );
+	REG_CHECK( MakeImagePath( _T("Image\\dwa.GIF"), szPathGif, MAX_PATH ), "InsertPicture" );
+
+	unsigned int uCountBefore = pGateway->GetStuffObjCount();
+	unsigned int uHeightBefore = pGateway->GetCurAllStuffObjTotalHeight();
+
+	PosObjBase* pPosObj = NULL;
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InsertPicture" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathBmp ) ), "InsertPicture" );
+	pGateway->DestroyPosObj( pPosObj );
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == uCountBefore + 1, "InsertPicture" );
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() > uHeightBefore + 20, "InsertPicture" );   // real bitmap height
+
+	pPosObj = NULL;
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InsertPicture" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGif( szPathGif ) ), "InsertPicture" );
+	pGateway->DestroyPosObj( pPosObj );
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == uCountBefore + 2, "InsertPicture" );
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() > uHeightBefore + 40, "InsertPicture" );   // bitmap line + gif height
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -382,6 +432,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "RoundTrip",        TestCase_RoundTrip },
 	{ "Smoke",            TestCase_Smoke },
 	{ "ClearAllContent",  TestCase_ClearAllContent },  // fix 2026-10-26 #7
+	{ "InsertPicture",    TestCase_InsertPicture },    // 2026-10-26 ARM64 image-path incident
 };
 
 int main() {
