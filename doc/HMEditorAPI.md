@@ -49,13 +49,13 @@ Gdiplus::GdiplusShutdown( token );
 | 方法                                                    | 说明                                            |
 | ----------------------------------------------------- | --------------------------------------------- |
 | `AttachWindow(HWND)`                                  | 附着宿主窗口                                        |
-| `Move(X, Y, W, H, bRepaint=FALSE)`                    | 视口定位;**宽度变化会触发全量重排**,连续拖拽时内部自动 100~180ms 防抖合并 |
+| `Move(X, Y, W, H, bRepaint=FALSE)`                    | 视口定位;**宽度变化会触发全量重排**,连续拖拽时内部自动 100~180ms 防抖合并。注意:Scrollable 的 `Move` 只有四参(无 bRepaint) |
 | `GetRect(RECT&)`                                      | 取视口矩形                                         |
-| `UpdateView(HDC, RECT)` / `Update2Wnd()`              | 把画布内容贴到窗口                                     |
+| `UpdateView(HDC, RECT)`                               | 把画布内容贴到窗口;`Update2Wnd()` 为 HMEditor 方法,Scrollable 未提供 |
 | `GetWndMsgSink()`                                     | 消息入口(见 §1)                                    |
 | `GetGateway()`                                        | 取全部编辑操作接口(见 §3)                               |
 | `FlushPendingLayout()`(Gateway)                       | 宽度防抖未结算时立即结算;Move 后需要即时读画布尺寸/内容高度时调用          |
-| `SetScrollBarImageAdaptor(p)` / `SetEnterNeedCtrl(b)` | Scrollable 专属:滚动条皮肤、回车行为                      |
+| `SetScrollBarImageAdaptor(p)` / `SetWheelScrollLines(n)` | Scrollable 专属:滚动条皮肤、滚轮单次滚动行数(默认取系统设置);回车行为在 Gateway:`SetEnterNeedCtrl(b)` |
 
 ## 3. HMEditorGateway(编辑操作,节选)
 
@@ -120,11 +120,12 @@ Gdiplus::GdiplusShutdown( token );
 ```json
 {
     "description": "hmeditor_data_exchange_output_format",
-    "ver": "0.0.0.1",
+    "ver": "1.0.0.1",
     "fonts": [
         { "lfCharSet": 0, "lfClipPrecision": 0, "lfEscapement": 0,
           "lfFaceName": "微软雅黑",        // UTF-8
-          "lfHeight": 24, "lfItalic": 0, "lfPitchAndFamily": 0,
+          "lfHeight": 24, "lfItalic": 0, "lfOrientation": 0,
+          "lfOutPrecision": 0, "lfPitchAndFamily": 0,
           "lfQuality": 0, "lfStrikeOut": 0, "lfUnderline": 0,
           "lfWeight": 0, "lfWidth": 0 },
         { "lfFaceName": "tahoma", "lfHeight": 32, "...": "..." }

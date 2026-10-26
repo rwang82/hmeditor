@@ -70,7 +70,7 @@ g_editor.Update2Wnd();                // 4) 绘制(WM_PAINT 或自管)
 
 ```json
 { "description": "hmeditor_data_exchange_output_format",
-  "ver": "0.0.0.1",
+  "ver": "1.0.0.1",
   "fonts":  [ { "lfFaceName": "微软雅黑", "lfHeight": 24 }, ... ],
   "colors": [ { "R": 255, "G": 100, "B": 0 }, ... ],
   "datas":  [ { "type": "string", "data": { "string": "abc", "font": 0, "txtcolor": 1 } },
