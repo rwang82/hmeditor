@@ -1857,6 +1857,71 @@ static BOOL TestCase_Clipboard() {
 	return TRUE;
 }
 
+// one Ctrl+wheel notch through the WMPZoomScale path (the handler reads
+// the real async Ctrl state, so it is synthesized like R13's Shift)
+static void SendCtrlWheel( HMEditor* pEditor, short zDelta ) {
+	BOOL bEat = FALSE;
+
+	::keybd_event( VK_CONTROL, 0, 0, 0 );
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_MOUSEWHEEL,
+		MAKEWPARAM( 0, zDelta ), MAKELPARAM( 60, 20 ), &bEat );
+	PumpMessages();
+	::keybd_event( VK_CONTROL, 0, KEYEVENTF_KEYUP, 0 );
+	PumpMessages();
+}
+
+// R21: Ctrl+wheel zoom. One notch in steps the scale by 1 (RAW is 10,
+// so 10% per notch, clamped to [1,40]) and the whole document re-measures
+// in the scaled font: heights grow, text stays; a notch out returns to
+// the RAW layout EXACTLY; zooming far past the cap clamps at 40, where a
+// single-line height is exactly 4x (cell*40/10), and 39 notches out land
+// back on the RAW height.
+static BOOL TestCase_ZoomScale() {
+	unsigned int uH0 = 0;
+	unsigned int uH1 = 0;
+	unsigned int uIndex = 0;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	std::basic_string< TCHAR > tstrText;
+
+	// growth and exact return on a two-line document
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aaa\r\nbbb") ), "ZoomScale" );
+	pGateway->FlushPendingLayout();
+	uH0 = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uH0 > 16, "ZoomScale" );
+	SendCtrlWheel( pEditor, 120 );   // zoom 10 -> 11
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() > uH0, "ZoomScale" );
+	tstrText = CollectText( pGateway );
+	REG_CHECK( tstrText == _T("aaabbb"), "ZoomScale" );   // the line feed exports no text
+	SendCtrlWheel( pEditor, -120 );   // zoom 11 -> 10
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH0, "ZoomScale" );   // the RAW layout, exactly
+	delete pEditor;
+	PumpMessages();
+
+	// the cap: a single line has no line feed, so the height is pure cell
+	// arithmetic - cell*40/10 is exactly 4*cell
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aaa") ), "ZoomScale" );
+	pGateway->FlushPendingLayout();
+	uH0 = pGateway->GetCurAllStuffObjTotalHeight();
+	for ( uIndex = 0; uIndex < 60; ++uIndex )
+		SendCtrlWheel( pEditor, 120 );
+	uH1 = pGateway->GetCurAllStuffObjTotalHeight();
+	printf( "HMEditor: REGRESS detail R21 H0=%u Hmax=%u\n", uH0, uH1 );
+	REG_CHECK( uH1 == uH0 * 4, "ZoomScale" );   // clamped at 40
+	tstrText = CollectText( pGateway );
+	REG_CHECK( tstrText == _T("aaa"), "ZoomScale" );
+	for ( uIndex = 0; uIndex < 30; ++uIndex )
+		SendCtrlWheel( pEditor, -120 );   // 40 - 30 = RAW(10): the cap ate the other 30 of the 60 notches in
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH0, "ZoomScale" );   // back on RAW
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -1885,6 +1950,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "CmdLifecycle",      TestCase_CmdLifecycle },      // object ownership across redo-clear/cache-clear/eviction
 	{ "CmdBehavior",       TestCase_CmdBehavior },       // editing semantics: split/merge/replace/pick-delete/bulk/color
 	{ "Clipboard",         TestCase_Clipboard },         // copy/paste/cut over CF_UNICODETEXT and the private JSON format
+	{ "ZoomScale",         TestCase_ZoomScale },         // Ctrl+wheel zoom: step, clamp, exact RAW return
 };
 
 int main() {
