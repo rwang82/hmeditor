@@ -1664,6 +1664,199 @@ static BOOL TestCase_CmdBehavior() {
 	return TRUE;
 }
 
+// clipboard helpers for R20: write a foreign CF_UNICODETEXT, read what
+// the editor wrote in CF_UNICODETEXT and in the private JSON format
+static BOOL WriteClipboardText( const TCHAR* szText ) {
+	HGLOBAL hglb = NULL;
+	TCHAR* ptstrCopy = NULL;
+	size_t sizeBuf = 0;
+
+	if ( !::OpenClipboard( g_hWndMain ) )
+		return FALSE;
+	::EmptyClipboard();
+	sizeBuf = ( _tcslen( szText ) + 1 ) * sizeof( TCHAR );
+	hglb = ::GlobalAlloc( GMEM_MOVEABLE, sizeBuf );
+	if ( !hglb ) {
+		::CloseClipboard();
+		return FALSE;
+	}
+	ptstrCopy = (TCHAR*)::GlobalLock( hglb );
+	memcpy( ptstrCopy, szText, sizeBuf );
+	::GlobalUnlock( hglb );
+	if ( !::SetClipboardData( CF_UNICODETEXT, hglb ) ) {
+		::GlobalFree( hglb );
+		::CloseClipboard();
+		return FALSE;
+	}
+	::CloseClipboard();
+	return TRUE;
+}
+
+static BOOL ReadClipboardText( std::basic_string< TCHAR >& tstrText ) {
+	HANDLE hData = NULL;
+	TCHAR* ptstrData = NULL;
+	BOOL bRes = FALSE;
+
+	if ( !::OpenClipboard( g_hWndMain ) )
+		return FALSE;
+	hData = ::GetClipboardData( CF_UNICODETEXT );
+	if ( hData ) {
+		ptstrData = (TCHAR*)::GlobalLock( hData );
+		if ( ptstrData ) {
+			tstrText = ptstrData;
+			::GlobalUnlock( hData );
+			bRes = TRUE;
+		}
+	}
+	::CloseClipboard();
+	return bRes;
+}
+
+static BOOL ReadClipboardCustomFmt( std::string& strData ) {
+	unsigned int uFmt = 0;
+	HANDLE hData = NULL;
+	char* pszData = NULL;
+	BOOL bRes = FALSE;
+
+	uFmt = ::RegisterClipboardFormat( CF_NAME_HMEDITOR_DATAEXPORT_JSON );
+	if ( !uFmt )
+		return FALSE;
+	if ( !::OpenClipboard( g_hWndMain ) )
+		return FALSE;
+	hData = ::GetClipboardData( uFmt );
+	if ( hData ) {
+		pszData = (char*)::GlobalLock( hData );
+		if ( pszData ) {
+			strData = pszData;
+			::GlobalUnlock( hData );
+			bRes = TRUE;
+		}
+	}
+	::CloseClipboard();
+	return bRes;
+}
+
+// R20: clipboard exchange. DoPaste reads a foreign CF_UNICODETEXT written
+// by the harness; DoCopy writes both CF_UNICODETEXT and the private JSON
+// format (both checked straight from the clipboard); pasting that private
+// format into a fresh editor preserves text, font and color; DoCut is
+// copy plus delete, and undo restores it.
+static BOOL TestCase_Clipboard() {
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	SegPtrs segs;
+	HMEditorGateway::stuffobjattri_container_type containerAttriGet;
+	HMEditorGateway::stuffobjattri_container_type::iterator itAttri;
+	BOOL bColorFound = FALSE;
+	BOOL bFontFound = FALSE;
+	BOOL bCustomStillThere = FALSE;
+	BOOL bTextStillThere = FALSE;
+	COLORREF clrActual = 0;
+	unsigned int uFontActual = 0;
+	const char* pszR = NULL;
+	std::basic_string< TCHAR > tstrText;
+	std::string strJson;
+
+	// 1) paste a foreign CF_UNICODETEXT
+	REG_CHECK( WriteClipboardText( _T("world") ), "Clipboard" );
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->DoPaste();
+	PumpMessages();
+	tstrText = CollectText( pGateway );
+	REG_CHECK( tstrText == _T("world"), "Clipboard" );
+	delete pEditor;
+	PumpMessages();
+
+	// 2) copy colored text: the clipboard holds the plain text and the
+	// private JSON format with the description, the text and the color
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "Clipboard" );
+	REG_CHECK( pGateway->InsertRawTxtData( pPosObj, g_uFontId, RGB( 90, 80, 70 ), _T("hello") ), "Clipboard" );
+	pGateway->DestroyPosObj( pPosObj );
+	pGateway->PickAll();
+	pGateway->DoCopy();
+	PumpMessages();
+	REG_CHECK( ReadClipboardText( tstrText ), "Clipboard" );
+	REG_CHECK( tstrText == _T("hello"), "Clipboard" );
+	REG_CHECK( ReadClipboardCustomFmt( strJson ), "Clipboard" );
+	pszR = strstr( strJson.c_str(), "\"R\"" );
+	printf( "HMEditor: REGRESS detail R20 custom-fmt len=%u near-R=%.24s\n",
+		(unsigned int)strJson.length(), pszR ? pszR : "(no R)" );
+	REG_CHECK( strstr( strJson.c_str(), "hmeditor_data_exchange_output_format" ) != NULL, "Clipboard" );
+	REG_CHECK( strstr( strJson.c_str(), "hello" ) != NULL, "Clipboard" );
+	REG_CHECK( ( strstr( strJson.c_str(), "\"R\": 90" ) != NULL ) || ( strstr( strJson.c_str(), "\"R\" : 90" ) != NULL ), "Clipboard" );
+	delete pEditor;
+	PumpMessages();
+
+	// 3) paste the private format into a fresh editor: text, font and
+	// color survive the round trip
+	bCustomStillThere = ReadClipboardCustomFmt( strJson );
+	bTextStillThere = ReadClipboardText( tstrText );
+	printf( "HMEditor: REGRESS detail R20 pre-paste custom=%d text=%d\n",
+		(int)bCustomStillThere, (int)bTextStillThere );
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->DoPaste();
+	PumpMessages();
+	tstrText = CollectText( pGateway );
+	REG_CHECK( tstrText == _T("hello"), "Clipboard" );
+	segs.n = 0;
+	pGateway->EnumStuffObjs( EnumCollectSegs, &segs );
+	REG_CHECK( ( segs.n == 1 ) && ( segs.ary[ 0 ] != NULL ), "Clipboard" );
+	containerAttriGet.clear();
+	( (CStuffObjTxtSeg*)const_cast< StuffObjBase* >( segs.ary[ 0 ] ) )->GetAttributes( containerAttriGet, pGateway->GetEditorRoot() );
+	bColorFound = FALSE;
+	bFontFound = FALSE;
+	for ( itAttri = containerAttriGet.begin(); itAttri != containerAttriGet.end(); ++itAttri ) {
+		if ( (*itAttri)->GetType() == STUFFOBJATTRIBUTETYPE_TEXT_COLOR )
+			clrActual = ((StuffObjAttriTxtClr*)(*itAttri))->GetColor();
+		if ( (*itAttri)->GetType() == STUFFOBJATTRIBUTETYPE_FONT )
+			uFontActual = ((StuffObjAttriFont*)(*itAttri))->GetFontId();
+		if ( ( (*itAttri)->GetType() == STUFFOBJATTRIBUTETYPE_TEXT_COLOR )
+			&& ( ((StuffObjAttriTxtClr*)(*itAttri))->GetColor() == RGB( 90, 80, 70 ) ) )
+			bColorFound = TRUE;
+		if ( ( (*itAttri)->GetType() == STUFFOBJATTRIBUTETYPE_FONT )
+			&& ( ((StuffObjAttriFont*)(*itAttri))->GetFontId() == g_uFontId ) )
+			bFontFound = TRUE;
+		delete (*itAttri);
+	}
+	printf( "HMEditor: REGRESS detail R20 pasted color=%06x font=%u (want %06x %u)\n",
+		(unsigned int)clrActual, uFontActual, (unsigned int)RGB( 90, 80, 70 ), g_uFontId );
+	REG_CHECK( bColorFound && bFontFound, "Clipboard" );
+	delete pEditor;
+	PumpMessages();
+
+	// 4) cut is copy plus delete, and undoable
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("cutme") ), "Clipboard" );
+	pGateway->PickAll();
+	pGateway->DoCut();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "Clipboard" );
+	REG_CHECK( ReadClipboardText( tstrText ), "Clipboard" );
+	REG_CHECK( tstrText == _T("cutme"), "Clipboard" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( CountTextChars( pGateway ) == 5, "Clipboard" );
+	delete pEditor;
+	PumpMessages();
+
+	// 5) a paste of the cut content restores it elsewhere
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->DoPaste();
+	PumpMessages();
+	tstrText = CollectText( pGateway );
+	REG_CHECK( tstrText == _T("cutme"), "Clipboard" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -1691,6 +1884,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "UndoRedoLimit",     TestCase_UndoRedoLimit },     // MAX_CMD_CACHE_COUNT cap, eviction, redo clearing
 	{ "CmdLifecycle",      TestCase_CmdLifecycle },      // object ownership across redo-clear/cache-clear/eviction
 	{ "CmdBehavior",       TestCase_CmdBehavior },       // editing semantics: split/merge/replace/pick-delete/bulk/color
+	{ "Clipboard",         TestCase_Clipboard },         // copy/paste/cut over CF_UNICODETEXT and the private JSON format
 };
 
 int main() {
