@@ -113,6 +113,15 @@ BOOL FontDepository::_GetFontInfo( font_id_type idFont, FontInfo** ppFontInfo ) 
 	return TRUE;;
 }
 
+unsigned int FontDepository::GetFontRefCount( font_id_type idFont ) {
+	FontInfo* pFontInfo = NULL;
+
+	// a probe only: unlike GetFontObj this takes no reference
+	if ( !_GetFontInfo( idFont, &pFontInfo ) )
+		return 0;
+	return pFontInfo->m_uRefCount;
+}
+
 FontDepository::font_id_type FontDepository::CreateFontObj( const LOGFONT& lFont ) {
 	font_id_type idFont;
 	FontObject* pNewFontObj = NULL;

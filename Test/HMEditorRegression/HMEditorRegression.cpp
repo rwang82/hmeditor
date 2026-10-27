@@ -444,6 +444,12 @@ static void ClickInView( HMEditor* pEditor, int x, int y ) {
 	PumpMessages();
 }
 
+static void SendChar( HMEditor* pEditor, TCHAR ch ) {
+	BOOL bEat = FALSE;
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_CHAR, (WPARAM)ch, 0, &bEat );
+	PumpMessages();
+}
+
 // count total text characters WITHOUT touching the pick state
 // (ExportWholeDocument/PickAll leave an active selection behind, which
 // turns the next VK_BACK into "delete selection" - correct editor
@@ -1194,6 +1200,258 @@ static BOOL TestCase_UndoRedoLimit() {
 	return TRUE;
 }
 
+// R18: command object lifecycles. A command owns what its effect detached
+// from the document - a delete holds its objects, a rolled-back insert
+// holds its own - and every destructive transition of the command stacks
+// (a new command clearing the redo stack, ClearCmdCache, eviction past the
+// 200 cap) must free exactly what it owns and nothing more. Font refcounts
+// make the invisible visible: every text object holds one reference to its
+// font while it lives, so the count traces object lifetimes. Engine facts
+// the arithmetic leans on: a raw-text insert at a caret a CLICK produced on
+// text (a CPosObjTxtSeg) SPLITS the segment (front clone shown, origin held
+// for rollback); the caret an insert leaves is a stone anchor, so chained
+// inserts append plain new segments; a click on a picture picks it (object
+// selection has no caret by design) - a caret behind a picture comes from
+// clicking below the content. SetAttribute stages assert command counts
+// only - font attributes hold references of their own.
+static BOOL TestCase_CmdLifecycle() {
+	unsigned int uRefBase = 0;
+	unsigned int uIndex = 0;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObjBegin = NULL;
+	PosObjBase* pPosObjEnd = NULL;
+	TCHAR szPathPic[ MAX_PATH ];
+	HMEditorGateway::stuffobjattri_container_type containerAttri;
+
+	// A1) a rolled-back INSERT dies when a new command clears the redo
+	// stack: it must free the object it holds (its font ref drops)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	uRefBase = FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("x") ), "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 1, "CmdLifecycle" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 1, "CmdLifecycle" );   // held by the rolled-back command
+	ClickInView( pEditor, 15, 15 );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("y") ), "CmdLifecycle" );   // clears the redo stack
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 1, "CmdLifecycle" );   // x freed, y holds the ref now
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "CmdLifecycle" );
+	delete pEditor;
+	PumpMessages();
+
+	// A2) a rolled-back DELETE dies the same way: it must NOT free the
+	// objects that are back in the document. the victim is a picture (no
+	// font reference, no split semantics). a picture-only document offers
+	// no text caret to click for - a click on the picture picks it, and a
+	// click past the content maps to its line; object selection carries no
+	// caret by design - so the redo stack is cleared with a coordinate
+	// SetAttribute, which needs no caret at all
+	REG_CHECK( MakeImagePath( _T("Image\\7cpt.bMp"), szPathPic, MAX_PATH ), "CmdLifecycle" );
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObjBegin ), "CmdLifecycle" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObjBegin, new CStuffObjPicGdiplus( szPathPic ) ), "CmdLifecycle" );
+	pGateway->DestroyPosObj( pPosObjBegin );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase, "CmdLifecycle" );
+	REG_CHECK( pGateway->DelStuffObjs( 0, 1 ), "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "CmdLifecycle" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );
+	REG_CHECK( pGateway->CreatePosObj( 10, 12, &pPosObjBegin ), "CmdLifecycle" );
+	REG_CHECK( pGateway->CreatePosObj( 100, 12, &pPosObjEnd ), "CmdLifecycle" );
+	containerAttri.clear();
+	containerAttri.push_back( new StuffObjAttriFont( g_uFontId ) );
+	pGateway->SetAttributes( pPosObjBegin, pPosObjEnd, containerAttri, FALSE );
+	pGateway->DestroyPosObj( pPosObjBegin );
+	pGateway->DestroyPosObj( pPosObjEnd );
+	delete containerAttri.front();
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "CmdLifecycle" );   // the delete command died rolled back
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );   // the picture survived its dead command
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 2, "CmdLifecycle" );   // the picture insert and the attribute command (its attribute clones hold refs, so no refcount assert here)
+	delete pEditor;
+	PumpMessages();
+
+	// A2b) the mid-segment insert splits the segment (the ToTxtSeg
+	// command): it holds the origin for rollback and creates the half
+	// clone plus the new run - then dies rolled back with the redo stack
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("ab") ), "CmdLifecycle" );
+	ClickInView( pEditor, 15, 15 );   // inside "ab": the insert splits it
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("Y") ), "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdLifecycle" );   // the back-half clone and Y
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 3, "CmdLifecycle" );   // origin held + clone + Y
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 3, "CmdLifecycle" );   // clone and Y still held by the rolled-back command
+	ClickInView( pEditor, 200, 15 );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("z") ), "CmdLifecycle" );   // splits "ab" again AND clears the redo stack
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 3, "CmdLifecycle" );   // the old command freed clone+Y (-2), the z split holds origin (+1) and shows clone+z (+2)
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "CmdLifecycle" );
+	delete pEditor;
+	PumpMessages();
+
+	// A3) typing and backspace live in one segment (no object ownership):
+	// WM_CHAR merges, VK_BACK deletes a char, undo/redo ride along
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("ab") ), "CmdLifecycle" );
+	ClickInView( pEditor, 280, 15 );   // caret at the end of "ab"
+	SendChar( pEditor, _T('c') );
+	REG_CHECK( CountTextChars( pGateway ) == 3, "CmdLifecycle" );
+	SendKeyDown( pEditor, VK_BACK );
+	REG_CHECK( CountTextChars( pGateway ) == 2, "CmdLifecycle" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( CountTextChars( pGateway ) == 3, "CmdLifecycle" );
+	ClickInView( pEditor, 15, 15 );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("z") ), "CmdLifecycle" );   // clears the redo stack
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "CmdLifecycle" );
+	REG_CHECK( CountTextChars( pGateway ) == 4, "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdLifecycle" );
+	delete pEditor;
+	PumpMessages();
+
+	// A4) SetAttribute: command counts only (attributes hold font refs of
+	// their own)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("s") ), "CmdLifecycle" );
+	REG_CHECK( pGateway->CreatePosObj( 10, 12, &pPosObjBegin ), "CmdLifecycle" );
+	REG_CHECK( pGateway->CreatePosObj( 100, 12, &pPosObjEnd ), "CmdLifecycle" );
+	containerAttri.clear();
+	containerAttri.push_back( new StuffObjAttriFont( g_uFontId ) );
+	pGateway->SetAttributes( pPosObjBegin, pPosObjEnd, containerAttri, FALSE );
+	pGateway->DestroyPosObj( pPosObjBegin );
+	pGateway->DestroyPosObj( pPosObjEnd );
+	delete containerAttri.front();
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 2, "CmdLifecycle" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 1, "CmdLifecycle" );
+	ClickInView( pEditor, 15, 15 );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("t") ), "CmdLifecycle" );
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "CmdLifecycle" );   // the attribute command died rolled back
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdLifecycle" );
+	delete pEditor;
+	PumpMessages();
+	printf( "HMEditor: REGRESS detail R18 after-A4 ref=%u base=%u\n",
+		FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ), uRefBase );
+
+	// A5) a rolled-back DELETE-PICKED keeps its objects; the redo-clearing
+	// command is a coordinate SetAttribute because the undo restored a
+	// selection (no caret, R10 semantics)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("a") ), "CmdLifecycle" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("b") ), "CmdLifecycle" );
+	pGateway->PickAll();
+	REG_CHECK( pGateway->DelStuffObjsPicked(), "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "CmdLifecycle" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdLifecycle" );
+	REG_CHECK( pGateway->CreatePosObj( 10, 12, &pPosObjBegin ), "CmdLifecycle" );
+	REG_CHECK( pGateway->CreatePosObj( 100, 12, &pPosObjEnd ), "CmdLifecycle" );
+	containerAttri.clear();
+	containerAttri.push_back( new StuffObjAttriFont( g_uFontId ) );
+	pGateway->SetAttributes( pPosObjBegin, pPosObjEnd, containerAttri, FALSE );
+	pGateway->DestroyPosObj( pPosObjBegin );
+	pGateway->DestroyPosObj( pPosObjEnd );
+	delete containerAttri.front();
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdLifecycle" );   // two plain inserts: the caret an insert leaves is a stone anchor, so "b" appended without splitting (the attribute command holds refs, so no refcount assert here)
+	delete pEditor;
+	PumpMessages();
+
+	// B) ClearCmdCache with active effects: the delete command must free
+	// the objects it holds, the insert commands must leave theirs in the
+	// document, and the editor must stay usable
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("x") ), "CmdLifecycle" );
+	REG_CHECK( pGateway->DelStuffObjs( 0, 1 ), "CmdLifecycle" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("z") ), "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );
+	printf( "HMEditor: REGRESS detail R18 B pre-clear ref=%u base=%u\n",
+		FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ), uRefBase );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 2, "CmdLifecycle" );   // z in the doc + x held by the delete command
+	pGateway->ClearCmdCache();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );   // z survived
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 1, "CmdLifecycle" );   // x freed with its command
+	REG_CHECK( ( pGateway->GetCanUndoCmdCount() == 0 ) && ( pGateway->GetCanRedoCmdCount() == 0 ), "CmdLifecycle" );
+	ClickInView( pEditor, 15, 15 );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("w") ), "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdLifecycle" );   // still usable
+	delete pEditor;
+	PumpMessages();
+
+	// C) eviction: the victim delete command dies while its effect is
+	// active, deep past the 200 cap. the fillers are pictures - a text
+	// filler would split the segment before it and tangle the refcount
+	// arithmetic (and a picture holds no font reference at all)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("victim") ), "CmdLifecycle" );
+	REG_CHECK( pGateway->DelStuffObjs( 0, 1 ), "CmdLifecycle" );
+	for ( uIndex = 0; uIndex < 200; ++uIndex ) {
+		pPosObjBegin = NULL;
+		REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObjBegin ), "CmdLifecycle" );
+		REG_CHECK( pGateway->InsertStuffObj( pPosObjBegin, new CStuffObjPicGdiplus( szPathPic ) ), "CmdLifecycle" );
+		pGateway->DestroyPosObj( pPosObjBegin );
+	}
+	PumpMessages();
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 200, "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 200, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase, "CmdLifecycle" );   // the victim ref died with the evicted delete command
+	for ( uIndex = 0; uIndex < 200; ++uIndex )
+		pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase, "CmdLifecycle" );
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 200, "CmdLifecycle" );
+	delete pEditor;
+	PumpMessages();
+
+	// D) insert/delete churn across the cap, then teardown of the last
+	// held object through ClearCmdCache
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	for ( uIndex = 0; uIndex < 102; ++uIndex ) {
+		REG_CHECK( InsertTextAtCaret( pGateway, _T("a") ), "CmdLifecycle" );
+		REG_CHECK( pGateway->DelStuffObjs( 0, 1 ), "CmdLifecycle" );
+	}
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("q") ), "CmdLifecycle" );
+	PumpMessages();
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 200, "CmdLifecycle" );
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "CmdLifecycle" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 101, "CmdLifecycle" );   // q in the doc + 100 deleted "a"s held by the delete commands still in the stack (the five evicted commands freed theirs)
+	pGateway->ClearCmdCache();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase + 1, "CmdLifecycle" );
+	REG_CHECK( pGateway->DelStuffObjs( 0, 1 ), "CmdLifecycle" );
+	pGateway->ClearCmdCache();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "CmdLifecycle" );
+	REG_CHECK( FONTDEPOSITORY_INSTANCE->GetFontRefCount( g_uFontId ) == uRefBase, "CmdLifecycle" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -1219,6 +1477,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "TxtSegWordBreak",   TestCase_TxtSegWordBreak },   // segment-based line breaking
 	{ "TxtSegWrapMatrix",  TestCase_TxtSegWrapMatrix },  // layout matrix: lines/CJK/edges/spaces/pairs/edits/resize
 	{ "UndoRedoLimit",     TestCase_UndoRedoLimit },     // MAX_CMD_CACHE_COUNT cap, eviction, redo clearing
+	{ "CmdLifecycle",      TestCase_CmdLifecycle },      // object ownership across redo-clear/cache-clear/eviction
 };
 
 int main() {

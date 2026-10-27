@@ -46,6 +46,7 @@ public:
 	//
 	void ReleaseFontRef( font_id_type idFont );
 	BOOL HasFont( font_id_type idFont );
+	unsigned int GetFontRefCount( font_id_type idFont );
 	
 private:
 	void _ClearAllFontObj();
