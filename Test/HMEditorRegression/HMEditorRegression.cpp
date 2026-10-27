@@ -790,6 +790,315 @@ static BOOL TestCase_FirstLineHeightStability() {
 	return TRUE;
 }
 
+// R15: segment-based line breaking (TxtBreaker): a latin word is atomic -
+// it moves to the next line whole instead of breaking at any character.
+// Calibrated against the same font at runtime, no hardcoded metrics. Two
+// wide reference editors read xFull = width("aabbcc dd") and xMid =
+// width("aabbcc d") (boundary past the first 'd'); the boundary past the
+// trailing space follows arithmetically: xSpace = 2*xMid - xFull, both
+// subtractions removing the same 'd' width. Editor A is one pixel narrower
+// than xFull, so the word "dd" cannot fit on line 0 as a whole. Segment
+// breaking leaves the caret right after the trailing space (uX == xSpace);
+// the old character-greedy fill would also take the first 'd' onto line 0
+// (uX == xMid), which is what this case pins out.
+static unsigned int GetCaretXByFarRightClick( HMEditor* pEditor, HMEditorGateway* pGateway, int x, int y ) {
+	ClickInView( pEditor, x, y );
+	PosObjBase* pPosObj = NULL;
+	unsigned int uLineIndex = 0;
+	unsigned int uX = 0;
+	unsigned int uH = 0;
+	if ( !pGateway->CreateCurCaretPosObj( &pPosObj ) )
+		return 0xFFFFFFFF;
+	BOOL bRes = pPosObj->GetPosition( uLineIndex, uX, uH, pGateway->GetEditorRoot() );
+	pGateway->DestroyPosObj( pPosObj );
+	return bRes ? uX : 0xFFFFFFFF;
+}
+
+static BOOL TestCase_TxtSegWordBreak() {
+	unsigned int uXFull = 0xFFFFFFFF;
+	unsigned int uXMid = 0xFFFFFFFF;
+	unsigned int uXSpace = 0;
+	unsigned int uHSingleLine = 0;
+	unsigned int uXA = 0;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	std::basic_string< TCHAR > tstrWord;
+
+	// calibrate: xFull = width("aabbcc dd"), xMid = width("aabbcc d")
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aabbcc dd") ), "TxtSegWordBreak" );
+	uXFull = GetCaretXByFarRightClick( pEditor, pGateway, 10 + 400 - 12, 10 + 8 );
+	REG_CHECK( uXFull != 0xFFFFFFFF, "TxtSegWordBreak" );
+	delete pEditor;
+	PumpMessages();
+
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aabbcc d") ), "TxtSegWordBreak" );
+	uXMid = GetCaretXByFarRightClick( pEditor, pGateway, 10 + 400 - 12, 10 + 8 );
+	uHSingleLine = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uXMid != 0xFFFFFFFF && uXMid < uXFull, "TxtSegWordBreak" );
+	delete pEditor;
+	PumpMessages();
+
+	// xSpace = width("aabbcc "): both subtractions remove the same 'd' width
+	uXSpace = 2 * uXMid - uXFull;
+	REG_CHECK( uXSpace < uXMid, "TxtSegWordBreak" );
+
+	// one pixel narrower than xFull: the word "dd" cannot fit line 0 whole
+	pEditor = NewAttachedEditor( 10, 10, (int)uXFull - 1, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aabbcc dd") ), "TxtSegWordBreak" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() > uHSingleLine + 10, "TxtSegWordBreak" );   // the text wrapped
+	pGateway->SetViewLTOriginInCanvas( POINT{ 0, 0 } );
+	uXA = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uXFull - 1 - 2, 10 + 8 );
+	printf( "HMEditor: REGRESS detail R15 xFull=%u xMid=%u xSpace=%u xA=%u\n",
+		uXFull, uXMid, uXSpace, uXA );
+	REG_CHECK( uXA == uXSpace, "TxtSegWordBreak" );   // line 0 ends after "aabbcc ", "dd" moved down whole
+	delete pEditor;
+	PumpMessages();
+
+	// a single word far wider than the view: the emergency per-character
+	// fill still makes progress and the document stays one object
+	pEditor = NewAttachedEditor( 10, 10, 90, 150 );
+	pGateway = pEditor->GetGateway();
+	tstrWord.assign( 48, _T('m') );
+	REG_CHECK( InsertTextAtCaret( pGateway, tstrWord.c_str() ), "TxtSegWordBreak" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() > uHSingleLine * 4, "TxtSegWordBreak" );   // split across several lines
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "TxtSegWordBreak" );   // still a single segment object
+	delete pEditor;
+	PumpMessages();
+
+	return TRUE;
+}
+
+// R16: layout matrix for the segment-based line breaking - multi-line
+// wraps, CJK per-character breaking, mixed CJK/latin runs, exact-fit and
+// degenerate widths, space runs, surrogate pairs, mid-text edits and
+// resizes. Every expectation is calibrated at runtime (the width of a text
+// is the far-right caret x of a wide editor holding exactly that text; the
+// line count is total height / single-line height, one font's lines all
+// being equally tall), so nothing depends on font metrics. The source here
+// stays ASCII: CJK characters are built from code points.
+static unsigned int MeasureTxtWidth( const std::basic_string< TCHAR >& tstrTxt ) {
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	unsigned int uX = 0xFFFFFFFF;
+
+	if ( InsertTextAtCaret( pGateway, tstrTxt.c_str() ) )
+		uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + 400 - 12, 10 + 8 );
+	delete pEditor;
+	PumpMessages();
+	return uX;
+}
+
+static BOOL TestCase_TxtSegWrapMatrix() {
+	unsigned int uH1 = 0;
+	unsigned int uW2 = 0;          // width("aa bb")
+	unsigned int uSp = 0;          // width of one space
+	unsigned int uWcc = 0;         // width("cc")
+	unsigned int uWWei = 0;        // width of one CJK character
+	unsigned int uWAbc = 0;        // width("abc")
+	unsigned int uWAbcd = 0;       // width("abcd")
+	unsigned int uWa = 0;          // width("a")
+	unsigned int uWEmoji = 0;
+	unsigned int uX = 0;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	std::basic_string< TCHAR > tstrTxt;
+	std::string strJsonA;
+	std::string strJsonB;
+
+	// calibrate: single-line height and the reference widths
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aa") ), "TxtSegWrapMatrix" );
+	uH1 = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uH1 > 8, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+	uW2 = MeasureTxtWidth( _T("aa bb") );
+	REG_CHECK( uW2 != 0xFFFFFFFF, "TxtSegWrapMatrix" );
+	tstrTxt.assign( 1, (TCHAR)0x5FAE );   // one CJK character
+	uWWei = MeasureTxtWidth( tstrTxt );
+	REG_CHECK( ( uWWei != 0xFFFFFFFF ) && ( uWWei < uW2 ), "TxtSegWrapMatrix" );
+	uWAbc = MeasureTxtWidth( _T("abc") );
+	uWAbcd = MeasureTxtWidth( _T("abcd") );
+	uWa = MeasureTxtWidth( _T("a") );
+	uSp = MeasureTxtWidth( _T("a a") ) - 2 * uWa;   // one space: "a a" holds two
+	uWcc = MeasureTxtWidth( _T("cc") );
+	REG_CHECK( ( uWAbc != 0xFFFFFFFF ) && ( uWAbcd != 0xFFFFFFFF ) && ( uWa != 0xFFFFFFFF ) && ( uWcc != 0xFFFFFFFF ) && ( uSp > 0 ) && ( uSp < uWa ), "TxtSegWrapMatrix" );
+
+	// 1) exactly three word-wrapped lines, and the boundaries of lines 0
+	// and 1 both verified by caret position. a continuation line pays the
+	// leading space, so the view is width("aa bb") + one space + 2 wide:
+	// every line takes two words plus the space that trails them
+	pEditor = NewAttachedEditor( 10, 10, (int)uW2 + (int)uSp + 2, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aa bb cc dd ee ff") ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 3, "TxtSegWrapMatrix" );
+	// click one pixel past the boundary: whether the hit test takes a char
+	// at exactly its cumulative width or only below it, the trailing space
+	// is consumed either way
+	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uW2 + (int)uSp + 1, 10 + 4 );
+	printf( "HMEditor: REGRESS detail R16 W2=%u sp=%u x0=%u Wcc=%u H1=%u\n",
+		uW2, uSp, uX, uWcc, uH1 );
+	REG_CHECK( uX == uW2 + uSp, "TxtSegWrapMatrix" );                 // line 0 ends after "aa bb "
+	// a click past a line's own content crosses into the caret hit test's
+	// fallback paths, so line 1 is probed mid-content instead: a click one
+	// pixel inside width("cc") lands in the second 'c' or the space after
+	// it, and the caret x equals width("cc") only if line 1 really begins
+	// with "cc" - i.e. line 0 wrapped exactly after "aa bb "
+	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uWcc - 1, 10 + (int)uH1 + 4 );
+	REG_CHECK( uX == uWcc, "TxtSegWrapMatrix" );                      // line 1 begins with "cc"
+	delete pEditor;
+	PumpMessages();
+
+	// 2) CJK breaks per character, the latin run between stays atomic:
+	// width("abc") + 2 gives [wei][abc][ruan] on three lines
+	tstrTxt.assign( 1, (TCHAR)0x5FAE );
+	tstrTxt += _T("abc");
+	tstrTxt += (TCHAR)0x8F6F;
+	pEditor = NewAttachedEditor( 10, 10, (int)uWAbc + 2, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, tstrTxt.c_str() ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 3, "TxtSegWrapMatrix" );
+	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uWWei / 2, 10 + 4 );
+	REG_CHECK( uX == 0, "TxtSegWrapMatrix" );                         // line 0 holds only the CJK character
+	// mid-content probe of line 1: a click one pixel past width("a")
+	// lands in the first half of 'b', and the caret x equals width("a")
+	// only if line 1 begins with "a" - the latin run moved down whole
+	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uWa + 1, 10 + (int)uH1 + 4 );
+	REG_CHECK( uX == uWa, "TxtSegWrapMatrix" );                       // line 1 holds "abc" whole
+	delete pEditor;
+	PumpMessages();
+
+	// 3) boundary widths: a word exactly as wide as the view stays on one
+	// line; one more word wraps; and a 1px view degenerates to one
+	// character per line through the emergency fill
+	pEditor = NewAttachedEditor( 10, 10, (int)uWAbcd, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd") ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+
+	pEditor = NewAttachedEditor( 10, 10, (int)uWAbcd + 1, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd ef") ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+
+	pEditor = NewAttachedEditor( 10, 10, 100, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "TxtSegWrapMatrix" );
+	pEditor->Move( 10, 10, 1, 150 );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 3, "TxtSegWrapMatrix" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+
+	// 4) a run of two spaces is one segment: the view exactly holds "a"
+	// plus it, so "b" wraps and the second line starts after the run
+	pEditor = NewAttachedEditor( 10, 10, (int)uWa + (int)uSp * 2, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("a  b") ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uWa / 2 + (int)uSp, 10 + (int)uH1 + 4 );
+	REG_CHECK( uX != 0xFFFFFFFF, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+
+	// 5) a surrogate pair is one unit: emoji on a line of its own, the
+	// text survives a JSON round trip uncut
+	tstrTxt.assign( 1, (TCHAR)0xD83D );
+	tstrTxt += (TCHAR)0xDE00;
+	uWEmoji = MeasureTxtWidth( tstrTxt );
+	REG_CHECK( uWEmoji != 0xFFFFFFFF, "TxtSegWrapMatrix" );
+	tstrTxt += _T("x");
+	pEditor = NewAttachedEditor( 10, 10, (int)uWEmoji + 2, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, tstrTxt.c_str() ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "TxtSegWrapMatrix" );
+	REG_CHECK( ExportWholeDocument( pGateway, strJsonA ), "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "TxtSegWrapMatrix" );
+	REG_CHECK( pGateway->InsertJsonData( pPosObj, strJsonA ), "TxtSegWrapMatrix" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( ExportWholeDocument( pGateway, strJsonB ), "TxtSegWrapMatrix" );
+	REG_CHECK( strJsonA == strJsonB, "TxtSegWrapMatrix" );   // the pair survived the round trip uncut
+	delete pEditor;
+	PumpMessages();
+
+	// 6) mid-text edit re-segments and re-lays out. raw-text insertion always
+	// creates a NEW TxtSeg object (the merge-into-segment path is the typing
+	// one), so the Z run is a second segment: [aa bb cc][ZZZZZZ] lays out as
+	// "aa bb " / "cc" / emergency-split Z run / leftover Z = four lines
+	pEditor = NewAttachedEditor( 10, 10, (int)uW2 + (int)uSp + 2, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aa bb cc") ), "TxtSegWrapMatrix" );
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	ClickInView( pEditor, 10 + (int)uW2 / 2, 10 + (int)uH1 + 4 );   // caret at the end of line 1
+	tstrTxt.assign( 6, _T('Z') );
+	REG_CHECK( InsertTextAtCaret( pGateway, tstrTxt.c_str() ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	PumpMessages();
+	printf( "HMEditor: REGRESS detail R16 after-insert chars=%u totalH=%u expect=%u\n",
+		CountTextChars( pGateway ), pGateway->GetCurAllStuffObjTotalHeight(), uH1 * 4 );
+	REG_CHECK( CountTextChars( pGateway ) == 14, "TxtSegWrapMatrix" );
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 4, "TxtSegWrapMatrix" );
+	SendKeyDown( pEditor, VK_BACK );
+	SendKeyDown( pEditor, VK_BACK );
+	SendKeyDown( pEditor, VK_BACK );
+	SendKeyDown( pEditor, VK_BACK );
+	SendKeyDown( pEditor, VK_BACK );
+	SendKeyDown( pEditor, VK_BACK );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( CountTextChars( pGateway ) == 8, "TxtSegWrapMatrix" );
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	pGateway->DoUndoCmd();   // undoes the LAST backspace only: six presses, six commands
+	PumpMessages();
+	REG_CHECK( CountTextChars( pGateway ) == 9, "TxtSegWrapMatrix" );
+	pGateway->DoRedoCmd();
+	PumpMessages();
+	REG_CHECK( CountTextChars( pGateway ) == 8, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+
+	// 7) resize re-lays out on word boundaries: two lines, one line, back
+	pEditor = NewAttachedEditor( 10, 10, (int)uW2 + (int)uSp + 2, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aa bb cc dd") ), "TxtSegWrapMatrix" );
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	pEditor->Move( 10, 10, (int)uW2 * 3, 150 );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1, "TxtSegWrapMatrix" );
+	pEditor->Move( 10, 10, (int)uW2 + (int)uSp + 2, 150 );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -812,6 +1121,8 @@ static RegTestCase s_aryTestCases[] = {
 	{ "LineStartClick",    TestCase_LineStartClick },      // doc/Design.md known bug
 	{ "ShiftUpAcrossPic",  TestCase_ShiftUpAcrossPicture }, // doc/Design.md known bug
 	{ "FirstLineHeight",   TestCase_FirstLineHeightStability }, // doc/Design.md known bug
+	{ "TxtSegWordBreak",   TestCase_TxtSegWordBreak },   // segment-based line breaking
+	{ "TxtSegWrapMatrix",  TestCase_TxtSegWrapMatrix },  // layout matrix: lines/CJK/edges/spaces/pairs/edits/resize
 };
 
 int main() {

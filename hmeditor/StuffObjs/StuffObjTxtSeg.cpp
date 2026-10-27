@@ -23,6 +23,7 @@ CStuffObjTxtSeg::CStuffObjTxtSeg( const string_type& strTxtData, unsigned int uF
 : m_strTxtData( strTxtData )
 , m_uFontId( uFontId )
 , m_uNumCharLocation( 0 )
+, m_uSegLocation( 0 )
 , m_uLength( 0 )
 , m_pSelDistrict( NULL )
 , m_clrTxt( clrTxt )
@@ -240,6 +241,9 @@ void CStuffObjTxtSeg::_UpdateAllCharWidth( HMEditorCanvas* pEditorCanvas ) {
 	unsigned int uTxtHeight;
 	unsigned int uFontIdZoomScale;
 	unsigned int uFontIdOld;
+	unsigned int uCharIndex;
+	unsigned int uLenSeg;
+	const TxtBreakSeg* pSeg;
 	
 	// get uFontIdZoomScale
 	if ( !_CreateZoomScaledFontId( m_uFontId, uFontIdZoomScale ) ) {
@@ -267,6 +271,20 @@ void CStuffObjTxtSeg::_UpdateAllCharWidth( HMEditorCanvas* pEditorCanvas ) {
 		pEditorCanvas->DrawText( szCharData, 1, &rcCalc, DT_CALCRECT|DRAWTEXT_FORMAT_DEFAULT );
 		m_containerCharWidth.push_back( (SHORT)(rcCalc.right - rcCalc.left) );
 		m_uLength += ( rcCalc.right - rcCalc.left );
+	}
+
+	// break segments: SPACE runs, single CJK characters and atomic WORD
+	// runs, each with the sum of its chars' widths. the char cursor and
+	// the segment cursor are reset together by _ReleaseSpace().
+	TxtBreaker::Break( m_strTxtData.c_str(), (unsigned int)uCount, m_containerSeg );
+	m_containerSegWidth.clear();
+	uCount = (unsigned int)m_containerSeg.size();
+	for ( uIndex = 0; uIndex<uCount; ++uIndex ) {
+		pSeg = &m_containerSeg[ uIndex ];
+		uLenSeg = 0;
+		for ( uCharIndex = pSeg->m_uCharBegin; uCharIndex < pSeg->m_uCharEnd; ++uCharIndex )
+			uLenSeg += m_containerCharWidth[ uCharIndex ];
+		m_containerSegWidth.push_back( uLenSeg );
 	}
 }
 
@@ -688,36 +706,75 @@ void CStuffObjTxtSeg::_SetZoomScale( unsigned int uZoomScale, HMEditorRoot* pEdi
 BOOL CStuffObjTxtSeg::_CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData ) {
 	if ( m_uNumCharLocation >= m_strTxtData.length() )
 		return FALSE;
-	unsigned int uCountCalc;
-	unsigned int uLenSum;
-	unsigned int uCharPosStart;
-	TxtSegMetaData* pTxtSegMetaData = NULL;
+	unsigned int uCharCount = (unsigned int)m_strTxtData.length();
+	unsigned int uLenSum = 0;
+	unsigned int uLenSeg;
+	unsigned int uLenFill;
+	unsigned int uCharPosStart = m_uNumCharLocation;
 	BOOL bLocation = FALSE;
+	BOOL bFilled;
+	TxtSegMetaData* pTxtSegMetaData = NULL;
+	const TxtBreakSeg* pSeg = NULL;
 
-	uCharPosStart = m_uNumCharLocation;
-	uLenSum = 0;
-	uCountCalc = 0;
-	while ( ( m_uNumCharLocation < m_containerCharWidth.size() ) 
-		&& ( uLenSum + m_containerCharWidth[m_uNumCharLocation] <= uSpaceOffer ) ) {
-		 uLenSum += m_containerCharWidth[m_uNumCharLocation];
-		 ++m_uNumCharLocation;
-		 bLocation = TRUE;
+	// segments place whole: a WORD run (latin word, digits, punctuation)
+	// or a SPACE run moves to the next line as one unit unless it fits
+	// entirely, so latin words no longer break at any character. a single
+	// CJK character is a segment of its own, which keeps CJK text
+	// per-character breaking. a WORD wider than the canvas falls back to
+	// per-character filling at a line start (the emergency path below).
+	while ( m_uNumCharLocation < uCharCount ) {
+		pSeg = &m_containerSeg[ m_uSegLocation ];
+
+		if ( m_uNumCharLocation == pSeg->m_uCharBegin ) {
+			uLenSeg = m_containerSegWidth[ m_uSegLocation ];
+			if ( uLenSum + uLenSeg <= uSpaceOffer ) {
+				uLenSum += uLenSeg;
+				m_uNumCharLocation = pSeg->m_uCharEnd;
+				++m_uSegLocation;
+				bLocation = TRUE;
+				continue;
+			}
+			if ( ( uLenSum != 0 ) || ( uPosStart != 0 ) )
+				break;   // the segment belongs to the next line (_IsNeedNewCanvasLine asks for it)
+			// a fresh line and a segment wider than it: fall through and
+			// fill the segment one character at a time
+		}
+		// the emergency fill: a segment wider than the line at its start,
+		// and the continuation of one an emergency fill split. the first
+		// character is forced so the line always makes progress.
+		uLenFill = 0;
+		bFilled = FALSE;
+		while ( ( m_uNumCharLocation < pSeg->m_uCharEnd )
+			&& ( ( uLenSum + uLenFill + m_containerCharWidth[ m_uNumCharLocation ] <= uSpaceOffer ) || !bFilled ) ) {
+			uLenFill += m_containerCharWidth[ m_uNumCharLocation ];
+			++m_uNumCharLocation;
+			bFilled = TRUE;
+		}
+		uLenSum += uLenFill;
+		if ( bFilled )
+			bLocation = TRUE;
+		if ( m_uNumCharLocation == pSeg->m_uCharEnd )
+			++m_uSegLocation;   // the segment completed - go on with the next one
+		else
+			break;   // the line ran out inside the segment
 	}
 	//
 	if ( !bLocation ) { // uSpaceOffer can't hold one character, so the uSpaceEat maybe bigger than uSpaceOffer
 		if ( uPosStart == 0 )  {
 			uLenSum = m_containerCharWidth[ m_uNumCharLocation ];
 			++m_uNumCharLocation;
+			if ( m_uNumCharLocation >= m_containerSeg[ m_uSegLocation ].m_uCharEnd )
+				++m_uSegLocation;
 		} else {
 			assert( FALSE );
 			return FALSE; //
 		}
 	}
-	// 
+	//
 	pTxtSegMetaData = new TxtSegMetaData();
 	pTxtSegMetaData->m_strTxtSegData.append( m_strTxtData.c_str() + uCharPosStart, (m_uNumCharLocation - uCharPosStart) );
 	*ppMetaData = pTxtSegMetaData;
-	
+
 	uSpaceEat = uLenSum;
 	return TRUE;
 }
@@ -726,13 +783,24 @@ BOOL CStuffObjTxtSeg::_IsNeedNewCanvasLine( unsigned int uCurPosStart, unsigned 
 	assert( m_uNumCharLocation < m_containerCharWidth.size() );
 	if ( m_uNumCharLocation >= m_containerCharWidth.size() )
 		return FALSE;
-	
-	return ( uCurPosStart != 0 ) && ( m_containerCharWidth[ m_uNumCharLocation ] > uSpaceOffer );
+	const TxtBreakSeg* pSeg = &m_containerSeg[ m_uSegLocation ];
+	unsigned int uLenNeeded;
+
+	// a segment still being filled asks for room for its next character;
+	// one at its beginning asks for its whole width, which is what keeps
+	// a WORD unbroken: it goes to the next line rather than splitting here
+	if ( m_uNumCharLocation == pSeg->m_uCharBegin )
+		uLenNeeded = m_containerSegWidth[ m_uSegLocation ];
+	else
+		uLenNeeded = m_containerCharWidth[ m_uNumCharLocation ];
+
+	return ( uCurPosStart != 0 ) && ( uLenNeeded > uSpaceOffer );
 }
 
 void CStuffObjTxtSeg::_ReleaseSpace() {
 	StuffObjBase::_ReleaseSpace();
-	m_uNumCharLocation = 0;	
+	m_uNumCharLocation = 0;
+	m_uSegLocation = 0;
 }
 
 BOOL CStuffObjTxtSeg::CloneForwardHalfPart( const PosObjBase* pPosObj, HMEditorRoot* pEditorRoot, StuffObjBase** ppStuffObjClone ) const {

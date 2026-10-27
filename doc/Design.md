@@ -130,6 +130,21 @@ void CDataExportJson::Visit( const StuffObjBase* pStuffObj ) {
 
 **拖放(OLE)**:Drag 侧实现 IDataObject/IDropSource/IEnumFORMATETC;Drop 侧 CCFTextDropTarget(CF_TEXT)、CCFUnicodeTextDropTarget(CF_UNICODETEXT)、CCFHMEditorJsonDropTarget(自定义剪贴板格式 `HMEditorDataExportJson`)。
 
+## 9. 文字断行模型(段式断行)
+
+`CStuffObjTxtSeg` 的文本由 `Common/TxtBreaker` 按**断行机会**切段,`_CreateLocationMetaData` 按段贪心填充行空间:
+
+| 段种类 | 构成 | 断行行为 |
+|---|---|---|
+| SPACE | 连续 U+0020 / 全角空格 U+3000 | 归属前行,段后可断 |
+| CJK | 汉字(基本区/扩展 A/兼容区)与假名,每字一段 | 字间皆可断 |
+| WORD | 其余连续 run(拉丁词、数字、标点、代理对) | 段内不可断,整段换行 |
+
+- 整段宽 ≤ 剩余行宽才吃进;行首放不下的 WORD 回退逐字符应急填充,保证任意输入不溢出死锁
+- 段表与段宽(=段内字符宽之和)缓存在对象内,与字符游标同步复位;改文本/字体/缩放统一经 `_UpdateAllCharWidth` 重建
+- 行尾空格悬挂、禁则(行首/行尾标点)留待后续版本
+- 回归锁定:R15 `TxtSegWordBreak`(词原子性 + 应急断词)、R16 `TxtSegWrapMatrix`(多行/CJK/混排/边界宽度/空格段/代理对/段内编辑/改宽重排)
+
 
 | 状态 | 问题 | 备注 |
 |---|---|---|

@@ -79,6 +79,10 @@ storm.
 - **Pick (selection) engine** — mouse and keyboard selection across mixed
   object types, with custom objects deciding their own partial-selection
   semantics.
+- **Segment-based line breaking** — text splits at break opportunities:
+  after spaces and between CJK characters; latin words wrap whole instead
+  of breaking mid-word, with a per-character emergency fallback for words
+  wider than the view.
 - **Undo/redo** — command pattern: every mutation is a command with
   `Execute()`/`Rollback()`; bounded stack (default 200) with oldest-first
   eviction.

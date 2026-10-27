@@ -189,6 +189,9 @@
     <ClCompile Include="common\PatternObserver.cpp">
       <Filter>Common</Filter>
     </ClCompile>
+    <ClCompile Include="common\TxtBreaker.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
     <ClCompile Include="StuffObjs\StuffObjLineFeed.cpp">
       <Filter>StuffObjs</Filter>
     </ClCompile>
@@ -489,6 +492,9 @@
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="common\PatternObserver.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="common\TxtBreaker.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="StuffObjs\StuffObjLineFeed.h">
