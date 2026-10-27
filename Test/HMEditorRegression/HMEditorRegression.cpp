@@ -942,9 +942,9 @@ static BOOL TestCase_TxtSegWrapMatrix() {
 	REG_CHECK( InsertTextAtCaret( pGateway, _T("aa bb cc dd ee ff") ), "TxtSegWrapMatrix" );
 	pGateway->FlushPendingLayout();
 	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 3, "TxtSegWrapMatrix" );
-	// click one pixel past the boundary: whether the hit test takes a char
-	// at exactly its cumulative width or only below it, the trailing space
-	// is consumed either way
+	// the click sits one pixel past line 0's own content, so it takes the
+	// caret engine's line-end fallback, which clamps to the line's end
+	// boundary: width("aa bb ") exactly - proving line 0 ends there
 	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uW2 + (int)uSp + 1, 10 + 4 );
 	printf( "HMEditor: REGRESS detail R16 W2=%u sp=%u x0=%u Wcc=%u H1=%u\n",
 		uW2, uSp, uX, uWcc, uH1 );
