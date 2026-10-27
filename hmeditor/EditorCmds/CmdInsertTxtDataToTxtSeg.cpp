@@ -24,7 +24,6 @@ CCmdInsertTxtDataToTxtSeg::CCmdInsertTxtDataToTxtSeg( HMEditorRoot* pEditorRoot,
 CCmdInsertTxtDataToTxtSeg::~CCmdInsertTxtDataToTxtSeg() {}
 
 BOOL CCmdInsertTxtDataToTxtSeg::Execute() {
-	::OutputDebugString( _T("Enter CCmdInsertTxtDataToTxtSeg::Execute\n") );
 	if ( m_bExecute ) return TRUE;
 	StuffObjBase* pStuffObjTmp = NULL;
 	CStuffObjTxtSeg* pStuffObjTxtSeg = NULL;

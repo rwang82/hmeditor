@@ -17,7 +17,22 @@ CCmdDeleteStuffObjById::CCmdDeleteStuffObjById( HMEditorRoot* pEditorRoot, const
 }
 
 CCmdDeleteStuffObjById::~CCmdDeleteStuffObjById() {
+	stuffobj_container_type::iterator itStuffObj, iendStuffObj;
+	StuffObjBase* pStuffObjTmp = NULL;
 
+	// the executed command owns the objects it took out of the document
+	// (EraseStuffObjs hands them over): eviction, ClearCmdCache and the
+	// controller teardown all destruct it in that state, so they die here.
+	// after a Rollback the objects are back in the document and live there.
+	if ( !( m_uFlag & CMDDELSTUFFOBJBYID_FLAG_EXECUTE ) )
+		return;
+	iendStuffObj = m_containerStuffObjDel.end();
+	for ( itStuffObj = m_containerStuffObjDel.begin(); itStuffObj!=iendStuffObj; ++itStuffObj ) {
+		pStuffObjTmp = (*itStuffObj);
+		delete pStuffObjTmp;
+		pStuffObjTmp = NULL;
+	}
+	m_containerStuffObjDel.clear();
 }
 
 BOOL CCmdDeleteStuffObjById::Execute() {

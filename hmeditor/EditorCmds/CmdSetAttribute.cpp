@@ -55,6 +55,17 @@ CCmdSetAttribute::~CCmdSetAttribute() {
 		_ClearStuffObjOrigin();
 	} else {
 		_ClearStuffObjClone();
+		// rolled back: the half-part clones were erased from the document
+		// for redo and are held by these members alone - free them (in the
+		// execute state they are live in the document and freed with it)
+		if ( m_pStuffObjForwardHalfPartClone ) {
+			delete m_pStuffObjForwardHalfPartClone;
+			m_pStuffObjForwardHalfPartClone = NULL;
+		}
+		if ( m_pStuffObjBackHalfPartClone ) {
+			delete m_pStuffObjBackHalfPartClone;
+			m_pStuffObjBackHalfPartClone = NULL;
+		}
 	}
 
 	//
