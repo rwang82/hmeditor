@@ -203,6 +203,9 @@ BOOL FillRGBFromJsonNode( COLORREF& clr, const Json::Value& valNode ) {
 BOOL FillLogFontFromJsonNode( LOGFONT& lFont, const Json::Value& jsonValFont ) {
 	std::basic_string< TCHAR > tstrFaceName;
 
+	// deterministic tail: the font dedup is a whole-struct memcmp, so the
+	// bytes past the face name must be zero like every memset-built font
+	memset( &lFont, 0, sizeof(LOGFONT) );
 	if ( !jsonValFont[ "lfCharSet" ].isInt() 
 		|| !jsonValFont[ "lfClipPrecision" ].isInt()
 		|| !jsonValFont[ "lfEscapement" ].isInt()
