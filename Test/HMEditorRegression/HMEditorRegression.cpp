@@ -32,6 +32,7 @@
 #include "StuffObjPicGif.h"
 #include "StuffObjTxtSeg.h"
 #include "StuffObjAttris/StuffObjAttriFont.h"
+#include "StuffObjAttris/StuffObjAttriTxtClr.h"
 
 // ------------------------------------------------------------------ harness
 
@@ -466,6 +467,20 @@ static unsigned int CountTextChars( HMEditorGateway* pGateway ) {
 	unsigned int uTotal = 0;
 	pGateway->EnumStuffObjs( EnumCountTextChars, &uTotal );
 	return uTotal;
+}
+
+static BOOL EnumAppendTxt( const StuffObjBase* pStuffObj, void* pParam ) {
+	CStuffObjTxtSeg* pTxtSeg = dynamic_cast< CStuffObjTxtSeg* >( const_cast< StuffObjBase* >( pStuffObj ) );
+	if ( pTxtSeg )
+		*( (std::basic_string< TCHAR >*)pParam ) += pTxtSeg->GetTxtData();
+	return TRUE;   // continue enumeration
+}
+
+// the document text as one run, objects in order
+static std::basic_string< TCHAR > CollectText( HMEditorGateway* pGateway ) {
+	std::basic_string< TCHAR > tstrText;
+	pGateway->EnumStuffObjs( EnumAppendTxt, &tstrText );
+	return tstrText;
 }
 
 // R8: VK_BACK across two adjacent text segments (doc/Design.md known bug:
@@ -1452,6 +1467,203 @@ static BOOL TestCase_CmdLifecycle() {
 	return TRUE;
 }
 
+// R19: command behavior matrix. R18 pinned object ownership; this case
+// pins the editing semantics of each command reachable from the API.
+// CCmdDeleteStuffObj (the keyboard object-delete command) is already
+// covered by R8/R9/R10. CCmdDeleteStuffObjById lives only on the OLE
+// drag-move path, whose modal DoDragDrop loop cannot run inside a
+// harness - a documented blind spot (its destructor is the same owned-
+// objects pattern R18 locks for the array twin).
+static BOOL TestCase_CmdBehavior() {
+	unsigned int uWa = 0;
+	unsigned int uWab = 0;
+	unsigned int uWabc = 0;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	PosObjBase* pPosObjEnd = NULL;
+	StuffObjBase* aryStuffObj[ 3 ];
+	TCHAR szPathPic[ MAX_PATH ];
+	SegPtrs segs;
+	HMEditorGateway::stuffobjattri_container_type containerAttriSet;
+	HMEditorGateway::stuffobjattri_container_type containerAttriGet;
+	HMEditorGateway::stuffobjattri_container_type::iterator itAttri;
+	BOOL bColorFound = FALSE;
+	std::basic_string< TCHAR > tstrGot;
+
+	uWa = MeasureTxtWidth( _T("a") );
+	uWab = MeasureTxtWidth( _T("ab") );
+	uWabc = MeasureTxtWidth( _T("abc") );
+	REG_CHECK( ( uWa != 0xFFFFFFFF ) && ( uWab != 0xFFFFFFFF ) && ( uWabc != 0xFFFFFFFF ), "CmdBehavior" );
+
+	// 1) a raw insert at a clicked-in-text caret splits mid-segment:
+	// "abcd" cut at the middle gives [ab][XY][cd]; undo and redo round-trip
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd") ), "CmdBehavior" );
+	ClickInView( pEditor, 10 + (int)uWab, 10 + 4 );   // the boundary inside "abcd"
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("XY") ), "CmdBehavior" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 3, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("abXYcd"), "CmdBehavior" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("abcd"), "CmdBehavior" );
+	pGateway->DoRedoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 3, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("abXYcd"), "CmdBehavior" );
+	delete pEditor;
+	PumpMessages();
+
+	// 2) a typed character at the same caret MERGES into the segment
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd") ), "CmdBehavior" );
+	ClickInView( pEditor, 10 + (int)uWab, 10 + 4 );
+	SendChar( pEditor, _T('Q') );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdBehavior" );   // merged, not split
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("abQcd"), "CmdBehavior" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("abcd"), "CmdBehavior" );
+	delete pEditor;
+	PumpMessages();
+
+	// 3) a typed character with an active selection REPLACES it (first
+	// verification of the selection-mode typing semantics; two undos land
+	// on the original text whether the replace is one command or two)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd") ), "CmdBehavior" );
+	pGateway->PickAll();
+	SendChar( pEditor, _T('Z') );
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("Z"), "CmdBehavior" );
+	pGateway->DoUndoCmd();
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("abcd"), "CmdBehavior" );
+	delete pEditor;
+	PumpMessages();
+
+	// 4) deleting a selection that CUTS into a segment: select "bc" of
+	// "abcd" (click after "abc", then shift-click after "a") - the delete
+	// shows the half-parts ["a"]["d"], undo restores the whole run
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd") ), "CmdBehavior" );
+	ClickInView( pEditor, 10 + (int)uWabc + 1, 10 + 4 );   // boundary after "abc"
+	::keybd_event( VK_SHIFT, 0, 0, 0 );
+	ClickInView( pEditor, 10 + (int)uWa + 1, 10 + 4 );   // extend to the boundary after "a"
+	::keybd_event( VK_SHIFT, 0, KEYEVENTF_KEYUP, 0 );
+	REG_CHECK( pGateway->DelStuffObjsPicked(), "CmdBehavior" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("ad"), "CmdBehavior" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("abcd"), "CmdBehavior" );
+	pGateway->DoRedoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("ad"), "CmdBehavior" );
+	delete pEditor;
+	PumpMessages();
+
+	// 5) in-segment forward delete: the caret after 'a', DELETE removes
+	// exactly 'b'
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd") ), "CmdBehavior" );
+	ClickInView( pEditor, 10 + (int)uWa + 1, 10 + 4 );
+	SendKeyDown( pEditor, VK_DELETE );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("acd"), "CmdBehavior" );
+	delete pEditor;
+	PumpMessages();
+
+	// 6) bulk insert: three objects in one call land in order; undo and
+	// redo round-trip the count
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( MakeImagePath( _T("Image\\7cpt.bMp"), szPathPic, MAX_PATH ), "CmdBehavior" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "CmdBehavior" );
+	aryStuffObj[ 0 ] = new CStuffObjTxtSeg( _T("x"), g_uFontId, RGB(0,0,0), pGateway->GetCanvas() );
+	aryStuffObj[ 1 ] = new CStuffObjTxtSeg( _T("y"), g_uFontId, RGB(0,0,0), pGateway->GetCanvas() );
+	aryStuffObj[ 2 ] = new CStuffObjPicGdiplus( szPathPic );
+	REG_CHECK( pGateway->InsertStuffObjs( pPosObj, aryStuffObj, 3 ), "CmdBehavior" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( pGateway->GetStuffObjCount() == 3, "CmdBehavior" );
+	tstrGot = CollectText( pGateway );
+	REG_CHECK( tstrGot == _T("xy"), "CmdBehavior" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "CmdBehavior" );
+	pGateway->DoRedoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 3, "CmdBehavior" );
+	delete pEditor;
+	PumpMessages();
+
+	// 7) the color attribute: set, verify through GetAttributes, undo
+	// removes, redo restores (range begin inside the FIRST HALF of the
+	// first character, so the range covers the segment without cutting it)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("colored") ), "CmdBehavior" );
+	REG_CHECK( pGateway->CreatePosObj( 2, 12, &pPosObj ), "CmdBehavior" );
+	REG_CHECK( pGateway->CreatePosObj( 100, 12, &pPosObjEnd ), "CmdBehavior" );
+	containerAttriSet.clear();
+	containerAttriSet.push_back( new StuffObjAttriTxtClr( RGB( 12, 34, 56 ) ) );
+	pGateway->SetAttributes( pPosObj, pPosObjEnd, containerAttriSet, FALSE );
+	pGateway->DestroyPosObj( pPosObj );
+	pGateway->DestroyPosObj( pPosObjEnd );
+	delete containerAttriSet.front();
+
+	segs.n = 0;
+	pGateway->EnumStuffObjs( EnumCollectSegs, &segs );
+	REG_CHECK( ( segs.n == 1 ) && ( segs.ary[ 0 ] != NULL ), "CmdBehavior" );
+	containerAttriGet.clear();
+	( (CStuffObjTxtSeg*)const_cast< StuffObjBase* >( segs.ary[ 0 ] ) )->GetAttributes( containerAttriGet, pGateway->GetEditorRoot() );
+	bColorFound = FALSE;
+	for ( itAttri = containerAttriGet.begin(); itAttri != containerAttriGet.end(); ++itAttri ) {
+		if ( ( (*itAttri)->GetType() == STUFFOBJATTRIBUTETYPE_TEXT_COLOR )
+			&& ( ((StuffObjAttriTxtClr*)(*itAttri))->GetColor() == RGB( 12, 34, 56 ) ) )
+			bColorFound = TRUE;
+		delete (*itAttri);
+	}
+	REG_CHECK( bColorFound, "CmdBehavior" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	segs.n = 0;
+	pGateway->EnumStuffObjs( EnumCollectSegs, &segs );
+	containerAttriGet.clear();
+	( (CStuffObjTxtSeg*)const_cast< StuffObjBase* >( segs.ary[ 0 ] ) )->GetAttributes( containerAttriGet, pGateway->GetEditorRoot() );
+	bColorFound = FALSE;
+	for ( itAttri = containerAttriGet.begin(); itAttri != containerAttriGet.end(); ++itAttri ) {
+		if ( ( (*itAttri)->GetType() == STUFFOBJATTRIBUTETYPE_TEXT_COLOR )
+			&& ( ((StuffObjAttriTxtClr*)(*itAttri))->GetColor() == RGB( 12, 34, 56 ) ) )
+			bColorFound = TRUE;
+		delete (*itAttri);
+	}
+	REG_CHECK( !bColorFound, "CmdBehavior" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -1478,6 +1690,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "TxtSegWrapMatrix",  TestCase_TxtSegWrapMatrix },  // layout matrix: lines/CJK/edges/spaces/pairs/edits/resize
 	{ "UndoRedoLimit",     TestCase_UndoRedoLimit },     // MAX_CMD_CACHE_COUNT cap, eviction, redo clearing
 	{ "CmdLifecycle",      TestCase_CmdLifecycle },      // object ownership across redo-clear/cache-clear/eviction
+	{ "CmdBehavior",       TestCase_CmdBehavior },       // editing semantics: split/merge/replace/pick-delete/bulk/color
 };
 
 int main() {
