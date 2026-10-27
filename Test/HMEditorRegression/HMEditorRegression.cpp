@@ -1119,6 +1119,81 @@ static BOOL TestCase_TxtSegWrapMatrix() {
 	return TRUE;
 }
 
+// R17: undo/redo stack limits. Each raw-text insert is one command and one
+// new segment object, so the object count observes command effects exactly.
+// The undo stack caps at 200 (MAX_CMD_CACHE_COUNT) by dropping the OLDEST
+// commands - their effects stay in the document. A new command clears the
+// redo stack; empty-stack undo/redo calls are safe no-ops.
+static BOOL TestCase_UndoRedoLimit() {
+	unsigned int uIndex = 0;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+
+	// fill to the cap: 200 commands, then push past it - the oldest five
+	// commands are evicted, their objects stay
+	for ( uIndex = 0; uIndex < 200; ++uIndex )
+		REG_CHECK( InsertTextAtCaret( pGateway, _T("x") ), "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 200, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 200, "UndoRedoLimit" );
+	for ( ; uIndex < 205; ++uIndex )
+		REG_CHECK( InsertTextAtCaret( pGateway, _T("x") ), "UndoRedoLimit" );
+	PumpMessages();
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 200, "UndoRedoLimit" );   // capped, oldest evicted
+	REG_CHECK( pGateway->GetStuffObjCount() == 205, "UndoRedoLimit" );
+
+	// undo everything: the 200 newest commands roll back, the five whose
+	// commands were evicted keep their objects
+	for ( uIndex = 0; uIndex < 100; ++uIndex )
+		pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 105, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 100, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 100, "UndoRedoLimit" );
+	for ( ; uIndex < 200; ++uIndex )
+		pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 5, "UndoRedoLimit" );   // the five evicted effects remain
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 0, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 200, "UndoRedoLimit" );
+
+	// an empty-stack undo is a safe no-op
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 5, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 0, "UndoRedoLimit" );
+
+	// redo everything back
+	for ( uIndex = 0; uIndex < 200; ++uIndex )
+		pGateway->DoRedoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 205, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 200, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "UndoRedoLimit" );
+
+	// an empty-stack redo is a safe no-op
+	pGateway->DoRedoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 205, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "UndoRedoLimit" );
+
+	// a new command after some undos clears the redo stack
+	for ( uIndex = 0; uIndex < 3; ++uIndex )
+		pGateway->DoUndoCmd();
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 3, "UndoRedoLimit" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("y") ), "UndoRedoLimit" );
+	PumpMessages();
+	REG_CHECK( pGateway->GetCanRedoCmdCount() == 0, "UndoRedoLimit" );   // cleared by the new command
+	REG_CHECK( pGateway->GetStuffObjCount() == 203, "UndoRedoLimit" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 198, "UndoRedoLimit" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -1143,6 +1218,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "FirstLineHeight",   TestCase_FirstLineHeightStability }, // doc/Design.md known bug
 	{ "TxtSegWordBreak",   TestCase_TxtSegWordBreak },   // segment-based line breaking
 	{ "TxtSegWrapMatrix",  TestCase_TxtSegWrapMatrix },  // layout matrix: lines/CJK/edges/spaces/pairs/edits/resize
+	{ "UndoRedoLimit",     TestCase_UndoRedoLimit },     // MAX_CMD_CACHE_COUNT cap, eviction, redo clearing
 };
 
 int main() {
