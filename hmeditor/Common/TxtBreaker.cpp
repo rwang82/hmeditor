@@ -11,9 +11,12 @@ namespace {
 }
 
 // The half-width and the ideographic space are the break opportunities of
-// the SPACE kind; the no-break space stays inside the WORD run around it.
+// the SPACE kind; the zero-width space joins them - a break point that
+// costs no width, so a long URL with preplanted U+200Bs wraps at them
+// instead of at any character. The no-break space stays inside the WORD
+// run around it.
 BOOL TxtBreaker::_IsSpaceChar( unsigned int uCodePoint ) {
-	return ( uCodePoint == 0x0020 ) || ( uCodePoint == 0x3000 );
+	return ( uCodePoint == 0x0020 ) || ( uCodePoint == 0x3000 ) || ( uCodePoint == 0x200B );
 }
 
 // Han (unified, extension A, compatibility) breaks between its

@@ -900,6 +900,7 @@ static BOOL TestCase_TxtSegWrapMatrix() {
 	unsigned int uW2 = 0;          // width("aa bb")
 	unsigned int uSp = 0;          // width of one space
 	unsigned int uWcc = 0;         // width("cc")
+	unsigned int uWaaa = 0;        // width("aaa")
 	unsigned int uWWei = 0;        // width of one CJK character
 	unsigned int uWAbc = 0;        // width("abc")
 	unsigned int uWAbcd = 0;       // width("abcd")
@@ -931,6 +932,7 @@ static BOOL TestCase_TxtSegWrapMatrix() {
 	uWa = MeasureTxtWidth( _T("a") );
 	uSp = MeasureTxtWidth( _T("a a") ) - 2 * uWa;   // one space: "a a" holds two
 	uWcc = MeasureTxtWidth( _T("cc") );
+	uWaaa = MeasureTxtWidth( _T("aaa") );
 	REG_CHECK( ( uWAbc != 0xFFFFFFFF ) && ( uWAbcd != 0xFFFFFFFF ) && ( uWa != 0xFFFFFFFF ) && ( uWcc != 0xFFFFFFFF ) && ( uSp > 0 ) && ( uSp < uWa ), "TxtSegWrapMatrix" );
 
 	// 1) exactly three word-wrapped lines, and the boundaries of lines 0
@@ -1017,6 +1019,24 @@ static BOOL TestCase_TxtSegWrapMatrix() {
 	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
 	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uWa / 2 + (int)uSp, 10 + (int)uH1 + 4 );
 	REG_CHECK( uX != 0xFFFFFFFF, "TxtSegWrapMatrix" );
+	delete pEditor;
+	PumpMessages();
+
+	// 4b) the zero-width space is a break opportunity: "aaa" + U+200B +
+	// "aaaa" in a view one 'a' wider than width("aaa") breaks right after
+	// the ZWSP, so line 0 holds exactly "aaa". a glued run (the ZWSP
+	// holding the word together) would emergency-fill one more 'a' onto
+	// line 0, which the line-end clamp probe tells apart
+	tstrTxt.assign( _T("aaa") );
+	tstrTxt += (TCHAR)0x200B;
+	tstrTxt += _T("aaaa");
+	pEditor = NewAttachedEditor( 10, 10, (int)uWaaa + (int)uWa + 2, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, tstrTxt.c_str() ), "TxtSegWrapMatrix" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 * 2, "TxtSegWrapMatrix" );
+	uX = GetCaretXByFarRightClick( pEditor, pGateway, 10 + (int)uWaaa + (int)uWa + 1, 10 + 4 );
+	REG_CHECK( uX == uWaaa, "TxtSegWrapMatrix" );   // line 0 ends right after "aaa" + ZWSP
 	delete pEditor;
 	PumpMessages();
 

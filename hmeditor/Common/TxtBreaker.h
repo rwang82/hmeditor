@@ -4,11 +4,13 @@
 #include "tchar.h"
 //
 // Text segmentation for line breaking - a small Win32 subset of the
-// break-opportunity model. A SPACE run merges into one segment, each CJK
-// character is a segment of its own (breakable on both sides), and every
-// other run (latin words, digits, punctuation, surrogate pairs) is one
-// atomic segment a line never breaks inside, except through the emergency
-// character fallback of the layout consumer.
+// break-opportunity model. A SPACE run merges into one segment (the
+// half-width and ideographic spaces, and the zero-width space U+200B as a
+// break point of no width), each CJK character is a segment of its own
+// (breakable on both sides), and every other run (latin words, digits,
+// punctuation, surrogate pairs) is one atomic segment a line never breaks
+// inside, except through the emergency character fallback of the layout
+// consumer.
 //
 enum ENUMTXTSEGKIND {
 	TXTSEGKIND_SPACE = 0,
