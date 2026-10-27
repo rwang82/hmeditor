@@ -33,6 +33,7 @@
 #include "StuffObjTxtSeg.h"
 #include "StuffObjAttris/StuffObjAttriFont.h"
 #include "StuffObjAttris/StuffObjAttriTxtClr.h"
+#include "HMEditorScrollable.h"
 
 // ------------------------------------------------------------------ harness
 
@@ -1922,6 +1923,76 @@ static BOOL TestCase_ZoomScale() {
 	return TRUE;
 }
 
+// R22: the Scrollable decorator - the first regression instantiation of
+// HMEditorScrollable. A plain wheel notch scrolls by whole lines through
+// its own message sink: with SetWheelScrollLines(1) one notch moves the
+// view origin by exactly one line height on a uniform document.
+static BOOL TestCase_Scrollable() {
+	unsigned int uTotalH = 0;
+	unsigned int uLineH = 0;
+	unsigned int uBottom = 0;
+	POINT ptOriginBefore;
+	POINT ptOriginAfter;
+	unsigned int uIndex = 0;
+	BOOL bEat = FALSE;
+	std::basic_string< TCHAR > tstrDoc;
+	HMEditorScrollable editorScrollable;
+
+	editorScrollable.AttachWindow( g_hWndMain );
+	editorScrollable.Move( 320, 10, 200, 150 );
+	editorScrollable.GetGateway()->FlushPendingLayout();
+	// click inside the scrollable view: the caret for insertion, through
+	// the scrollable own sink like a host forwards
+	editorScrollable.GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONDOWN, MK_LBUTTON,
+		MAKELPARAM( 330, 20 ), &bEat );
+	editorScrollable.GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONUP, 0,
+		MAKELPARAM( 330, 20 ), &bEat );
+	PumpMessages();
+
+	// ten uniform lines: nine line feeds, no trailing one (a trailing LF
+	// would open an eleventh, empty line)
+	for ( uIndex = 0; uIndex < 9; ++uIndex )
+		tstrDoc += _T("aaa\r\n");
+	tstrDoc += _T("aaa");
+	REG_CHECK( InsertTextAtCaret( editorScrollable.GetGateway(), tstrDoc.c_str() ), "Scrollable" );
+	editorScrollable.GetGateway()->FlushPendingLayout();
+	editorScrollable.GetGateway()->SetViewLTOriginInCanvas( POINT{ 0, 0 } );
+	PumpMessages();
+	uTotalH = editorScrollable.GetGateway()->GetCurAllStuffObjTotalHeight();
+	uLineH = uTotalH / 10;
+	REG_CHECK( ( uLineH > 8 ) && ( uTotalH % 10 == 0 ), "Scrollable" );   // uniform lines, exact division
+
+	// the view sits at the BOTTOM after insertion (caret-follow), so the
+	// notches scroll UP; one notch, one line - magnitude asserted
+	editorScrollable.SetWheelScrollLines( 1 );
+	ptOriginBefore = editorScrollable.GetGateway()->GetViewLTOriginInCanvas();
+	editorScrollable.GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_MOUSEWHEEL,
+		MAKEWPARAM( 0, 120 ), MAKELPARAM( 330, 20 ), &bEat );
+	PumpMessages();
+	ptOriginAfter = editorScrollable.GetGateway()->GetViewLTOriginInCanvas();
+	printf( "HMEditor: REGRESS detail R22 originBefore=%d originAfter=%d lineH=%u\n",
+		ptOriginBefore.y, ptOriginAfter.y, uLineH );
+	REG_CHECK( ( ptOriginAfter.y != ptOriginBefore.y )
+		&& ( ( (unsigned int)( ptOriginAfter.y - ptOriginBefore.y ) == uLineH )
+			|| ( (unsigned int)( ptOriginBefore.y - ptOriginAfter.y ) == uLineH ) ), "Scrollable" );
+	REG_CHECK( CountTextChars( editorScrollable.GetGateway() ) == 30, "Scrollable" );   // content intact
+
+	// SetWheelScrollLines(3): three lines per notch, from the bottom again
+	// (from 66 the three lines would clamp at 0 and move only 66)
+	uBottom = ( uTotalH > 150 ) ? ( uTotalH - 150 ) : 0;
+	editorScrollable.GetGateway()->SetViewLTOriginInCanvas( POINT{ 0, (LONG)uBottom } );
+	editorScrollable.SetWheelScrollLines( 3 );
+	ptOriginBefore = editorScrollable.GetGateway()->GetViewLTOriginInCanvas();
+	editorScrollable.GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_MOUSEWHEEL,
+		MAKEWPARAM( 0, 120 ), MAKELPARAM( 330, 20 ), &bEat );
+	PumpMessages();
+	ptOriginAfter = editorScrollable.GetGateway()->GetViewLTOriginInCanvas();
+	REG_CHECK( ( ptOriginAfter.y != ptOriginBefore.y )
+		&& ( ( (unsigned int)( ptOriginAfter.y - ptOriginBefore.y ) == uLineH * 3 )
+			|| ( (unsigned int)( ptOriginBefore.y - ptOriginAfter.y ) == uLineH * 3 ) ), "Scrollable" );
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -1951,6 +2022,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "CmdBehavior",       TestCase_CmdBehavior },       // editing semantics: split/merge/replace/pick-delete/bulk/color
 	{ "Clipboard",         TestCase_Clipboard },         // copy/paste/cut over CF_UNICODETEXT and the private JSON format
 	{ "ZoomScale",         TestCase_ZoomScale },         // Ctrl+wheel zoom: step, clamp, exact RAW return
+	{ "Scrollable",        TestCase_Scrollable },        // the scrollbar decorator: wheel notches scroll whole lines
 };
 
 int main() {
