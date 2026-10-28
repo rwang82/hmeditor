@@ -34,11 +34,11 @@ unsigned int CStuffObjPicGdiplus::GetHeight() {
 }
 
 unsigned int CStuffObjPicGdiplus::GetLength() {
-	SIZE sizeRawPicZoomScale;
+	SIZE sizeDisplay;
 
-	sizeRawPicZoomScale = _GetZoomScaleRawPicSize();
+	sizeDisplay = _GetDisplayPicSize();
 	//assert( m_uLength <= m_sizeRawPic.cx );
-	assert( m_uLength <= sizeRawPicZoomScale.cx );
+	assert( m_uLength <= sizeDisplay.cx );
 	return m_uLength;
 }
 
@@ -138,24 +138,24 @@ void CStuffObjPicGdiplus::_DeleteLocationMetaData( void* pMetaData ) {
 BOOL CStuffObjPicGdiplus::_CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData ) {
 	if ( m_uPicObjId == TSPICOBJID_INVALID )
 		return FALSE;
-	SIZE sizeRawPicZoomScale;
+	SIZE sizeDisplay;
 
-	sizeRawPicZoomScale = _GetZoomScaleRawPicSize();
+	sizeDisplay = _GetDisplayPicSize();
 	//
 	//if ( m_sizeRawPic.cx <= uSpaceOffer ) {
-	if ( sizeRawPicZoomScale.cx <= uSpaceOffer ) {
+	if ( sizeDisplay.cx <= uSpaceOffer ) {
 		//uSpaceEat = m_sizeRawPic.cx;
 		//m_uLength = m_sizeRawPic.cx;
 		//m_uHeight = m_sizeRawPic.cy;
 
-		uSpaceEat = sizeRawPicZoomScale.cx;
-		m_uLength = sizeRawPicZoomScale.cx;
-		m_uHeight = sizeRawPicZoomScale.cy;
+		uSpaceEat = sizeDisplay.cx;
+		m_uLength = sizeDisplay.cx;
+		m_uHeight = sizeDisplay.cy;
 	} else {
 		uSpaceEat = uSpaceOffer;
 		m_uLength = uSpaceOffer;
 		//m_uHeight = m_sizeRawPic.cy * m_uLength / m_sizeRawPic.cx;
-		m_uHeight = sizeRawPicZoomScale.cy * m_uLength / sizeRawPicZoomScale.cx;
+		m_uHeight = sizeDisplay.cy * m_uLength / sizeDisplay.cx;
 	}
 	return TRUE;
 }
@@ -210,7 +210,7 @@ HCURSOR CStuffObjPicGdiplus::_GetHCursor() {
 BOOL CStuffObjPicGdiplus::_IsNeedMoreSpace( unsigned int& uSpaceNeed ) {	
 	SIZE sizePicSizeZoomScale;
 
-	sizePicSizeZoomScale = _GetZoomScaleRawPicSize();
+	sizePicSizeZoomScale = _GetDisplayPicSize();
 	if ( m_uLength == 0 ) {
 		uSpaceNeed = sizePicSizeZoomScale.cx;
 		return TRUE;
@@ -225,13 +225,24 @@ void CStuffObjPicGdiplus::_ClearPickDistrict() {
 	m_bSelected = FALSE;
 }
 
-SIZE CStuffObjPicGdiplus::_GetZoomScaleRawPicSize() {
-	SIZE sizeRawPicZoomScale;
+SIZE CStuffObjPicGdiplus::_GetDisplayPicSize() {
+	SIZE sizeDisplay;
 
-	sizeRawPicZoomScale.cx = m_sizeRawPic.cx*m_uZoomScaleCur/ZOOMSCALE_RAW;
-	sizeRawPicZoomScale.cy = m_sizeRawPic.cy*m_uZoomScaleCur/ZOOMSCALE_RAW;
-	
-	return sizeRawPicZoomScale;
+	sizeDisplay.cx = m_sizeRawPic.cx*m_uZoomScaleCur/ZOOMSCALE_RAW;
+	sizeDisplay.cy = m_sizeRawPic.cy*m_uZoomScaleCur/ZOOMSCALE_RAW;
+	// the display cap: shrink proportionally to fit, never upscale
+	if ( ( sizeDisplay.cx > STUFFOBJ_PIC_MAX_DISPLAY_WIDTH ) || ( sizeDisplay.cy > STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT ) ) {
+		if ( STUFFOBJ_PIC_MAX_DISPLAY_WIDTH * sizeDisplay.cy < STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT * sizeDisplay.cx ) {
+			// width is the binding side
+			sizeDisplay.cy = sizeDisplay.cy * STUFFOBJ_PIC_MAX_DISPLAY_WIDTH / sizeDisplay.cx;
+			sizeDisplay.cx = STUFFOBJ_PIC_MAX_DISPLAY_WIDTH;
+		} else {
+			// height is the binding side
+			sizeDisplay.cx = sizeDisplay.cx * STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT / sizeDisplay.cy;
+			sizeDisplay.cy = STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT;
+		}
+	}
+	return sizeDisplay;
 }
 
 void CStuffObjPicGdiplus::_SetAttribute( const StuffObjAttributeBase* pStuffObjAttribute, HMEditorRoot* pEditorRoot ) {

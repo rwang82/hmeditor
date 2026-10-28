@@ -203,18 +203,18 @@ void CStuffObjPicGif::_DeleteLocationMetaData( void* pMetaData ) {
 BOOL CStuffObjPicGif::_CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData ) {
 	if ( m_uPicGifId == TSPICOBJID_INVALID )
 		return FALSE;
-	SIZE sizeRawPicZoomScale;
+	SIZE sizeDisplay;
 
-	sizeRawPicZoomScale = _GetZoomScaleRawPicSize();
+	sizeDisplay = _GetDisplayPicSize();
 	//
-	if ( sizeRawPicZoomScale.cx <= uSpaceOffer ) {
-		uSpaceEat = sizeRawPicZoomScale.cx;
-		m_uLength = sizeRawPicZoomScale.cx;
-		m_uHeight = sizeRawPicZoomScale.cy;
+	if ( sizeDisplay.cx <= uSpaceOffer ) {
+		uSpaceEat = sizeDisplay.cx;
+		m_uLength = sizeDisplay.cx;
+		m_uHeight = sizeDisplay.cy;
 	} else {
 		uSpaceEat = uSpaceOffer;
 		m_uLength = uSpaceOffer;
-		m_uHeight = sizeRawPicZoomScale.cy * m_uLength / sizeRawPicZoomScale.cx;
+		m_uHeight = sizeDisplay.cy * m_uLength / sizeDisplay.cx;
 	}
 	return TRUE;
 }
@@ -286,43 +286,54 @@ HCURSOR CStuffObjPicGif::_GetHCursor() {
 }
 
 BOOL CStuffObjPicGif::_IsNeedMoreSpace( unsigned int& uSpaceNeed ) {
-	SIZE sizeRawPicZoomScale;
+	SIZE sizeDisplay;
 
-	sizeRawPicZoomScale = _GetZoomScaleRawPicSize();
+	sizeDisplay = _GetDisplayPicSize();
 	if ( m_uLength == 0 ) {
-		uSpaceNeed = sizeRawPicZoomScale.cx;
+		uSpaceNeed = sizeDisplay.cx;
 		return TRUE;
 	}
 	
-	assert( m_uLength <= sizeRawPicZoomScale.cx );
+	assert( m_uLength <= sizeDisplay.cx );
 	return FALSE;
 }
 
 
-SIZE CStuffObjPicGif::_GetZoomScaleRawPicSize() {
-	SIZE sizeRawPicZoomScale;
+SIZE CStuffObjPicGif::_GetDisplayPicSize() {
+	SIZE sizeDisplay;
 	PicObjBase* pPicObjTmp = NULL;
 	PicGifObject* pPicObjGif = NULL;
 
-	sizeRawPicZoomScale.cx = 1;
-	sizeRawPicZoomScale.cy = 1;
+	sizeDisplay.cx = 1;
+	sizeDisplay.cy = 1;
 	//
 	if ( !TSPICOBJDEPOSITORY_INSTANCE->GetPicObj( m_uPicGifId, &pPicObjTmp ) ) {
 		assert( FALSE );
-		return sizeRawPicZoomScale;
+		return sizeDisplay;
 	}
 	CMemFuncPack mfpkReleasePicObj( TSPICOBJDEPOSITORY_INSTANCE, &CPicObjDepositoryTS::ReleasePicObj, m_uPicGifId );
 	if ( !pPicObjTmp || !pPicObjTmp->IsValid() || pPicObjTmp->GetType() != PICOBJTYPE_GIF ) {
 		assert( FALSE );
-		return sizeRawPicZoomScale;
+		return sizeDisplay;
 	}
 	pPicObjGif = (PicGifObject*)pPicObjTmp;
 	//
-	sizeRawPicZoomScale.cx = max(1, pPicObjGif->GetSize().cx * m_uZoomScaleCur / ZOOMSCALE_RAW);
-	sizeRawPicZoomScale.cy = max(1, pPicObjGif->GetSize().cy * m_uZoomScaleCur / ZOOMSCALE_RAW);
-	
+	sizeDisplay.cx = max(1, pPicObjGif->GetSize().cx * m_uZoomScaleCur / ZOOMSCALE_RAW);
+	sizeDisplay.cy = max(1, pPicObjGif->GetSize().cy * m_uZoomScaleCur / ZOOMSCALE_RAW);
+	// the display cap: shrink proportionally to fit, never upscale
+	if ( ( sizeDisplay.cx > STUFFOBJ_PIC_MAX_DISPLAY_WIDTH ) || ( sizeDisplay.cy > STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT ) ) {
+		if ( STUFFOBJ_PIC_MAX_DISPLAY_WIDTH * sizeDisplay.cy < STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT * sizeDisplay.cx ) {
+			// width is the binding side
+			sizeDisplay.cy = sizeDisplay.cy * STUFFOBJ_PIC_MAX_DISPLAY_WIDTH / sizeDisplay.cx;
+			sizeDisplay.cx = STUFFOBJ_PIC_MAX_DISPLAY_WIDTH;
+		} else {
+			// height is the binding side
+			sizeDisplay.cx = sizeDisplay.cx * STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT / sizeDisplay.cy;
+			sizeDisplay.cy = STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT;
+		}
+	}
 	//
-	return sizeRawPicZoomScale;
+	return sizeDisplay;
 }
 
 BOOL CStuffObjPicGif::GetRectInWnd( HMEditorRoot* pEditorRoot, RECT& rcInWnd ) {

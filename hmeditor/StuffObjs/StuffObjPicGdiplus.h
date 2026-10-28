@@ -37,7 +37,7 @@ public:
 
 private:
 	void _Init();
-	SIZE _GetZoomScaleRawPicSize();
+	SIZE _GetDisplayPicSize();
 
 private:
 	unsigned int m_uPicObjId;

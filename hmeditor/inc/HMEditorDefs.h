@@ -12,6 +12,12 @@
 #define ZOOMSCALE_RAW (10)
 #define ZOOMSCALE_MAX (40)
 
+// the display cap for picture objects: bigger pictures shrink
+// proportionally to fit (never upscale); the raw size stays untouched for
+// the JSON round trip. viewing the full-size original is a host feature.
+#define STUFFOBJ_PIC_MAX_DISPLAY_WIDTH (240)
+#define STUFFOBJ_PIC_MAX_DISPLAY_HEIGHT (240)
+
 //
 #define PICOBJTYPE_BMP (1)
 #define PICOBJTYPE_GIF (2)

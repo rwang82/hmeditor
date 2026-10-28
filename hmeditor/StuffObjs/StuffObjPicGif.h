@@ -44,7 +44,7 @@ public:
 	BOOL GetRectInWnd( HMEditorRoot* pEditorRoot, RECT& rcInWnd );
 	
 private:
-	SIZE _GetZoomScaleRawPicSize();
+	SIZE _GetDisplayPicSize();
 	
 private:
 	unsigned int m_uPicGifId;

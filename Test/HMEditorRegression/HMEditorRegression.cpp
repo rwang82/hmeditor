@@ -1993,6 +1993,94 @@ static BOOL TestCase_Scrollable() {
 	return TRUE;
 }
 
+// an uncompressed 24-bpp bottom-up bitmap, all pixels black - just enough
+// for GDI+ to load and report the exact size written here (rows padded to
+// 4 bytes)
+static BOOL WriteRegBmpFile( const TCHAR* szPath, unsigned int uWidth, unsigned int uHeight ) {
+	unsigned int uRowBytes = uWidth * 3;
+	unsigned int uRowPadded = ( uRowBytes + 3 ) & ~3;
+	unsigned int uSizeBits = uRowPadded * uHeight;
+	unsigned int uSizeFile = 54 + uSizeBits;
+	unsigned char aryHeader[ 54 ];
+	unsigned char aryBlack[ 3 ] = { 0, 0, 0 };
+	unsigned int uIndex = 0;
+	unsigned int uRow = 0;
+	FILE* fp = NULL;
+
+	if ( _tfopen_s( &fp, szPath, _T("wb") ) != 0 )
+		return FALSE;
+	memset( aryHeader, 0, sizeof(aryHeader) );
+	aryHeader[ 0 ] = 'B';
+	aryHeader[ 1 ] = 'M';
+	*(unsigned int*)( aryHeader + 2 ) = uSizeFile;
+	*(unsigned int*)( aryHeader + 10 ) = 54;
+	*(unsigned int*)( aryHeader + 14 ) = 40;
+	*(int*)( aryHeader + 18 ) = (int)uWidth;
+	*(int*)( aryHeader + 22 ) = (int)uHeight;
+	*(unsigned short*)( aryHeader + 26 ) = 1;
+	*(unsigned short*)( aryHeader + 28 ) = 24;
+	*(unsigned int*)( aryHeader + 34 ) = uSizeBits;
+	fwrite( aryHeader, 1, sizeof(aryHeader), fp );
+	for ( uRow = 0; uRow < uHeight; ++uRow ) {
+		for ( uIndex = 0; uIndex < uWidth; ++uIndex )
+			fwrite( aryBlack, 1, 3, fp );
+		for ( uIndex = uRowBytes; uIndex < uRowPadded; ++uIndex )
+			fputc( 0, fp );
+	}
+	fclose( fp );
+	return TRUE;
+}
+
+// R23: the picture display cap. A 600x400 bitmap lays out as 240x160
+// (width-bound proportional fit, height from the same integer arithmetic
+// the object uses); a 50x30 bitmap keeps its natural size - the cap never
+// upscales; the RAW size survives the JSON round trip untouched by the
+// display clamp. The GIF twin shares _GetDisplayPicSize by code symmetry
+// and stays guarded by R7/R11 (no oversized GIF asset to synthesize).
+static BOOL TestCase_PicClamp() {
+	unsigned int uExpectBigH = STUFFOBJ_PIC_MAX_DISPLAY_WIDTH * 400 / 600;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	TCHAR szPathBig[ MAX_PATH ];
+	TCHAR szPathSmall[ MAX_PATH ];
+	std::string strJson;
+
+	REG_CHECK( MakeImagePath( _T("Image\\reg_pic_big.bmp"), szPathBig, MAX_PATH ), "PicClamp" );
+	REG_CHECK( MakeImagePath( _T("Image\\reg_pic_small.bmp"), szPathSmall, MAX_PATH ), "PicClamp" );
+	REG_CHECK( WriteRegBmpFile( szPathBig, 600, 400 ), "PicClamp" );
+	REG_CHECK( WriteRegBmpFile( szPathSmall, 50, 30 ), "PicClamp" );
+	REG_CHECK( uExpectBigH == 160, "PicClamp" );   // the arithmetic this case pins
+
+	// big: clamped to the cap, aspect kept
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "PicClamp" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathBig ) ), "PicClamp" );
+	pGateway->DestroyPosObj( pPosObj );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uExpectBigH, "PicClamp" );
+	REG_CHECK( ExportWholeDocument( pGateway, strJson ), "PicClamp" );
+	REG_CHECK( ( strstr( strJson.c_str(), "\"rawwidth\": 600" ) != NULL ) || ( strstr( strJson.c_str(), "\"rawwidth\" : 600" ) != NULL ), "PicClamp" );
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "PicClamp" );
+	delete pEditor;
+	PumpMessages();
+
+	// small: natural size, the cap never upscales
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "PicClamp" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathSmall ) ), "PicClamp" );
+	pGateway->DestroyPosObj( pPosObj );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == 30, "PicClamp" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2023,6 +2111,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "Clipboard",         TestCase_Clipboard },         // copy/paste/cut over CF_UNICODETEXT and the private JSON format
 	{ "ZoomScale",         TestCase_ZoomScale },         // Ctrl+wheel zoom: step, clamp, exact RAW return
 	{ "Scrollable",        TestCase_Scrollable },        // the scrollbar decorator: wheel notches scroll whole lines
+	{ "PicClamp",          TestCase_PicClamp },          // picture display cap: proportional fit, raw size survives
 };
 
 int main() {
