@@ -2081,6 +2081,63 @@ static BOOL TestCase_PicClamp() {
 	return TRUE;
 }
 
+// R24: pictures flow INLINE (the reconnaissance finding that made inline
+// emoji a free capability): "text + small picture + text" on a wide view
+// is ONE line tall; on a view too narrow for the picture after the text,
+// the picture takes its own line - the engine line-break default, locked
+// here so the MsgBlock work can lean on it.
+static BOOL TestCase_InlinePic() {
+	unsigned int uH1 = 0;
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	TCHAR szPathSmall[ MAX_PATH ];
+	TCHAR szPathTiny[ MAX_PATH ];
+
+	REG_CHECK( MakeImagePath( _T("Image\\reg_pic_inline.bmp"), szPathSmall, MAX_PATH ), "InlinePic" );
+	REG_CHECK( MakeImagePath( _T("Image\\reg_pic_tiny.bmp"), szPathTiny, MAX_PATH ), "InlinePic" );
+	REG_CHECK( WriteRegBmpFile( szPathSmall, 40, 20 ), "InlinePic" );
+	REG_CHECK( WriteRegBmpFile( szPathTiny, 10, 20 ), "InlinePic" );
+
+	// one text line, for the reference height
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aaa") ), "InlinePic" );
+	uH1 = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uH1 > 8, "InlinePic" );
+	delete pEditor;
+	PumpMessages();
+
+	// wide view: text + picture + text share ONE line (the picture is
+	// shorter than the text line, so the height stays the text height)
+	pEditor = NewAttachedEditor( 10, 10, 400, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aaa") ), "InlinePic" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InlinePic" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathSmall ) ), "InlinePic" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("bbb") ), "InlinePic" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetStuffObjCount() == 3, "InlinePic" );
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1, "InlinePic" );   // one line
+	delete pEditor;
+	PumpMessages();
+
+	// narrow view: no room for the picture after "aaa" - it drops to its
+	// own line, adding exactly its clamped height (20)
+	pEditor = NewAttachedEditor( 10, 10, (int)MeasureTxtWidth( _T("aaa") ) + 2, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("aaa") ), "InlinePic" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InlinePic" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathTiny ) ), "InlinePic" );
+	pGateway->DestroyPosObj( pPosObj );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uH1 + 20, "InlinePic" );   // text line + picture line
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2112,6 +2169,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "ZoomScale",         TestCase_ZoomScale },         // Ctrl+wheel zoom: step, clamp, exact RAW return
 	{ "Scrollable",        TestCase_Scrollable },        // the scrollbar decorator: wheel notches scroll whole lines
 	{ "PicClamp",          TestCase_PicClamp },          // picture display cap: proportional fit, raw size survives
+	{ "InlinePic",         TestCase_InlinePic },         // pictures flow inline; no room means their own line
 };
 
 int main() {
