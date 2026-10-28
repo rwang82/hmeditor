@@ -254,6 +254,7 @@
     <ClCompile Include="common\PatternFactory.cpp" />
     <ClCompile Include="common\PatternObserver.cpp" />
     <ClCompile Include="common\TxtBreaker.cpp" />
+    <ClCompile Include="common\LineLayoutUtil.cpp" />
     <ClCompile Include="DataExport\DataExportJson.cpp" />
     <ClCompile Include="DataExport\HMEditorDataExportBase.cpp" />
     <ClCompile Include="DataImport\ClipBoardDataImportBuilderBase.cpp" />
@@ -395,6 +396,7 @@
     <ClInclude Include="common\PatternFactory.h" />
     <ClInclude Include="common\PatternObserver.h" />
     <ClInclude Include="common\TxtBreaker.h" />
+    <ClInclude Include="common\LineLayoutUtil.h" />
     <ClInclude Include="DataExport\DataExportJson.h" />
     <ClInclude Include="DataExport\HMEditorDataExportBase.h" />
     <ClInclude Include="DataImport\ClipBoardDataImportBuilderBase.h" />

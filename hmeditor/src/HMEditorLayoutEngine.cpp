@@ -16,6 +16,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include "tchar.h"
+#include "LineLayoutUtil.h"
 //
 static BOOL IsNullRect( const RECT& rect );
 static void ClipIds( const HMEditorLayoutEngine::stuffobjid_container_type& containerIdSrc, const HMEditorLayoutEngine::stuffobjid_container_type& containerIdNeedClip, HMEditorLayoutEngine::stuffobjid_container_type& containerIdDest );
@@ -147,55 +148,9 @@ BOOL HMEditorLayoutEngine::CalcNewStuffObjPosition( StuffObjBase* pStuffObj ) {
 }
 
 BOOL HMEditorLayoutEngine::_CalcNewStuffObjPosition( StuffObjBase* pStuffObj, unsigned int uCanvasWidth ) {
-	if ( !pStuffObj || ( uCanvasWidth == 0 ) )
-		return FALSE;
-	CanvasLineInfo* pCanvasLineInfo = NULL;	
-	unsigned int uLineTopPos;
-	unsigned int uLineIndex;
-	unsigned int uPosStart;
-	unsigned int uSpaceOffer;
-	unsigned int uSpaceEat;
-	unsigned int uSpaceNeed;
-	
-	//
-	pCanvasLineInfo = _GetEndLineInfo();
-	if ( !pCanvasLineInfo ) 
-		return FALSE;
-	//
-	if ( !_GetLineTopPosition( pCanvasLineInfo, uLineTopPos ) )
-		return FALSE;
-	if ( !_LineInfo2LineIndex( pCanvasLineInfo, uLineIndex ) )
-		return FALSE;
-	// layout stuff object.
-	pStuffObj->_ReleaseSpace();
-	pStuffObj->_SetZoomScale( m_uZoomScaleCur, m_pEditorRoot );
-	while ( pStuffObj->_IsNeedMoreSpace( uSpaceNeed ) ) {
-		uPosStart = pCanvasLineInfo->m_uEndPosition;
-		uSpaceOffer = ( uCanvasWidth <= uPosStart ) ? 0 : (uCanvasWidth - uPosStart); 
-		//if ( ( uSpaceNeed > uSpaceOffer ) && ( uPosStart != 0 ) ) {
-		if ( pStuffObj->_IsNeedNewCanvasLine( uPosStart, uSpaceOffer, uSpaceNeed ) ) {
-			pCanvasLineInfo = _PushBackNewLine();
-			uPosStart = pCanvasLineInfo->m_uEndPosition;
-			uSpaceOffer = uCanvasWidth - uPosStart;
-			++uLineIndex;
-		}
-		// stuff object eat space.
-		if ( !pStuffObj->_EatSpace( uLineIndex, uPosStart, uSpaceOffer, uSpaceEat ) ) 
-			return FALSE;
-		//assert( uSpaceEat <= uSpaceOffer );  
-		//if ( uSpaceEat > uSpaceOffer )
-		//	return FALSE;
-		//
-		pCanvasLineInfo->m_uEndPosition += uSpaceEat;
-		pCanvasLineInfo->m_uHeight = max ( pStuffObj->GetHeight(), pCanvasLineInfo->m_uHeight );
-		pCanvasLineInfo->m_containerStuffObjId.push_back( pStuffObj->GetId() );
-	}
-
-	if ( pCanvasLineInfo->m_containerStuffObjId.size() == 1 ) {
-		pCanvasLineInfo->m_uHeight = pStuffObj->GetHeight();
-	}
-
-	return TRUE;
+	// the dance lives in LineLayoutUtil now: one implementation shared
+	// with the message-block internal layout
+	return LineLayoutUtil::CalcStuffObjPosition( pStuffObj, m_pEditorRoot, uCanvasWidth, m_uZoomScaleCur, m_containerCanvasLineInfo );
 }
 
 BOOL HMEditorLayoutEngine::_GetCanvasWidth( unsigned int& uCanvasWidth ) {
@@ -669,17 +624,7 @@ void HMEditorLayoutEngine::_Reset( BOOL bEraseBk ) {
 }
 
 void HMEditorLayoutEngine::_Clear() {
-	canvaslineinfo_container_type::iterator itInfo, iendInfo;
-	CanvasLineInfo* pCanvasLineInfo = NULL;
-
-	//
-	iendInfo = m_containerCanvasLineInfo.end();
-	for ( itInfo = m_containerCanvasLineInfo.begin(); itInfo!=iendInfo; ++itInfo ) {
-		pCanvasLineInfo = (*itInfo);
-		delete pCanvasLineInfo;
-		pCanvasLineInfo = NULL;
-	}
-	m_containerCanvasLineInfo.clear();
+	LineLayoutUtil::Clear( m_containerCanvasLineInfo );
 }
 
 CanvasLineInfo* HMEditorLayoutEngine::GetEndLineInfo() {
@@ -687,38 +632,11 @@ CanvasLineInfo* HMEditorLayoutEngine::GetEndLineInfo() {
 }
 
 CanvasLineInfo* HMEditorLayoutEngine::_GetEndLineInfo() {
-	if ( m_containerCanvasLineInfo.size() == 0 ) return NULL;
-	//return *( m_containerCanvasLineInfo.begin() + ( m_containerCanvasLineInfo.size() - 1 ) );
-	return *( m_containerCanvasLineInfo.rbegin() );
+	return LineLayoutUtil::GetEndLineInfo( m_containerCanvasLineInfo );
 }
 
 CanvasLineInfo* HMEditorLayoutEngine::_PushBackNewLine() {
-	CanvasLineInfo* pCanvasLineInfoLast = NULL;
-	CanvasLineInfo* pCanvasLineInfoNew = NULL;
-	unsigned int uCLTopPos;
-
-	// check last line height.
-	if ( m_containerCanvasLineInfo.size() != 0 ) {
-		pCanvasLineInfoLast = m_containerCanvasLineInfo[ m_containerCanvasLineInfo.size() - 1 ];
-		pCanvasLineInfoLast->m_uHeight = ( pCanvasLineInfoLast->m_uHeight ) ? ( pCanvasLineInfoLast->m_uHeight ) : GetCanvasFontCellHeight( m_pEditorRoot->m_pEditorView->GetCanvas(), m_pEditorRoot->m_pEditorCfgParam->GetZoomScale() );
-	}
-
-	// calculate uCLTopPos
-	if ( m_containerCanvasLineInfo.size() == 0 )
-		uCLTopPos = 0;
-	else {
-		pCanvasLineInfoLast = m_containerCanvasLineInfo[ m_containerCanvasLineInfo.size() - 1 ];
-		uCLTopPos = pCanvasLineInfoLast->m_uCLTopPos + pCanvasLineInfoLast->m_uHeight;
-	}
-
-	// 
-	pCanvasLineInfoNew = new CanvasLineInfo();
-	pCanvasLineInfoNew->m_uHeight = 0;
-	pCanvasLineInfoNew->m_uEndPosition = 0;
-	pCanvasLineInfoNew->m_uCLTopPos = uCLTopPos;
-	m_containerCanvasLineInfo.push_back( pCanvasLineInfoNew );
-
-	return pCanvasLineInfoNew;
+	return LineLayoutUtil::PushBackNewLine( m_pEditorRoot, m_containerCanvasLineInfo );
 }
 
 void HMEditorLayoutEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {

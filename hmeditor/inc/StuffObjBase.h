@@ -25,6 +25,7 @@ struct HMEditorWndMsg;
 class HMEDITOR_API StuffObjBase {
 	friend class HMEditorWMPCursor;
 	friend class HMEditorLayoutEngine;
+	friend class LineLayoutUtil;
 	friend class HMEditorCaretEngine;
 	friend class HMEditorPickEngine;
 	friend class HMEditorWMPStuffObj;
