@@ -118,6 +118,8 @@ public:
 	void ClearAllContent();
 	//
 	void HoldKeyboardInputFocus();
+	BOOL IsPhyCaretVisible();
+	void SetPhyCaretVisible( BOOL bShow );
 	//
 	void SetEnterNeedCtrl( BOOL bNeedCtrl );
 	//

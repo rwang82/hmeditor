@@ -15,6 +15,7 @@ public:
 	BOOL IsIAmHere( ENUMFOCUSTYPE eFocusType, const HMEditorRoot* pEditorRoot );
 	BOOL LetMeOut( const HMEditorRoot* pEditorRoot );
 	BOOL HasFocusOwner( ENUMFOCUSTYPE eFocusType );
+	const HMEditorRoot* GetFocusOwner( ENUMFOCUSTYPE eFocusType );
 
 private:
 	void _Init();

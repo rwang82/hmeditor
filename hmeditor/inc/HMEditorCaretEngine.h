@@ -1,6 +1,6 @@
 #ifndef __HMEDITORCARETENGINE_H__
 #define __HMEDITORCARETENGINE_H__
-#include "PatternObserver.h" 
+#include "PatternObserver.h"
 #include <map>
 //
 class StuffObjBase;

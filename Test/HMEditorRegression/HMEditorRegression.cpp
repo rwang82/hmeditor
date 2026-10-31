@@ -2138,6 +2138,46 @@ static BOOL TestCase_InlinePic() {
 	return TRUE;
 }
 
+// R25: keyboard focus switch hides the previous holder's visual caret.
+// When editor B calls HoldKeyboardInputFocus, editor A (the previous
+// keyboard owner) must stop blinking; when A takes it back, B must stop.
+// Editor B is created WITHOUT a click (a click in its view would make the
+// FocusEngine claim keyboard focus directly, bypassing the Gateway path
+// this case pins). Without the fix, both carets blink simultaneously.
+static BOOL TestCase_CaretFocusSwitch() {
+	HMEditor* pEditorA = NULL;
+	HMEditor* pEditorB = NULL;
+	HMEditorGateway* pGwA = NULL;
+	HMEditorGateway* pGwB = NULL;
+
+	// A holds keyboard focus and has a caret (NewAttachedEditor clicks)
+	pEditorA = NewAttachedEditor( 10, 10, 200, 100 );
+	pGwA = pEditorA->GetGateway();
+	pGwA->HoldKeyboardInputFocus();
+
+	// B: attach without clicking, so keyboard focus stays with A
+	pEditorB = new HMEditor();
+	pEditorB->AttachWindow( g_hWndMain );
+	pEditorB->Move( 220, 10, 200, 100 );
+	pEditorB->GetGateway()->FlushPendingLayout();
+	PumpMessages();
+	pGwB = pEditorB->GetGateway();
+
+	// B takes keyboard focus via the Gateway: A's caret must hide
+	pGwB->HoldKeyboardInputFocus();
+	REG_CHECK( !pGwA->IsPhyCaretVisible(), "CaretFocusSwitch" );
+
+	// A takes focus back: B's caret must hide
+	pGwA->HoldKeyboardInputFocus();
+	REG_CHECK( !pGwB->IsPhyCaretVisible(), "CaretFocusSwitch" );
+
+	delete pEditorB;
+	PumpMessages();
+	delete pEditorA;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2170,6 +2210,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "Scrollable",        TestCase_Scrollable },        // the scrollbar decorator: wheel notches scroll whole lines
 	{ "PicClamp",          TestCase_PicClamp },          // picture display cap: proportional fit, raw size survives
 	{ "InlinePic",         TestCase_InlinePic },         // pictures flow inline; no room means their own line
+	{ "CaretFocusSwitch",  TestCase_CaretFocusSwitch },  // focus switch hides previous holder's caret
 };
 
 int main() {

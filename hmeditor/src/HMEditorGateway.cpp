@@ -434,7 +434,21 @@ void HMEditorGateway::SetEnterNeedCtrl( BOOL bNeedCtrl ) {
 }
 
 void HMEditorGateway::HoldKeyboardInputFocus() {
+	const HMEditorRoot* pPrevOwner = FOCUSHIVE_INSTANCE->GetFocusOwner( EFOCUSTYPE_KEYBOARD );
+	if ( pPrevOwner && ( pPrevOwner != m_pEditorRoot ) ) {
+		// the previous holder's visual caret hides: only the keyboard focus
+		// holder's caret should blink (chat: input + output on one window)
+		( (HMEditorRoot*)pPrevOwner )->m_pEditorCaretEngine->SetPhyCaretVisible( FALSE );
+	}
 	FOCUSHIVE_INSTANCE->LetMeIn( EFOCUSTYPE_KEYBOARD, m_pEditorRoot );
+}
+
+BOOL HMEditorGateway::IsPhyCaretVisible() {
+	return m_pEditorRoot->m_pEditorCaretEngine->IsPhyCaretVisible();
+}
+
+void HMEditorGateway::SetPhyCaretVisible( BOOL bShow ) {
+	m_pEditorRoot->m_pEditorCaretEngine->SetPhyCaretVisible( bShow );
 }
 
 void HMEditorGateway::ClearCmdCache() {

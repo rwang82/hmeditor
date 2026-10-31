@@ -126,6 +126,17 @@ BOOL HMEditorFocusHive::IsIAmHere( ENUMFOCUSTYPE eFocusType, const HMEditorRoot*
 	return _IsIAmHere( eFocusType, pEditorRoot );
 }
 
+const HMEditorRoot* HMEditorFocusHive::GetFocusOwner( ENUMFOCUSTYPE eFocusType ) {
+	if ( !_SafeEnterFunc() )
+		return NULL;
+	CMemFuncPack mfpkSafeExit( this, &HMEditorFocusHive::_SafeExitFunc );
+
+	focustype2root_map_type::const_iterator citType2Root = m_mapFocusType2Root.find( eFocusType );
+	if ( citType2Root == m_mapFocusType2Root.end() )
+		return NULL;
+	return citType2Root->second;
+}
+
 BOOL HMEditorFocusHive::_LetMeIn( ENUMFOCUSTYPE eFocusType, const HMEditorRoot* pEditorRoot ) {
 	if ( !pEditorRoot )
 		return FALSE;
