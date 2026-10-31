@@ -41,18 +41,18 @@ void HMEditorWMPCaretObj::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT
 		return;
 	}
 
-	CaretObjBase* pCaretObj = NULL; 
-	pCaretObj = m_pEditorRoot->m_pEditorCaretEngine->GetCurCaretObj(); 
-	if ( pCaretObj ) { 
-		long lOWMFlag = CARETOBJ_OWMFLAG_NONE; 
-		pCaretObj->OnWndMsg( pWndMsg->m_hWnd, pWndMsg->m_message, pWndMsg->m_wParam, pWndMsg->m_lParam, &lOWMFlag ); 
+	CaretObjBase* pCaretObj = NULL;
+	pCaretObj = m_pEditorRoot->m_pEditorCaretEngine->GetCurCaretObj();
+	if ( pCaretObj ) {
+		long lOWMFlag = CARETOBJ_OWMFLAG_NONE;
+		pCaretObj->OnWndMsg( pWndMsg->m_hWnd, pWndMsg->m_message, pWndMsg->m_wParam, pWndMsg->m_lParam, &lOWMFlag );
 		if ( lOWMFlag & CARETOBJ_OWMFLAG_EATWNDMSG ) {
 			if ( pbContinue ) {
 				*pbContinue = FALSE;
 			}
-			return; 
-		} 
-	} 
+			return;
+		}
+	}
 
 	return;
 

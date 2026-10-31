@@ -153,6 +153,11 @@ static void AppendMessage( const TCHAR* szText, unsigned int uFontId, COLORREF c
 		pGw->InsertRawTxtData( &posEnd, uFontId, clr, szText );
 	}
 	pGw->MoveViewLines( 999999, TRUE );
+	// the output editor is a display area: no caret of its own, and the
+	// input editor keeps the keyboard (without this, insertion brings the
+	// output caret back and typing leaks into the output document)
+	pGw->SetPhyCaretVisible( FALSE );
+	g_editorInput.GetGateway()->HoldKeyboardInputFocus();
 }
 
 static void DoSend() {
@@ -446,15 +451,35 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 		}
 	}
 
-	// forward to the output editor (selection, scroll, zoom)
+	// keyboard input messages (typing, IME) route to the keyboard focus
+	// owner ONLY: the output editor has CaretObj machinery that would
+	// process typing if it received WM_CHAR, even though it doesn't own
+	// keyboard focus - a display area never receives keyboard input
+	if ( ( message == WM_CHAR ) || ( message == WM_KEYDOWN )
+		|| ( message == WM_IME_STARTCOMPOSITION ) || ( message == WM_IME_COMPOSITION )
+		|| ( message == WM_IME_ENDCOMPOSITION ) || ( message == WM_IME_NOTIFY )
+		|| ( message == WM_IME_SETCONTEXT ) ) {
+		if ( g_editorInput.GetGateway()->IsFocusOwner( EFOCUSTYPE_KEYBOARD ) ) {
+			pWndMsgSink = g_editorInput.GetWndMsgSink();
+			if ( pWndMsgSink ) {
+				bEatWndMsg = FALSE;
+				lRes = pWndMsgSink->OnWndMsg( hWnd, message, wParam, lParam, &bEatWndMsg );
+				if ( bEatWndMsg )
+					return lRes;
+			}
+		}
+		return DefWindowProc( hWnd, message, wParam, lParam );
+	}
+
+	// non-keyboard messages: both editors get a chance
+	// (mouse selection, scrolling, zoom, focus visuals, GIF frames)
 	pWndMsgSink = g_editorOutput.GetWndMsgSink();
 	if ( pWndMsgSink ) {
 		switch ( message ) {
-		case WM_IME_STARTCOMPOSITION:
 		case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_RBUTTONDOWN:
 		case WM_MOUSEMOVE: case WM_MOUSEWHEEL:
 		case WM_SETFOCUS: case WM_KILLFOCUS:
-		case WM_KEYDOWN: case WM_CHAR: case WM_SETCURSOR:
+		case WM_SETCURSOR:
 		case WM_HMEDITOR_DRAWGIFTRIGGER:
 		case WM_HMEDITOR_PHYCARET_BLINK1FRAME:
 		case WM_HMEDITOR_PHYCARET_DRAW2ORIGIN:
@@ -468,19 +493,13 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 		}
 	}
 
-	// forward to the input editor (typing, IME, paste)
 	pWndMsgSink = g_editorInput.GetWndMsgSink();
 	if ( pWndMsgSink ) {
 		switch ( message ) {
-		case WM_IME_STARTCOMPOSITION:
-		case WM_IME_COMPOSITION:
-		case WM_IME_ENDCOMPOSITION:
-		case WM_IME_NOTIFY:
-		case WM_IME_SETCONTEXT:
 		case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_RBUTTONDOWN:
 		case WM_MOUSEMOVE: case WM_MOUSEWHEEL:
 		case WM_SETFOCUS: case WM_KILLFOCUS:
-		case WM_KEYDOWN: case WM_CHAR: case WM_SETCURSOR:
+		case WM_SETCURSOR:
 		case WM_HMEDITOR_DRAWGIFTRIGGER:
 		case WM_HMEDITOR_PHYCARET_BLINK1FRAME:
 		case WM_HMEDITOR_PHYCARET_DRAW2ORIGIN:
