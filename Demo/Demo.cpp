@@ -1,12 +1,21 @@
-// Demo.cpp : Defines the entry point for the application.
+// Demo.cpp : chat demo skeleton for HMEditor.
 //
+// Layout: toolbar (top) + chat output editor (middle) + chat input editor (bottom).
+// Send flow: input ExportDataJson -> output InsertJsonData -> clear input -> scroll bottom.
+// Enter sends, Shift+Enter inserts a newline. Auto-reply via timer + SimChatSource.
+//
+// Preserved from the old demo: scrollbar skin, OLE drag-drop, custom hyperlink
+// object, GIF/BMP insertion, font/color selection, IME forwarding.
 
 #include "stdafx.h"
 #include "Demo.h"
 #include "HMEditor.h"
+#include "HMEditorGateway.h"
+#include "PositionObj.h"
 #include "../ScrollDecorator/HMEditorScrollable.h"
 #include "../StuffObjs/StuffObjPicGif.h"
 #include "../StuffObjs/StuffObjPicGdiplus.h"
+#include "../StuffObjs/StuffObjTxtSeg.h"
 #include "../StuffObjAttris/StuffObjAttriFont.h"
 #include "../StuffObjAttris/StuffObjAttriTxtClr.h"
 #include "../Common/MemFuncPack.h"
@@ -20,881 +29,620 @@
 #include <io.h>
 #include "tchar.h"
 #include "Commdlg.h"
+#include <string>
+#include <vector>
 #include "AtlConv.h"
+#include <cstdlib>
+#include <ctime>
 
 #define MAX_LOADSTRING 100
-#define CTRLID_BTN_INSERTBMP (25800)
-#define CTRLID_BTN_INSERTGIF (25801)
-#define CTRLID_BTN_INSERTBMP_R (25802)
-#define CTRLID_BTN_INSERTGIF_R (25803)
-#define CTRLID_BTN_SELFONT_L (25804)
-#define CTRLID_BTN_INSERT_LINKADDR_L (25805)
-#define CTRLID_BTN_DELSTUFFOBJARRAY_L (25806)
-#define MENUITEMID_SHOW_JSONDATA_L (25807)
-#define MENUITEMID_SHOW_JSONDATA_R (25808)
-#define CTRLID_BTN_CLEARSCREEN_L (25809)
-#define CTRLID_RAWEDITOR_L (25810)
+#define CTRLID_BTN_SEND            (25800)
+#define CTRLID_BTN_INSERTPIC       (25801)
+#define CTRLID_BTN_INSERTGIF       (25802)
+#define CTRLID_BTN_FONT            (25803)
+#define CTRLID_BTN_LINK            (25804)
+#define CTRLID_BTN_CLEAR           (25805)
+#define TIMERID_AUTOREPLY          (1001)
+#define INPUT_HEIGHT_DEFAULT       (80)
+#define TOOLBAR_HEIGHT             (35)
+#define SPLIT_GAP                  (5)
 
-//
 #ifndef GET_X_LPARAM
 #	define GET_X_LPARAM( lParam ) (INT16)LOWORD( lParam )
-#endif //GET_X_LPARAM
-//
+#endif
 #ifndef GET_Y_LPARAM
 #	define GET_Y_LPARAM( lParam ) (INT16)HIWORD( lParam )
-#endif //GET_Y_LPARAM
-//
+#endif
+
+// ------------------------------------------------------------------ SimChatSource
+
+class SimChatSource {
+public:
+	virtual ~SimChatSource() {}
+	virtual BOOL GetNextReply( std::basic_string< TCHAR >& tstrReply, unsigned int& uDelayMs ) = 0;
+};
+
+class CSimpleSimChatSource : public SimChatSource {
+public:
+	CSimpleSimChatSource();
+	virtual BOOL GetNextReply( std::basic_string< TCHAR >& tstrReply, unsigned int& uDelayMs );
+private:
+	unsigned int m_uIndex;
+	static const TCHAR* s_aryReplies[];
+	static const unsigned int s_uReplyCount;
+};
+
+const TCHAR* CSimpleSimChatSource::s_aryReplies[] = {
+	_T("Got it!"),
+	_T("That's interesting."),
+	_T("Let me think about that..."),
+	_T("Sure, no problem!"),
+	_T("Can you elaborate on that?"),
+	_T("OK, I'll check on it."),
+	_T("Haha, nice one!"),
+	_T("Sounds good to me."),
+};
+const unsigned int CSimpleSimChatSource::s_uReplyCount = 8;
+
+CSimpleSimChatSource::CSimpleSimChatSource()
+: m_uIndex( 0 ) {
+}
+
+BOOL CSimpleSimChatSource::GetNextReply( std::basic_string< TCHAR >& tstrReply, unsigned int& uDelayMs ) {
+	tstrReply = s_aryReplies[ m_uIndex % s_uReplyCount ];
+	m_uIndex++;
+	uDelayMs = 800 + ( rand() % 1700 );
+	return TRUE;
+}
+
+// ------------------------------------------------------------------ globals
+
 CDropTarget g_dropTarget;
-// GDI+
 Gdiplus::GdiplusStartupInput m_gdiplusStartupInput;
 ULONG_PTR m_gdiplusToken;
-// Global Variables:
-HINSTANCE hInst;								// current instance
-TCHAR szTitle[MAX_LOADSTRING];					// The title bar text
-TCHAR szWindowClass[MAX_LOADSTRING];			// the main window class name
+HINSTANCE hInst;
+TCHAR szTitle[ MAX_LOADSTRING ];
+TCHAR szWindowClass[ MAX_LOADSTRING ];
 HWND hMainWnd = NULL;
-//
-//HMEditor g_instanceEditorL;
-HMEditorScrollable g_instanceEditorL;
-//HMEditor g_instanceEditorR;
-HMEditorScrollable g_instanceEditorR;
-//
+
+HMEditorScrollable g_editorOutput;
+HMEditorScrollable g_editorInput;
 HMScrollBarImageAdaptorBase* g_pImageAdaptor = NULL;
+SimChatSource* g_pChatSource = NULL;
 
-HWND hWndBtnInsertBmpR = NULL;
-HWND hWndBtnInsertGifR = NULL;
-//
-HWND hWndBtnSelFontL = NULL;
-HWND hWndBtnInsertLinkAddrL = NULL;
-HWND hWndBtnTestDeleteStuffObjArray = NULL;
-HWND hWndBtnClearScreen = NULL;
-//
-HWND hWndRawEditorL = NULL;
+unsigned int g_uFontIdUser = 0;   // my messages: black
+unsigned int g_uFontIdBot = 0;    // bot messages: blue
+unsigned int g_uFontIdTimestamp = 0; // timestamps: gray small
 
-// Forward declarations of functions included in this code module:
-ATOM				MyRegisterClass(HINSTANCE hInstance);
-BOOL				InitInstance(HINSTANCE, int);
-LRESULT CALLBACK	WndProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK	About(HWND, UINT, WPARAM, LPARAM);
-static BOOL InsertGifToEditor( HMEditorScrollable* pEditor, TCHAR* szGifPicPath );
-static BOOL InsertBmpToEditor( HMEditorScrollable* pEditor, TCHAR* szBmpPicPath );
-static BOOL InsertGifToEditor( HMEditorScrollable* pEditor, TCHAR* aryGifPicPath[], unsigned int uGifPicCount );
+HWND hWndBtnSend = NULL;
+HWND hWndBtnInsertPic = NULL;
+HWND hWndBtnInsertGif = NULL;
+HWND hWndBtnFont = NULL;
+HWND hWndBtnLink = NULL;
+HWND hWndBtnClear = NULL;
+
+// Forward declarations
+ATOM MyRegisterClass( HINSTANCE hInstance );
+BOOL InitInstance( HINSTANCE, int );
+LRESULT CALLBACK WndProc( HWND, UINT, WPARAM, LPARAM );
+INT_PTR CALLBACK About( HWND, UINT, WPARAM, LPARAM );
+static void DoSend();
+static void DoAutoReply();
+static void ScheduleAutoReply();
+static void AppendMessage( const TCHAR* szText, unsigned int uFontId, COLORREF clr, BOOL bSeparatorBefore );
+static void PreseedChat();
 static unsigned int CreateLinkAddrFontId();
 
-int APIENTRY _tWinMain(HINSTANCE hInstance,
-                     HINSTANCE hPrevInstance,
-                     LPTSTR    lpCmdLine,
-                     int       nCmdShow)
-{
-	UNREFERENCED_PARAMETER(hPrevInstance);
-	UNREFERENCED_PARAMETER(lpCmdLine);
+// ------------------------------------------------------------------ helpers
 
-	//
+static void AppendMessage( const TCHAR* szText, unsigned int uFontId, COLORREF clr, BOOL bSeparatorBefore ) {
+	HMEditorGateway* pGw = g_editorOutput.GetGateway();
+	PosObjBase* pPosObj = NULL;
+	unsigned int uCount = pGw->GetStuffObjCount();
+
+	if ( bSeparatorBefore && ( uCount > 0 ) ) {
+		CPosObjStone posEnd( uCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
+		pGw->InsertRawTxtData( &posEnd, uFontId, clr, _T("\r\n") );
+		uCount = pGw->GetStuffObjCount();
+	}
+	if ( uCount == 0 ) {
+		CPosObjBegin posBegin;
+		pGw->InsertRawTxtData( &posBegin, uFontId, clr, szText );
+	} else {
+		CPosObjStone posEnd( uCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
+		pGw->InsertRawTxtData( &posEnd, uFontId, clr, szText );
+	}
+	pGw->MoveViewLines( 999999, TRUE );
+}
+
+static void DoSend() {
+	HMEditorGateway* pInGw = g_editorInput.GetGateway();
+	HMEditorGateway* pOutGw = g_editorOutput.GetGateway();
+	const PosObjBase* pPosObjForward = NULL;
+	const PosObjBase* pPosObjBackward = NULL;
+	unsigned int uSizeNeed = 0;
+	unsigned int uOutCount = 0;
+
+	if ( pInGw->GetStuffObjCount() == 0 )
+		return;
+
+	// export the input content as JSON
+	pInGw->PickAll();
+	if ( !pInGw->GetPickRange( &pPosObjForward, &pPosObjBackward ) )
+		return;
+	if ( !pInGw->ExportDataJson( pPosObjForward, pPosObjBackward, NULL, uSizeNeed ) )
+		return;
+	std::vector< char > aryBuf( uSizeNeed );
+	unsigned int uSizeBuf = uSizeNeed;
+	if ( !pInGw->ExportDataJson( pPosObjForward, pPosObjBackward, &aryBuf[0], uSizeBuf ) )
+		return;
+	std::string strJson( &aryBuf[0] );
+
+	// insert a newline separator before the new message
+	uOutCount = pOutGw->GetStuffObjCount();
+	if ( uOutCount > 0 ) {
+		CPosObjStone posEnd( uOutCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
+		pOutGw->InsertRawTxtData( &posEnd, g_uFontIdUser, RGB(0,0,0), _T("\r\n") );
+		uOutCount = pOutGw->GetStuffObjCount();
+	}
+
+	// insert the JSON content at the end
+	if ( uOutCount == 0 ) {
+		CPosObjBegin posBegin;
+		pOutGw->InsertJsonData( &posBegin, strJson );
+	} else {
+		CPosObjStone posEnd( uOutCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
+		pOutGw->InsertJsonData( &posEnd, strJson );
+	}
+
+	// clear input and scroll output to bottom
+	pInGw->ClearAllContent();
+	pOutGw->MoveViewLines( 999999, TRUE );
+	pOutGw->SetPhyCaretVisible( FALSE );   // the output editor shows no caret
+
+	// keep typing focus on the input editor
+	pInGw->HoldKeyboardInputFocus();
+
+	ScheduleAutoReply();
+}
+
+static void ScheduleAutoReply() {
+	unsigned int uDelayMs = 0;
+	std::basic_string< TCHAR > tstrReply;
+
+	if ( g_pChatSource && g_pChatSource->GetNextReply( tstrReply, uDelayMs ) ) {
+		::SetTimer( hMainWnd, TIMERID_AUTOREPLY, uDelayMs, NULL );
+	}
+}
+
+static void DoAutoReply() {
+	unsigned int uDelayMs = 0;
+	std::basic_string< TCHAR > tstrReply;
+
+	::KillTimer( hMainWnd, TIMERID_AUTOREPLY );
+	if ( !g_pChatSource || !g_pChatSource->GetNextReply( tstrReply, uDelayMs ) )
+		return;
+	AppendMessage( tstrReply.c_str(), g_uFontIdBot, RGB(0,100,200), TRUE );
+}
+
+static unsigned int CreateLinkAddrFontId() {
+	LOGFONT lFont;
+	unsigned int uFontId = 0;
+
+	memset( &lFont, 0, sizeof(LOGFONT) );
+	lFont.lfCharSet = DEFAULT_CHARSET;
+	lFont.lfHeight = -18;
+	lFont.lfUnderline = TRUE;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
+	uFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
+	return uFontId;
+}
+
+static void PreseedChat() {
+	// a short pre-seeded conversation
+	AppendMessage( _T("[14:30]"), g_uFontIdTimestamp, RGB(128,128,128), FALSE );
+	AppendMessage( _T("Bot: Hello! Welcome to the HMEditor chat demo."), g_uFontIdBot, RGB(0,100,200), TRUE );
+	AppendMessage( _T("Bot: Type in the input box below and press Enter to send."), g_uFontIdBot, RGB(0,100,200), TRUE );
+	AppendMessage( _T("Me: Hi! This is a test message."), g_uFontIdUser, RGB(0,0,0), TRUE );
+	AppendMessage( _T("Bot: Great! Try dragging an image into the input box."), g_uFontIdBot, RGB(0,100,200), TRUE );
+	AppendMessage( _T("Me: Will do. Here's a link:"), g_uFontIdUser, RGB(0,0,0), TRUE );
+
+	// insert a hyperlink object after the last text
+	{
+		HMEditorGateway* pGw = g_editorOutput.GetGateway();
+		unsigned int uCount = pGw->GetStuffObjCount();
+		unsigned int uFontIdLink = CreateLinkAddrFontId();
+		CStuffObjLinkAddr* pLink = new CStuffObjLinkAddr( _T("www.example.com"), uFontIdLink, pGw->GetCanvas() );
+		FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uFontIdLink );
+		if ( uCount == 0 ) {
+			CPosObjBegin posBegin;
+			pGw->InsertStuffObj( &posBegin, pLink );
+		} else {
+			CPosObjStone posEnd( uCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
+			pGw->InsertStuffObj( &posEnd, pLink );
+		}
+		pGw->MoveViewLines( 999999, TRUE );
+	}
+}
+
+// ------------------------------------------------------------------ app
+
+int APIENTRY _tWinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLine, int nCmdShow ) {
+	UNREFERENCED_PARAMETER( hPrevInstance );
+	UNREFERENCED_PARAMETER( lpCmdLine );
+
+	MSG msg;
+	HACCEL hAccelTable;
 	DWORD dwRes = OleInitialize( NULL );
 	if ( dwRes != S_OK ) {
 		assert( FALSE );
 	}
- 	// TODO: Place code here.
-	MSG msg;
-	HACCEL hAccelTable;
+	srand( (unsigned int)time( NULL ) );
 
-	// Initialize global strings
-	LoadString(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
-	LoadString(hInstance, IDC_DEMO, szWindowClass, MAX_LOADSTRING);
-	MyRegisterClass(hInstance);
-	
-	// START GDI+ SUB SYSTEM
-	GdiplusStartup(&m_gdiplusToken, &m_gdiplusStartupInput, NULL);
+	LoadString( hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING );
+	LoadString( hInstance, IDC_DEMO, szWindowClass, MAX_LOADSTRING );
+	MyRegisterClass( hInstance );
 
-	// Perform application initialization:
-	if (!InitInstance (hInstance, nCmdShow))
-	{
+	GdiplusStartup( &m_gdiplusToken, &m_gdiplusStartupInput, NULL );
+
+	if ( !InitInstance( hInstance, nCmdShow ) ) {
 		return FALSE;
 	}
 
-	hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_DEMO));
-
-	// Main message loop:
-	while (GetMessage(&msg, NULL, 0, 0))
-	{
-		if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-		{
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
+	hAccelTable = LoadAccelerators( hInstance, MAKEINTRESOURCE( IDC_DEMO ) );
+	while ( GetMessage( &msg, NULL, 0, 0 ) ) {
+		if ( !TranslateAccelerator( msg.hwnd, hAccelTable, &msg ) ) {
+			TranslateMessage( &msg );
+			DispatchMessage( &msg );
 		}
 	}
-	
+
 	HMScrollBarImageAdaptorBase* pImageAdaptorOld = NULL;
-	pImageAdaptorOld = g_instanceEditorL.SetScrollBarImageAdaptor( NULL );
+	pImageAdaptorOld = g_editorOutput.SetScrollBarImageAdaptor( NULL );
 	assert( pImageAdaptorOld == g_pImageAdaptor );
-	pImageAdaptorOld = g_instanceEditorR.SetScrollBarImageAdaptor( NULL );
+	pImageAdaptorOld = g_editorInput.SetScrollBarImageAdaptor( NULL );
 	assert( pImageAdaptorOld == g_pImageAdaptor );
 	if ( g_pImageAdaptor ) {
 		delete g_pImageAdaptor;
 		g_pImageAdaptor = NULL;
 	}
+	if ( g_pChatSource ) {
+		delete g_pChatSource;
+		g_pChatSource = NULL;
+	}
 
-	// release all GDI+ images held by HMEditor.dll before GDI+ shutdown.
 	HMEditorShutdown();
-
 	Gdiplus::GdiplusShutdown( m_gdiplusToken );
-
 	OleUninitialize();
 
 	return (int) msg.wParam;
 }
 
-
-
-//
-//  FUNCTION: MyRegisterClass()
-//
-//  PURPOSE: Registers the window class.
-//
-//  COMMENTS:
-//
-//    This function and its usage are only necessary if you want this code
-//    to be compatible with Win32 systems prior to the 'RegisterClassEx'
-//    function that was added to Windows 95. It is important to call this function
-//    so that the application will get 'well formed' small icons associated
-//    with it.
-//
-ATOM MyRegisterClass(HINSTANCE hInstance)
-{
+ATOM MyRegisterClass( HINSTANCE hInstance ) {
 	WNDCLASSEX wcex;
-
-	wcex.cbSize = sizeof(WNDCLASSEX);
-
-	wcex.style			= CS_HREDRAW | CS_VREDRAW;
-	wcex.lpfnWndProc	= WndProc;
-	wcex.cbClsExtra		= 0;
-	wcex.cbWndExtra		= 0;
-	wcex.hInstance		= hInstance;
-	wcex.hIcon			= LoadIcon(hInstance, MAKEINTRESOURCE(IDI_DEMO));
-	wcex.hCursor		= LoadCursor(NULL, IDC_ARROW);
-	wcex.hbrBackground	= (HBRUSH)(COLOR_WINDOW+1);
-	wcex.lpszMenuName	= MAKEINTRESOURCE(IDC_DEMO);
-	wcex.lpszClassName	= szWindowClass;
-	wcex.hIconSm		= LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
-
-	return RegisterClassEx(&wcex);
+	wcex.cbSize = sizeof( WNDCLASSEX );
+	wcex.style = CS_HREDRAW | CS_VREDRAW;
+	wcex.lpfnWndProc = WndProc;
+	wcex.cbClsExtra = 0;
+	wcex.cbWndExtra = 0;
+	wcex.hInstance = hInstance;
+	wcex.hIcon = LoadIcon( hInstance, MAKEINTRESOURCE( IDI_DEMO ) );
+	wcex.hCursor = LoadCursor( NULL, IDC_ARROW );
+	wcex.hbrBackground = (HBRUSH)( COLOR_WINDOW + 1 );
+	wcex.lpszMenuName = MAKEINTRESOURCE( IDC_DEMO );
+	wcex.lpszClassName = szWindowClass;
+	wcex.hIconSm = LoadIcon( wcex.hInstance, MAKEINTRESOURCE( IDI_SMALL ) );
+	return RegisterClassEx( &wcex );
 }
 
-//
-//   FUNCTION: InitInstance(HINSTANCE, int)
-//
-//   PURPOSE: Saves instance handle and creates main window
-//
-//   COMMENTS:
-//
-//        In this function, we save the instance handle in a global variable and
-//        create and display the main program window.
-//
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
-{
-   HWND hWnd;
-   TCHAR szFilePath[MAX_PATH];
-   TCHAR* pPosBackSlash = NULL;
+BOOL InitInstance( HINSTANCE hInstance, int nCmdShow ) {
+	HWND hWnd;
+	TCHAR szFilePath[ MAX_PATH ];
+	TCHAR* pPosBackSlash = NULL;
+	LOGFONT lFont;
 
-   hInst = hInstance; // Store instance handle in our global variable
+	hInst = hInstance;
+	hWnd = CreateWindow( szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+		200, 200, 600, 500, NULL, NULL, hInstance, NULL );
+	if ( !hWnd )
+		return FALSE;
+	hMainWnd = hWnd;
 
-   hWnd = CreateWindow(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
-      200, 200, 500, 400, NULL, NULL, hInstance, NULL);
-
-   if (!hWnd)
-   {
-      return FALSE;
-   }
-
-   hMainWnd = hWnd;
-
-   //
-   if ( !g_dropTarget.RegDropWnd( hWnd ) ) {
-	   assert( FALSE );
-   }
-	g_dropTarget.AddBinding( g_instanceEditorL.GetGateway() );
-	g_dropTarget.AddBinding( g_instanceEditorR.GetGateway() );
-
-   // create HMEditor
-   if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-	   return 0;
-   }
-   pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-   _tcsncpy_s( pPosBackSlash+1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\SCrollBarPic.png"), _TRUNCATE );
-	g_pImageAdaptor = new HMSBIADefault( szFilePath );
-	//
-   g_instanceEditorL.SetScrollBarImageAdaptor( g_pImageAdaptor );
-	g_instanceEditorL.AttachWindow( hWnd );
-	g_instanceEditorL.Move( 25, 10, 100, 100 );
-	g_instanceEditorL.GetGateway()->SetEnterNeedCtrl( FALSE );
-
-	g_instanceEditorR.SetScrollBarImageAdaptor( g_pImageAdaptor );
-	g_instanceEditorR.AttachWindow( hWnd );
-	g_instanceEditorR.Move( 25, 10, 100, 100 );
-
-	// create button.
-	{
-		HWND hWndBtnInsertBmp;
-		HWND hWndBtnInsertGif;
-
-		hWndBtnInsertBmp = ::CreateWindow( _T("Button"), _T("Insert BMP"), WS_CHILD|WS_VISIBLE, 0, 0, 100, 30, hWnd, (HMENU)CTRLID_BTN_INSERTBMP, hInstance, NULL );
-		hWndBtnInsertGif = ::CreateWindow( _T("Button"), _T("Insert Gif"), WS_CHILD|WS_VISIBLE, 100, 0, 100, 30, hWnd, (HMENU)CTRLID_BTN_INSERTGIF, hInstance, NULL );
-		hWndBtnSelFontL = ::CreateWindow( _T("Button"), _T("A"), WS_CHILD|WS_VISIBLE, 0, 35, 25, 25, hWnd, (HMENU)CTRLID_BTN_SELFONT_L, hInstance, NULL );
-		hWndBtnInsertLinkAddrL = ::CreateWindow( _T("Button"), _T("L"), WS_CHILD|WS_VISIBLE, 0, 65, 25, 25, hWnd, (HMENU)CTRLID_BTN_INSERT_LINKADDR_L, hInstance, NULL );
-		hWndBtnTestDeleteStuffObjArray = ::CreateWindow( _T("Button"), _T("D"), WS_CHILD|WS_VISIBLE, 0, 95, 25, 25, hWnd, (HMENU)CTRLID_BTN_DELSTUFFOBJARRAY_L, hInstance, NULL );
-		hWndBtnClearScreen = ::CreateWindow( _T("Button"), _T("C"), WS_CHILD|WS_VISIBLE, 0, 125, 25, 25, hWnd, (HMENU)CTRLID_BTN_CLEARSCREEN_L, hInstance, NULL );
-
-		hWndBtnInsertBmpR = ::CreateWindow( _T("Button"), _T("Insert BMP"), WS_CHILD|WS_VISIBLE, 200, 0, 100, 30, hWnd, (HMENU)CTRLID_BTN_INSERTBMP_R, hInstance, NULL );
-		hWndBtnInsertGifR = ::CreateWindow( _T("Button"), _T("Insert Gif"), WS_CHILD|WS_VISIBLE, 300, 0, 100, 30, hWnd, (HMENU)CTRLID_BTN_INSERTGIF_R, hInstance, NULL );
-		//
-		hWndRawEditorL = ::CreateWindow( _T("Edit"), _T("say something."), WS_CHILD|WS_VISIBLE, 0, 0, 200, 30, hWnd, (HMENU)CTRLID_RAWEDITOR_L, hInstance, NULL );
-
+	// OLE drop target
+	if ( !g_dropTarget.RegDropWnd( hWnd ) ) {
+		assert( FALSE );
 	}
-	
-   ShowWindow(hWnd, nCmdShow);
-   UpdateWindow(hWnd);
+	g_dropTarget.AddBinding( g_editorOutput.GetGateway() );
+	g_dropTarget.AddBinding( g_editorInput.GetGateway() );
 
-   return TRUE;
+	// scrollbar skin
+	if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) )
+		return FALSE;
+	pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
+	_tcsncpy_s( pPosBackSlash + 1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\SCrollBarPic.png"), _TRUNCATE );
+	g_pImageAdaptor = new HMSBIADefault( szFilePath );
+
+	// fonts (lfQuality = ClearType: without it, memset-zero gives DEFAULT_QUALITY
+	// which renders with no antialiasing on most VMs)
+	memset( &lFont, 0, sizeof( LOGFONT ) );
+	lFont.lfCharSet = DEFAULT_CHARSET;
+	lFont.lfHeight = -18;
+	lFont.lfQuality = CLEARTYPE_QUALITY;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
+	g_uFontIdUser = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
+
+	memset( &lFont, 0, sizeof( LOGFONT ) );
+	lFont.lfCharSet = DEFAULT_CHARSET;
+	lFont.lfHeight = -18;
+	lFont.lfQuality = CLEARTYPE_QUALITY;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
+	g_uFontIdBot = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
+
+	memset( &lFont, 0, sizeof( LOGFONT ) );
+	lFont.lfCharSet = DEFAULT_CHARSET;
+	lFont.lfHeight = -14;
+	lFont.lfQuality = CLEARTYPE_QUALITY;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
+	g_uFontIdTimestamp = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
+
+	// chat source
+	g_pChatSource = new CSimpleSimChatSource();
+
+	// editors
+	g_editorOutput.SetScrollBarImageAdaptor( g_pImageAdaptor );
+	g_editorOutput.AttachWindow( hWnd );
+	g_editorOutput.Move( 0, TOOLBAR_HEIGHT, 600, 300 );
+
+	g_editorInput.SetScrollBarImageAdaptor( g_pImageAdaptor );
+	g_editorInput.AttachWindow( hWnd );
+	g_editorInput.Move( 0, TOOLBAR_HEIGHT + 300, 600, INPUT_HEIGHT_DEFAULT );
+	g_editorInput.GetGateway()->SetEnterNeedCtrl( FALSE );
+
+	// toolbar buttons
+	hWndBtnSend = ::CreateWindow( _T("Button"), _T("Send"), WS_CHILD | WS_VISIBLE,
+		5, 5, 60, 25, hWnd, (HMENU) CTRLID_BTN_SEND, hInstance, NULL );
+	hWndBtnInsertPic = ::CreateWindow( _T("Button"), _T("Pic"), WS_CHILD | WS_VISIBLE,
+		70, 5, 50, 25, hWnd, (HMENU) CTRLID_BTN_INSERTPIC, hInstance, NULL );
+	hWndBtnInsertGif = ::CreateWindow( _T("Button"), _T("GIF"), WS_CHILD | WS_VISIBLE,
+		125, 5, 50, 25, hWnd, (HMENU) CTRLID_BTN_INSERTGIF, hInstance, NULL );
+	hWndBtnFont = ::CreateWindow( _T("Button"), _T("A"), WS_CHILD | WS_VISIBLE,
+		180, 5, 25, 25, hWnd, (HMENU) CTRLID_BTN_FONT, hInstance, NULL );
+	hWndBtnLink = ::CreateWindow( _T("Button"), _T("L"), WS_CHILD | WS_VISIBLE,
+		210, 5, 25, 25, hWnd, (HMENU) CTRLID_BTN_LINK, hInstance, NULL );
+	hWndBtnClear = ::CreateWindow( _T("Button"), _T("Clear"), WS_CHILD | WS_VISIBLE,
+		240, 5, 50, 25, hWnd, (HMENU) CTRLID_BTN_CLEAR, hInstance, NULL );
+
+	// pre-seed the conversation
+	PreseedChat();
+
+	ShowWindow( hWnd, nCmdShow );
+	UpdateWindow( hWnd );
+	return TRUE;
 }
 
-//
-//  FUNCTION: WndProc(HWND, UINT, WPARAM, LPARAM)
-//
-//  PURPOSE:  Processes messages for the main window.
-//
-//  WM_COMMAND	- process the application menu
-//  WM_PAINT	- Paint the main window
-//  WM_DESTROY	- post a quit message and return
-//
-//
-LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
-{
+// ------------------------------------------------------------------ WndProc
+
+LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
 	int wmId, wmEvent;
 	PAINTSTRUCT ps;
 	HDC hdc;
 	WndMsgSinkBase* pWndMsgSink = NULL;
 	BOOL bEatWndMsg = FALSE;
 	LRESULT lRes;
+	RECT rcClient;
+	RECT rcView;
+	HRGN hrgnClient;
+	HRGN hrgnView;
+	HBRUSH hBK;
 
-	pWndMsgSink = g_instanceEditorL.GetWndMsgSink();
+	// Enter-to-send: intercept before forwarding to the input editor
+	if ( ( message == WM_KEYDOWN ) && ( wParam == VK_RETURN ) ) {
+		SHORT sShiftState = ::GetAsyncKeyState( VK_SHIFT );
+		if ( !( sShiftState & 0x8000 ) ) {
+			if ( g_editorInput.GetGateway()->IsFocusOwner( EFOCUSTYPE_KEYBOARD ) ) {
+				DoSend();
+				return 0;
+			}
+		}
+	}
+
+	// forward to the output editor (selection, scroll, zoom)
+	pWndMsgSink = g_editorOutput.GetWndMsgSink();
 	if ( pWndMsgSink ) {
-		switch ( message )
-		{
-		case WM_IME_CHAR:
+		switch ( message ) {
+		case WM_IME_STARTCOMPOSITION:
+		case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_RBUTTONDOWN:
+		case WM_MOUSEMOVE: case WM_MOUSEWHEEL:
+		case WM_SETFOCUS: case WM_KILLFOCUS:
+		case WM_KEYDOWN: case WM_CHAR: case WM_SETCURSOR:
+		case WM_HMEDITOR_DRAWGIFTRIGGER:
+		case WM_HMEDITOR_PHYCARET_BLINK1FRAME:
+		case WM_HMEDITOR_PHYCARET_DRAW2ORIGIN:
+			bEatWndMsg = FALSE;
+			lRes = pWndMsgSink->OnWndMsg( hWnd, message, wParam, lParam, &bEatWndMsg );
+			if ( bEatWndMsg )
+				return lRes;
+			break;
+		default:
+			break;
+		}
+	}
+
+	// forward to the input editor (typing, IME, paste)
+	pWndMsgSink = g_editorInput.GetWndMsgSink();
+	if ( pWndMsgSink ) {
+		switch ( message ) {
+		case WM_IME_STARTCOMPOSITION:
 		case WM_IME_COMPOSITION:
-		case WM_IME_COMPOSITIONFULL:
-		case WM_IME_CONTROL:
 		case WM_IME_ENDCOMPOSITION:
-		case WM_IME_KEYDOWN:
-		case WM_IME_KEYUP:
 		case WM_IME_NOTIFY:
-		case WM_IME_REQUEST:
-		case WM_IME_SELECT:
 		case WM_IME_SETCONTEXT:
-		case WM_IME_STARTCOMPOSITION:
-		case WM_LBUTTONDOWN:
-		case WM_LBUTTONUP:
-		case WM_RBUTTONDOWN:
-		case WM_MOUSEMOVE:
-		case WM_MOUSEWHEEL:
-		case WM_SETFOCUS:
-		case WM_KILLFOCUS:
-		case WM_KEYDOWN:
-		case WM_CHAR:
-		case WM_SETCURSOR:
+		case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_RBUTTONDOWN:
+		case WM_MOUSEMOVE: case WM_MOUSEWHEEL:
+		case WM_SETFOCUS: case WM_KILLFOCUS:
+		case WM_KEYDOWN: case WM_CHAR: case WM_SETCURSOR:
 		case WM_HMEDITOR_DRAWGIFTRIGGER:
 		case WM_HMEDITOR_PHYCARET_BLINK1FRAME:
 		case WM_HMEDITOR_PHYCARET_DRAW2ORIGIN:
-			{
-				bEatWndMsg = FALSE;
-				lRes = pWndMsgSink->OnWndMsg( hWnd, message, wParam, lParam, &bEatWndMsg );
-				if ( bEatWndMsg )
-					return lRes;
-			}
+			bEatWndMsg = FALSE;
+			lRes = pWndMsgSink->OnWndMsg( hWnd, message, wParam, lParam, &bEatWndMsg );
+			if ( bEatWndMsg )
+				return lRes;
 			break;
 		default:
 			break;
 		}
 	}
-	//
-	pWndMsgSink = g_instanceEditorR.GetWndMsgSink();
-	if ( pWndMsgSink ) {
-		switch ( message )
-		{
-		case WM_IME_STARTCOMPOSITION:
-		case WM_LBUTTONDOWN:
-		case WM_LBUTTONUP:
-		case WM_RBUTTONDOWN:
-		case WM_MOUSEMOVE:
-		case WM_MOUSEWHEEL:
-		case WM_SETFOCUS:
-		case WM_KILLFOCUS:
-		case WM_KEYDOWN:
-		case WM_CHAR:
-		case WM_SETCURSOR:
-		case WM_HMEDITOR_DRAWGIFTRIGGER:
-		case WM_HMEDITOR_PHYCARET_BLINK1FRAME:
-		case WM_HMEDITOR_PHYCARET_DRAW2ORIGIN:
-			{
-				bEatWndMsg = FALSE;
-				lRes = pWndMsgSink->OnWndMsg( hWnd, message, wParam, lParam, &bEatWndMsg );
-				if ( bEatWndMsg )
-					return lRes;
-			}
-			break;
-		default:
-			break;
-		}
-	}
-	
-	switch (message)
-	{
-	case WM_RBUTTONDOWN:
-		{
-			RECT rcEditorL;
-			POINT ptMouse;
 
-			ptMouse.x = GET_X_LPARAM( lParam );
-			ptMouse.y = GET_Y_LPARAM( lParam );
-			g_instanceEditorL.GetRect( rcEditorL );
-			if ( ::PtInRect( &rcEditorL, ptMouse ) ) {
-				HMENU hPopupMenu;
-				MENUITEMINFO menuItemInfo;
-				POINT ptCursor;
-
-				::GetCursorPos( &ptCursor );
-				menuItemInfo.cbSize = sizeof( MENUITEMINFO );
-				menuItemInfo.wID = MENUITEMID_SHOW_JSONDATA_L;
-				menuItemInfo.fMask = MIIM_ID | MIIM_STRING;
-				menuItemInfo.dwTypeData = _T("chilema?");
-				hPopupMenu = ::CreatePopupMenu();
-				::InsertMenuItem( hPopupMenu, 0, TRUE, &menuItemInfo );
-				::TrackPopupMenu( hPopupMenu, TPM_LEFTALIGN|TPM_TOPALIGN, ptCursor.x, ptCursor.y, 0, hWnd, NULL );
-			}
+	switch ( message ) {
+	case WM_TIMER:
+		if ( wParam == TIMERID_AUTOREPLY ) {
+			DoAutoReply();
+			return 0;
 		}
 		break;
+
 	case WM_COMMAND:
-		wmId    = LOWORD(wParam);
-		wmEvent = HIWORD(wParam);
-		// Parse the menu selections:
-		switch (wmId)
-		{
-		case MENUITEMID_SHOW_JSONDATA_L:
+		wmId = LOWORD( wParam );
+		wmEvent = HIWORD( wParam );
+		switch ( wmId ) {
+		case CTRLID_BTN_SEND:
+			DoSend();
+			return 0;
+		case CTRLID_BTN_INSERTPIC:
 			{
-				::OutputDebugString( _T("MENUITEMID_SHOW_JSONDATA_L.\n") );
-				unsigned int uStuffObjTotal;
-				//PosObjBase* pPosObjBegin = NULL;
-				//PosObjBase* pPosObjEnd = NULL;
-				const PosObjBase* pPosObjBegin = NULL;
-				const PosObjBase* pPosObjEnd = NULL;
-				std::string strDataExportJson;
-				char* pDataExportBuf = NULL;
-				unsigned int uBufSize = 0;
-
-				uStuffObjTotal = g_instanceEditorL.GetGateway()->GetStuffObjCount();
-				if ( uStuffObjTotal == 0 )
-					return 0;
-				if ( !g_instanceEditorL.GetGateway()->GetPickRange( &pPosObjBegin, &pPosObjEnd ) )
-					return 0;
-				//pPosObjBegin = new CPosObjBegin();
-				//CFuncPack fpkDelPosObjBegin( gfnDelAnyObj< PosObjBase >, pPosObjBegin );
-				//pPosObjEnd = new CPosObjStone( uStuffObjTotal - 1, CPosObjStone::ESIDETYPE_RIGHT );
-				//CFuncPack fpkDelPosObjEnd( gfnDelAnyObj< PosObjBase >, pPosObjEnd );
-				// 
-				if ( !g_instanceEditorL.GetGateway()->ExportDataJson( pPosObjBegin, pPosObjEnd, NULL, uBufSize ) )
-					return 0;
-				pDataExportBuf = new char[ uBufSize ];
-				CFuncPack fpkDelDataExportBuf( gfnDelAnyObj< char >, pDataExportBuf );
-				if ( !g_instanceEditorL.GetGateway()->ExportDataJson( pPosObjBegin, pPosObjEnd, pDataExportBuf, uBufSize ) )
-					return 0;
-				
-				USES_CONVERSION;
-				::MessageBox( hWnd, CA2CT( pDataExportBuf ), _T("Json Data Export:"), MB_OK );
-			}
-			break;
-		case CTRLID_BTN_DELSTUFFOBJARRAY_L:
-			{
-				unsigned int uStuffObjTotal;
-				
-				uStuffObjTotal = g_instanceEditorL.GetGateway()->GetStuffObjCount();
-				if ( uStuffObjTotal < 3 )
-					return 0;
-				g_instanceEditorL.GetGateway()->DelStuffObjs( 1, uStuffObjTotal - 2 );
-
-				::SetFocus( hMainWnd );
-				return 1;
-			}
-			break;
-		case CTRLID_BTN_CLEARSCREEN_L:
-			{
-				unsigned int uStuffObjTotal;
-
-				uStuffObjTotal = g_instanceEditorL.GetGateway()->GetStuffObjCount();
-				if ( uStuffObjTotal == 0 )
-					return 0;
-				g_instanceEditorL.GetGateway()->DelStuffObjs( 0, uStuffObjTotal );
-				g_instanceEditorL.GetGateway()->ClearCmdCache();
-				::SetFocus( hMainWnd );
-			}
-			break;
-		case CTRLID_BTN_INSERT_LINKADDR_L:
-			{
-				PosObjBase* pCurCaretPosObj = NULL;
-				HMEditorGateway* pEditorGatewayL = NULL;
-				CStuffObjLinkAddr* pStuffObjLinkAddr = NULL;
-				unsigned int uFontIdLinkAddr;
-				
-				pEditorGatewayL = g_instanceEditorL.GetGateway();
-				uFontIdLinkAddr = CreateLinkAddrFontId();
-				pStuffObjLinkAddr = new CStuffObjLinkAddr( _T("www.example.com"), uFontIdLinkAddr, pEditorGatewayL->GetCanvas() );
-				FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uFontIdLinkAddr );
-
-				if ( !pEditorGatewayL->CreateCurCaretPosObj( &pCurCaretPosObj ) )
-					return 0;
-				g_instanceEditorL.GetGateway()->InsertStuffObj( pCurCaretPosObj, pStuffObjLinkAddr );
-
-				::SetFocus( hMainWnd );
-			}
-			break;
-		case CTRLID_BTN_SELFONT_L:
-			{
-				HMEditorGateway* pEditorGateway = NULL;
-				const PosObjBase* pPosObjForward = NULL;
-				const PosObjBase* pPosObjBackward = NULL;
-				HMEditorGateway::stuffobjattri_container_type containerAttri;
-				StuffObjAttriFont* pAttriFont = NULL;
-				StuffObjAttriTxtClr* pAttriTxtClr = NULL;
-				unsigned int uFontId;
-				LOGFONT lFont;
-				
-				CFuncPack fpkSetFocusBack2Editor( ::SetFocus, hMainWnd ); 
-				// get uFontId.
-				memset( &lFont, 0, sizeof(LOGFONT) );
-				//lFont.lfCharSet = ANSI_CHARSET;
-				lFont.lfCharSet = GB2312_CHARSET;
-				_tcscpy_s( lFont.lfFaceName, _T("΢���ź�") );
-				//_tcscpy_s( lFont.lfFaceName, _T("�����п�") );
-				lFont.lfHeight = -32;
-				lFont.lfWeight = FW_BOLD;
-				uFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
-				CMemFuncPack mfpkReleaseFontObj( FONTDEPOSITORY_INSTANCE, &FontDepository::ReleaseFontRef, uFontId );
-				//
-				pAttriFont = new StuffObjAttriFont( uFontId );
-				CFuncPack fpkDelAttriFont( gfnDelAnyObj< StuffObjAttriFont >, pAttriFont );
-				containerAttri.push_back( pAttriFont );
-				//
-				pAttriTxtClr = new StuffObjAttriTxtClr( RGB(200, 100, 100) );
-				CFuncPack fpkDelAttriTxtClr( gfnDelAnyObj< StuffObjAttriTxtClr >, pAttriTxtClr );
-				containerAttri.push_back( pAttriTxtClr );
-				//
- 				pEditorGateway = g_instanceEditorL.GetGateway();
-				if ( !pEditorGateway->GetPickRange( &pPosObjForward, &pPosObjBackward ) ) {
-					return 0;
+				TCHAR szPath[ MAX_PATH ];
+				if ( ::GetModuleFileName( NULL, szPath, MAX_PATH ) ) {
+					TCHAR* pSlash = _tcsrchr( szPath, _T('\\') );
+					_tcscpy_s( pSlash + 1, MAX_PATH - ( pSlash + 1 - szPath ), _T("Image\\7cpt.bMp") );
+					HMEditorGateway* pGw = g_editorInput.GetGateway();
+					PosObjBase* pPosObj = NULL;
+					if ( pGw->CreateCurCaretPosObj( &pPosObj ) ) {
+						pGw->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPath ) );
+						pGw->DestroyPosObj( pPosObj );
+					}
+					pGw->HoldKeyboardInputFocus();
 				}
-				pEditorGateway->SetAttributes( pPosObjForward, pPosObjBackward, containerAttri, TRUE );
-				
+				return 0;
 			}
-			break;
-		case CTRLID_BTN_INSERTBMP:
-			{
-				TCHAR szFilePath[ MAX_PATH ];
-				TCHAR* pPosBackSlash = NULL;
-				if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-					return 0;
-				}
-				pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-				_tcsncpy_s( pPosBackSlash+1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\7cpt.bMp"), _TRUNCATE );
-
-				InsertBmpToEditor( &g_instanceEditorL, szFilePath );
-
-				g_instanceEditorL.GetGateway()->HoldKeyboardInputFocus();
-
-				::SetFocus( hMainWnd );
-			}
-			break;
 		case CTRLID_BTN_INSERTGIF:
 			{
-				TCHAR szFilePath[ MAX_PATH ];
-				TCHAR* pPosBackSlash = NULL;
-				// get pNewStuffObj
-				if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-					return 0;
+				TCHAR szPath[ MAX_PATH ];
+				if ( ::GetModuleFileName( NULL, szPath, MAX_PATH ) ) {
+					TCHAR* pSlash = _tcsrchr( szPath, _T('\\') );
+					_tcscpy_s( pSlash + 1, MAX_PATH - ( pSlash + 1 - szPath ), _T("Image\\dwa.GIF") );
+					HMEditorGateway* pGw = g_editorInput.GetGateway();
+					PosObjBase* pPosObj = NULL;
+					if ( pGw->CreateCurCaretPosObj( &pPosObj ) ) {
+						pGw->InsertStuffObj( pPosObj, new CStuffObjPicGif( szPath ) );
+						pGw->DestroyPosObj( pPosObj );
+					}
+					pGw->HoldKeyboardInputFocus();
 				}
-				pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-				_tcsncpy_s( pPosBackSlash+1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\dwa.GIF"), _TRUNCATE );
-
-				InsertGifToEditor( &g_instanceEditorL, szFilePath );
-
-				g_instanceEditorL.GetGateway()->HoldKeyboardInputFocus();
-
-				::SetFocus( hMainWnd );
+				return 0;
 			}
-			break;
-		case CTRLID_BTN_INSERTBMP_R:
+		case CTRLID_BTN_FONT:
 			{
-				TCHAR szFilePath[ MAX_PATH ];
-				TCHAR* pPosBackSlash = NULL;
-				if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-					return 0;
+				HMEditorGateway* pGw = g_editorInput.GetGateway();
+				const PosObjBase* pFwd = NULL;
+				const PosObjBase* pBwd = NULL;
+				HMEditorGateway::stuffobjattri_container_type containerAttri;
+				if ( pGw->GetPickRange( &pFwd, &pBwd ) ) {
+					containerAttri.push_back( new StuffObjAttriFont( g_uFontIdTimestamp ) ); // small gray
+					containerAttri.push_back( new StuffObjAttriTxtClr( RGB(200, 100, 100) ) );
+					pGw->SetAttributes( pFwd, pBwd, containerAttri, TRUE );
+					delete containerAttri[0];
+					delete containerAttri[1];
 				}
-				pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-				_tcsncpy_s( pPosBackSlash+1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\7cpt.bMp"), _TRUNCATE );
-
-				InsertBmpToEditor( &g_instanceEditorR, szFilePath );
-
-				g_instanceEditorR.GetGateway()->HoldKeyboardInputFocus();
-				::SetFocus( hMainWnd );
+				pGw->HoldKeyboardInputFocus();
+				return 0;
 			}
-			break;
-		case CTRLID_BTN_INSERTGIF_R:
+		case CTRLID_BTN_LINK:
 			{
-				TCHAR szFilePath[ MAX_PATH ];
-				TCHAR* pPosBackSlash = NULL;
-				TCHAR* aryFilePath[ 2 ];
-
-				if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-					return 0;
+				HMEditorGateway* pGw = g_editorInput.GetGateway();
+				unsigned int uFontIdLink = CreateLinkAddrFontId();
+				CStuffObjLinkAddr* pLink = new CStuffObjLinkAddr( _T("www.example.com"), uFontIdLink, pGw->GetCanvas() );
+				FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uFontIdLink );
+				PosObjBase* pPosObj = NULL;
+				if ( pGw->CreateCurCaretPosObj( &pPosObj ) ) {
+					pGw->InsertStuffObj( pPosObj, pLink );
+					pGw->DestroyPosObj( pPosObj );
 				}
-				pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-				_tcsncpy_s( pPosBackSlash+1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\dwa.GIF"), _TRUNCATE );
-				aryFilePath[ 0 ] = new TCHAR[ MAX_PATH ];
-				_tcscpy( aryFilePath[ 0 ], szFilePath );
-				//
-				if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-					return 0;
-				}
-				pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-				_tcsncpy_s( pPosBackSlash+1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\baiqiu.GIF"), _TRUNCATE );
-				aryFilePath[ 1 ] = new TCHAR[ MAX_PATH ];
-				_tcscpy( aryFilePath[ 1 ], szFilePath );
-
-				InsertGifToEditor( &g_instanceEditorR, aryFilePath, (unsigned int)2 );
-				g_instanceEditorR.GetGateway()->HoldKeyboardInputFocus();
-				::SetFocus( hMainWnd );
-
-				//////////////////////////////////////////////////////////////////////////
-				//TCHAR szFilePath[ MAX_PATH ];
-				//TCHAR* pPosBackSlash = NULL;
-
-				////
-				//if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-				//	return 0;
-				//}
-				//pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-				//_tcscpy( pPosBackSlash+1, _T("Image\\dwa.GIF") );
-
-				//InsertGifToEditor( &g_instanceEditorR, szFilePath );
-
-				////
-				//if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-				//	return 0;
-				//}
-				//pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-				//_tcscpy( pPosBackSlash+1, _T("Image\\baiqiu.gIf") );
-
-				//InsertGifToEditor( &g_instanceEditorR, szFilePath );
-				//
-				//::SetFocus( hMainWnd );
+				pGw->HoldKeyboardInputFocus();
+				return 0;
 			}
-			break;
+		case CTRLID_BTN_CLEAR:
+			g_editorOutput.GetGateway()->ClearAllContent();
+			return 0;
 		case IDM_ABOUT:
-			DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
+			DialogBox( hInst, MAKEINTRESOURCE( IDD_ABOUTBOX ), hWnd, About );
 			break;
 		case IDM_EXIT:
-			DestroyWindow(hWnd);
+			DestroyWindow( hWnd );
 			break;
 		default:
-			return DefWindowProc(hWnd, message, wParam, lParam);
+			return DefWindowProc( hWnd, message, wParam, lParam );
 		}
 		break;
+
 	case WM_PAINT:
-		hdc = BeginPaint(hWnd, &ps);
-		// TODO: Add any drawing code here...
-		DWORD dwBegin, dwEnd;
-		TCHAR szMsg[100];
-		HRGN hrgnClient;
-		HRGN hrgnEditorL;
-		HRGN hrgnEditorR;
-		RECT rcEditorL;
-		RECT rcEditorR;
-		HBRUSH hBK;
-		RECT rcClient;
-
+		hdc = BeginPaint( hWnd, &ps );
 		::GetClientRect( hWnd, &rcClient );
-		g_instanceEditorL.GetRect( rcEditorL );
-		g_instanceEditorR.GetRect( rcEditorR );
-
+		g_editorOutput.GetRect( rcView );
 		hrgnClient = ::CreateRectRgn( rcClient.left, rcClient.top, rcClient.right, rcClient.bottom );
-		hrgnEditorL = ::CreateRectRgn( rcEditorL.left, rcEditorL.top, rcEditorL.right, rcEditorL.bottom );
-		hrgnEditorR = ::CreateRectRgn( rcEditorR.left, rcEditorR.top, rcEditorR.right, rcEditorR.bottom );
-		dwBegin = ::GetTickCount();
-
-		g_instanceEditorL.UpdateView( hdc, ps.rcPaint );
-		g_instanceEditorR.UpdateView( hdc, ps.rcPaint );
-
-		dwEnd = ::GetTickCount();
-		_stprintf_s( szMsg, _T("WM_PAINT: 0.%03ds\n"), dwEnd - dwBegin );
-		::OutputDebugString( szMsg );
-		
+		hrgnView = ::CreateRectRgn( rcView.left, rcView.top, rcView.right, rcView.bottom );
+		g_editorOutput.UpdateView( hdc, ps.rcPaint );
+		g_editorInput.UpdateView( hdc, ps.rcPaint );
 		::SelectClipRgn( hdc, hrgnClient );
-		::ExtSelectClipRgn( hdc, hrgnEditorL, RGN_DIFF );
-		::ExtSelectClipRgn( hdc, hrgnEditorR, RGN_DIFF );
-
-		hBK = ::CreateSolidBrush( RGB( 200, 200, 200 ) );
-
+		::ExtSelectClipRgn( hdc, hrgnView, RGN_DIFF );
+		hBK = ::CreateSolidBrush( RGB( 240, 240, 240 ) );
 		::FillRect( hdc, &rcClient, hBK );
-
 		::DeleteObject( hBK );
-		DeleteObject( hrgnEditorL );
-		DeleteObject( hrgnEditorR );
-		DeleteObject( hrgnClient );
-
-		EndPaint(hWnd, &ps);
+		::DeleteObject( hrgnView );
+		::DeleteObject( hrgnClient );
+		EndPaint( hWnd, &ps );
 		break;
+
 	case WM_ERASEBKGND:
-		{
-			return 1;
-		}
+		return 1;
+
 	case WM_SIZE:
 		{
-			RECT rcClient;
-
-			::GetClientRect( hWnd, &rcClient );
-
-			//g_instanceEditorL.Move( rcClient.left + 5, rcClient.top + 50, rcClient.right - 10, rcClient.bottom - 55 );
-			g_instanceEditorL.Move( rcClient.left + 30, rcClient.top + 35, rcClient.right/2 - 35, rcClient.bottom - 80 );
-			//
-			::MoveWindow( hWndRawEditorL, rcClient.left+30, rcClient.bottom - 40, rcClient.right/2 - 35, rcClient.bottom - 5, FALSE );
-
-			g_instanceEditorR.Move( rcClient.left + ( rcClient.right/2 + 5 ), rcClient.top + 35, rcClient.right/2 -35, rcClient.bottom - 80 );
-
-			// move button.
-			if ( hWndBtnInsertGifR ) {
-				if ( rcClient.right <= 400 ) {
-					::MoveWindow( hWndBtnInsertGifR, 300, 0, 100, 30, TRUE );
-				} else {
-					::MoveWindow( hWndBtnInsertGifR, rcClient.right - 100, 0, 100, 30, TRUE );
-				}
-			}
-
-			if ( hWndBtnInsertBmpR ) {
-				if ( rcClient.right <= 400 ) {
-					::MoveWindow( hWndBtnInsertBmpR, 200, 0, 100, 30, TRUE );
-				} else {
-					::MoveWindow( hWndBtnInsertBmpR, rcClient.right - 200, 0, 100, 30, TRUE );
-				}
-			}
-			
+			RECT rc;
+			::GetClientRect( hWnd, &rc );
+			int nW = rc.right - rc.left;
+			int nH = rc.bottom - rc.top;
+			int nOutH = nH - TOOLBAR_HEIGHT - SPLIT_GAP - INPUT_HEIGHT_DEFAULT;
+			if ( nOutH < 50 ) nOutH = 50;
+			g_editorOutput.Move( rc.left, rc.top + TOOLBAR_HEIGHT, nW, nOutH );
+			g_editorInput.Move( rc.left, rc.top + TOOLBAR_HEIGHT + nOutH + SPLIT_GAP, nW, INPUT_HEIGHT_DEFAULT );
 		}
 		break;
+
 	case WM_DESTROY:
-		{
-			if ( !g_dropTarget.RevokeDropWnd() ) {
-				assert( FALSE );
-			}
-			PostQuitMessage(0);
+		if ( !g_dropTarget.RevokeDropWnd() ) {
+			assert( FALSE );
 		}
+		PostQuitMessage( 0 );
 		break;
+
 	default:
-		return DefWindowProc(hWnd, message, wParam, lParam);
+		return DefWindowProc( hWnd, message, wParam, lParam );
 	}
 	return 0;
 }
 
-// Message handler for about box.
-INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
-{
-	UNREFERENCED_PARAMETER(lParam);
-	switch (message)
-	{
+INT_PTR CALLBACK About( HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam ) {
+	UNREFERENCED_PARAMETER( lParam );
+	switch ( message ) {
 	case WM_INITDIALOG:
-		return (INT_PTR)TRUE;
-
+		return (INT_PTR) TRUE;
 	case WM_COMMAND:
-		if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)
-		{
-			EndDialog(hDlg, LOWORD(wParam));
-			return (INT_PTR)TRUE;
+		if ( LOWORD( wParam ) == IDOK || LOWORD( wParam ) == IDCANCEL ) {
+			EndDialog( hDlg, LOWORD( wParam ) );
+			return (INT_PTR) TRUE;
 		}
 		break;
 	}
-	return (INT_PTR)FALSE;
-}
-
-BOOL InsertGifToEditor( HMEditorScrollable* pEditor, TCHAR* aryGifPicPath[], unsigned int uGifPicCount ) {
-	if ( !pEditor || !aryGifPicPath ) 
-		return FALSE;
-	HMEditorGateway* pEditorGateway = NULL;
-	CStuffObjPicGif* pNewStuffObj = NULL;
-	PosObjBase* pCurCaretPosObj = NULL;
-	StuffObjBase** aryStuffObj = NULL;
-
-	//
-	// get pEditorGateway 
-	pEditorGateway = pEditor->GetGateway();
-	assert( pEditorGateway );
-	if ( !pEditorGateway )
-		return 0;
-	//
-	pEditorGateway->DelStuffObjsPicked();
-	// get pCurCaretPosObj
-	if ( !pEditorGateway->CreateCurCaretPosObj( &pCurCaretPosObj ) ) {
-		goto err_insertgif;
-	}
-	//
-	//pNewStuffObj = new CStuffObjPicGif( szGifPicPath );
-	aryStuffObj = new StuffObjBase*[ uGifPicCount ];
-	for ( unsigned int uIndex = 0; uIndex<uGifPicCount; ++uIndex ) {
-		aryStuffObj[ uIndex ] = new CStuffObjPicGif( aryGifPicPath[uIndex] );
-	}
-
-	//if ( !pEditorGateway->InsertStuffObj( pCurCaretPosObj, pNewStuffObj ) ) {
-	//	assert( FALSE );
-	//	delete pCurCaretPosObj;
-	//	goto err_insertgif;
-	//}
-	if ( !pEditorGateway->InsertStuffObjs( pCurCaretPosObj, aryStuffObj, uGifPicCount ) ) {
-		assert( FALSE );
-		delete pCurCaretPosObj;
-		goto err_insertgif;
-	}
-
-	delete []aryStuffObj;
-	delete pCurCaretPosObj;
-	return TRUE;
-
-err_insertgif:
-	if ( pCurCaretPosObj ) {
-		delete pCurCaretPosObj;
-	}
-	pCurCaretPosObj = NULL;
-	//
-	if ( pNewStuffObj ) {
-		delete pNewStuffObj;
-	}
-	pNewStuffObj = NULL;
-
-	return FALSE;
-}
-
-BOOL InsertGifToEditor( HMEditorScrollable* pEditor, TCHAR* szGifPicPath ) {
-	if ( !pEditor || !szGifPicPath || ( 0 != _taccess_s( szGifPicPath, 0 ) ) ) 
-		return FALSE;
-	HMEditorGateway* pEditorGateway = NULL;
-	StuffObjBase* pNewStuffObj = NULL;
-	PosObjBase* pCurCaretPosObj = NULL;
-
-	//
-	// get pEditorGateway 
-	pEditorGateway = pEditor->GetGateway();
-	assert( pEditorGateway );
-	if ( !pEditorGateway )
-		return 0;
-	//
-	pEditorGateway->DelStuffObjsPicked();
-	// get pCurCaretPosObj
-	if ( !pEditorGateway->CreateCurCaretPosObj( &pCurCaretPosObj ) ) {
-		unsigned int uStuffObjCount;
-
-		uStuffObjCount = pEditorGateway->GetStuffObjCount();
-		if ( uStuffObjCount == 0 )
-			pCurCaretPosObj = new CPosObjBegin();
-		else
-			pCurCaretPosObj = new CPosObjStone( uStuffObjCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
-	}
-	//
-	pNewStuffObj = new CStuffObjPicGif( szGifPicPath );
-
-	if ( !pEditorGateway->InsertStuffObj( pCurCaretPosObj, pNewStuffObj ) ) {
-		assert( FALSE );
-		delete pCurCaretPosObj;
-		goto err_insertgif;
-	}
-	//if ( !pEditorGateway->InsertStuffObjs( pCurCaretPosObj, &pNewStuffObj, 1 ) ) {
-	//	assert( FALSE );
-	//	delete pCurCaretPosObj;
-	//	goto err_insertgif;
-	//}
-
-	delete pCurCaretPosObj;
-	return TRUE;
-
-err_insertgif:
-	if ( pCurCaretPosObj ) {
-		delete pCurCaretPosObj;
-	}
-	pCurCaretPosObj = NULL;
-	//
-	if ( pNewStuffObj ) {
-		delete pNewStuffObj;
-	}
-	pNewStuffObj = NULL;
-
-	return FALSE;
-}
-
-BOOL InsertBmpToEditor( HMEditorScrollable* pEditor, TCHAR* szBmpPicPath ) {
-	if ( !pEditor || !szBmpPicPath || ( 0 != _taccess_s( szBmpPicPath, 0 ) ) ) 
-		return FALSE;
-	HMEditorGateway* pEditorGateway = NULL;
-	StuffObjBase* pNewStuffObj = NULL;
-	PosObjBase* pCurCaretPosObj = NULL;
-
-	// get pEditorGateway 
-	pEditorGateway = pEditor->GetGateway();
-	assert( pEditorGateway );
-	if ( !pEditorGateway )
-		return 0;
-	//
-	pEditorGateway->DelStuffObjsPicked();
-	// get pCurCaretPosObj
-	if ( !pEditorGateway->CreateCurCaretPosObj( &pCurCaretPosObj ) ) {
-		unsigned int uStuffObjCount;
-
-		uStuffObjCount = pEditorGateway->GetStuffObjCount();
-		if ( uStuffObjCount == 0 )
-			pCurCaretPosObj = new CPosObjBegin();
-		else
-			pCurCaretPosObj = new CPosObjStone( uStuffObjCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
-	}
-	// get pNewStuffObj
-	pNewStuffObj = new CStuffObjPicGdiplus( szBmpPicPath );
-
-	if ( !pEditorGateway->InsertStuffObj( pCurCaretPosObj, pNewStuffObj ) ) {
-		assert( FALSE );
-		delete pCurCaretPosObj;
-		goto err;
-	}
-
-	delete pCurCaretPosObj;
-	return TRUE;
-
-err:
-	if ( pCurCaretPosObj ) {
-		delete pCurCaretPosObj;
-	}
-	pCurCaretPosObj = NULL;
-	//
-	if ( pNewStuffObj ) {
-		delete pNewStuffObj;
-	}
-	pNewStuffObj = NULL;
-
-	return FALSE;
-}
-
-//
-unsigned int CreateLinkAddrFontId() {
-	LOGFONT lFont;
-	unsigned int uFontId;
-
-	memset( &lFont, 0, sizeof(LOGFONT) );
-	lFont.lfCharSet = ANSI_CHARSET;
-	lFont.lfUnderline = TRUE;
-	_tcscpy_s( lFont.lfFaceName, _T("΢���ź�") );
-	lFont.lfHeight = 20;
-	//
-	uFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
-
-	return uFontId;
+	return (INT_PTR) FALSE;
 }
