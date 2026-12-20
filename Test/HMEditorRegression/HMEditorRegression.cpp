@@ -31,6 +31,9 @@
 #include "HMEditorMisc.h"
 #include "DragDrop/HMEditorDropTarget.h"
 #include "HMEditorCanvas.h"
+#include "HMEditorView.h"
+#include "HMEditorCfgParam.h"
+#include "HMEditorWndMsgSink.h"
 #include "PositionObj.h"
 #include "FontDepository.h"
 #include "StuffObjPicGdiplus.h"
@@ -2557,6 +2560,249 @@ static BOOL TestCase_Kinsoku() {
 	return TRUE;
 }
 
+// ---------------------------------------------------------------------------
+// CStuffObjProbeChip: the smallest atomic custom object, deriving straight
+// from StuffObjBase the way the Demo's mention chip does. It draws a plain
+// magenta box of a fixed size, reports itself clickable and counts the
+// clicks it receives through _OnWndMsg. It relies on nothing but the base
+// contract: no caret / pos-object overrides (the engine synthesizes the
+// Stone positions), no layout-engine access (its own rect comes from
+// _GetRect). R29 pins what the engine gives such an object for free.
+// ---------------------------------------------------------------------------
+#define STUFFOBJTYPE_PROBECHIP (9001)
+#define PROBECHIP_CLR RGB( 255, 0, 255 )
+
+class CStuffObjProbeChip : public StuffObjBase {
+public:
+	CStuffObjProbeChip( unsigned int uWidth, unsigned int uHeight, unsigned int uZoomScale = ZOOMSCALE_RAW );
+	virtual ~CStuffObjProbeChip();
+	static void ResetClickCount() { s_uClickCount = 0; }
+	static unsigned int GetClickCount() { return s_uClickCount; }
+	// interface
+public:
+	virtual unsigned int GetHeight();
+	virtual unsigned int GetLength();
+	virtual void Show( HMEditorRoot* pEditorRoot, HMEditorCanvas* pEditorCanvas, BOOL bUpdate2View = FALSE );
+	virtual unsigned int GetType() const { return STUFFOBJTYPE_PROBECHIP; }
+	virtual unsigned int GetZoomScale() { return m_uZoomScaleCur; }
+	virtual BOOL IsSupportClickPick() { return TRUE; }
+	virtual BOOL CloneInRange( const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, HMEditorRoot* pEditorRoot, StuffObjBase** ppStuffObjClone ) const;
+	virtual void _ReleaseSpace();
+protected:
+	virtual void _DeleteLocationMetaData( void* pMetaData );
+	virtual BOOL _CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData );
+	virtual void _MarkPickDistrict( HMEditorRoot* pEditorRoot, const PosObjBase* pPosObjForward, const PosObjBase* pPosObjBackward, BOOL& bStateChanged );
+	virtual void _ClearPickDistrict();
+	virtual void _SetZoomScale( unsigned int uZoomScale, HMEditorRoot* pEditorRoot );
+	virtual void _SetAttribute( const StuffObjAttributeBase* pStuffObjAttribute, HMEditorRoot* pEditorRoot );
+	virtual void _OnWndMsg( HMEditorWndMsg* pWndMsg, HMEditorRoot* pEditorRoot );
+	virtual BOOL _IsNeedMoreSpace( unsigned int& uSpaceNeed );
+	virtual HCURSOR _GetHCursor() { return ::LoadCursor( NULL, IDC_HAND ); }
+private:
+	BOOL _IsPointInside( HMEditorRoot* pEditorRoot, const POINT& ptInClient );
+private:
+	unsigned int m_uWidth;
+	unsigned int m_uHeight;
+	unsigned int m_uLengthCur;      // what the layout gave: the full width, or the line width when wider than a fresh line
+	unsigned int m_uZoomScaleCur;
+	BOOL m_bSelected;
+	BOOL m_bLBtnDown;
+	static unsigned int s_uClickCount;
+};
+
+unsigned int CStuffObjProbeChip::s_uClickCount = 0;
+
+CStuffObjProbeChip::CStuffObjProbeChip( unsigned int uWidth, unsigned int uHeight, unsigned int uZoomScale )
+: m_uWidth( uWidth )
+, m_uHeight( uHeight )
+, m_uLengthCur( 0 )
+, m_uZoomScaleCur( uZoomScale )
+, m_bSelected( FALSE )
+, m_bLBtnDown( FALSE ) {
+}
+
+CStuffObjProbeChip::~CStuffObjProbeChip() {}
+
+unsigned int CStuffObjProbeChip::GetHeight() {
+	return max( 1, m_uHeight * m_uZoomScaleCur / ZOOMSCALE_RAW );
+}
+
+unsigned int CStuffObjProbeChip::GetLength() {
+	unsigned int uWidth = m_uWidth * m_uZoomScaleCur / ZOOMSCALE_RAW;
+	if ( m_uLengthCur == 0 )
+		return uWidth;
+	return m_uLengthCur;
+}
+
+BOOL CStuffObjProbeChip::CloneInRange( const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, HMEditorRoot* pEditorRoot, StuffObjBase** ppStuffObjClone ) const {
+	if ( !pPosObjBegin || !pPosObjEnd || !pEditorRoot || !ppStuffObjClone ) {
+		return FALSE;
+	}
+	if ( !IsInRange( pPosObjBegin, pPosObjEnd, pEditorRoot ) )
+		return FALSE;
+	*ppStuffObjClone = new CStuffObjProbeChip( m_uWidth, m_uHeight, m_uZoomScaleCur );
+	return TRUE;
+}
+
+void CStuffObjProbeChip::Show( HMEditorRoot* pEditorRoot, HMEditorCanvas* pEditorCanvas, BOOL bUpdate2View ) {
+	RECT rcInCanvas;
+	COLORREF clr = m_bSelected ? pEditorRoot->m_pEditorCfgParam->GetClrTxtSelBk() : PROBECHIP_CLR;
+
+	if ( !pEditorRoot || !pEditorCanvas || ( m_containerSLInfo.size() != 1 ) )
+		return;
+	if ( !_GetRect( pEditorRoot->m_pEditorLayoutEngine, m_containerSLInfo[ 0 ], rcInCanvas ) )
+		return;
+	pEditorCanvas->FillRect( rcInCanvas, clr, bUpdate2View );
+}
+
+void CStuffObjProbeChip::_DeleteLocationMetaData( void* pMetaData ) {
+	// the chip allocates no per-line metadata
+}
+
+BOOL CStuffObjProbeChip::_CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData ) {
+	unsigned int uWidth = m_uWidth * m_uZoomScaleCur / ZOOMSCALE_RAW;
+
+	// whole or nothing: the dance moves the chip to a new line through
+	// _IsNeedNewCanvasLine before calling this, so here it either fits or
+	// the line is fresh; a chip wider than a fresh line takes the line (clipped)
+	m_uLengthCur = ( uWidth <= uSpaceOffer ) ? uWidth : uSpaceOffer;
+	uSpaceEat = m_uLengthCur;
+	*ppMetaData = NULL;
+	return TRUE;
+}
+
+void CStuffObjProbeChip::_MarkPickDistrict( HMEditorRoot* pEditorRoot, const PosObjBase* pPosObjForward, const PosObjBase* pPosObjBackward, BOOL& bStateChanged ) {
+	// IsInRange is the exported containment test (HMEditorData::GetStuffObjIndex,
+	// which the DLL-internal objects use for this, is not exported)
+	if ( !IsInRange( pPosObjForward, pPosObjBackward, pEditorRoot ) ) {
+		_ClearPickDistrict();
+		return;
+	}
+	bStateChanged = m_bSelected ? FALSE : TRUE;
+	m_bSelected = TRUE;
+}
+
+void CStuffObjProbeChip::_ClearPickDistrict() {
+	m_bSelected = FALSE;
+}
+
+void CStuffObjProbeChip::_SetZoomScale( unsigned int uZoomScale, HMEditorRoot* pEditorRoot ) {
+	m_uZoomScaleCur = uZoomScale;
+}
+
+void CStuffObjProbeChip::_SetAttribute( const StuffObjAttributeBase* pStuffObjAttribute, HMEditorRoot* pEditorRoot ) {
+	// a chip has no text attributes
+}
+
+void CStuffObjProbeChip::_ReleaseSpace() {
+	StuffObjBase::_ReleaseSpace();
+	m_uLengthCur = 0;
+	m_bSelected = FALSE;
+}
+
+BOOL CStuffObjProbeChip::_IsNeedMoreSpace( unsigned int& uSpaceNeed ) {
+	unsigned int uWidth = m_uWidth * m_uZoomScaleCur / ZOOMSCALE_RAW;
+
+	if ( m_uLengthCur == 0 ) {
+		uSpaceNeed = uWidth;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+BOOL CStuffObjProbeChip::_IsPointInside( HMEditorRoot* pEditorRoot, const POINT& ptInClient ) {
+	POINT ptInCanvas;
+	RECT rcInCanvas;
+	RECT rcViewInWnd;
+	HMEditorCanvas* pEditorCanvas = NULL;
+
+	if ( m_containerSLInfo.size() != 1 )
+		return FALSE;
+	pEditorRoot->m_pEditorView->GetRect( rcViewInWnd );
+	if ( !::PtInRect( &rcViewInWnd, ptInClient ) )
+		return FALSE;
+	pEditorCanvas = pEditorRoot->m_pEditorView->GetCanvas();
+	if ( !pEditorCanvas->PointClient2Canvas( ptInClient, ptInCanvas ) )
+		return FALSE;
+	if ( !_GetRect( pEditorRoot->m_pEditorLayoutEngine, m_containerSLInfo[ 0 ], rcInCanvas ) )
+		return FALSE;
+	return ::PtInRect( &rcInCanvas, ptInCanvas );
+}
+
+void CStuffObjProbeChip::_OnWndMsg( HMEditorWndMsg* pWndMsg, HMEditorRoot* pEditorRoot ) {
+	POINT ptInClient;
+
+	if ( !pWndMsg || !pEditorRoot )
+		return;
+	ptInClient.x = GET_X_LPARAM( pWndMsg->m_lParam );
+	ptInClient.y = GET_Y_LPARAM( pWndMsg->m_lParam );
+	switch ( pWndMsg->m_message ) {
+	case WM_LBUTTONDOWN:
+		m_bLBtnDown = _IsPointInside( pEditorRoot, ptInClient );
+		break;
+	case WM_LBUTTONUP:
+		if ( m_bLBtnDown && _IsPointInside( pEditorRoot, ptInClient ) )
+			++s_uClickCount;
+		m_bLBtnDown = FALSE;
+		break;
+	default:
+		break;
+	}
+}
+
+// R29: the contract an atomic custom object gets from the engine for free
+// (CStuffObjProbeChip derives straight from StuffObjBase, like the Demo's
+// mention chip): a click on it reaches its _OnWndMsg and picks it whole; the
+// caret can only sit before or after it (a Stone position), never inside;
+// one BACKSPACE removes it whole; undo brings it back.
+static BOOL TestCase_AtomicObject() {
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	const PosObjBase* pPosObjFwd = NULL;
+	const PosObjBase* pPosObjBwd = NULL;
+	unsigned int uWabc = 0;
+
+	uWabc = MeasureTxtWidth( _T("abc") );
+	REG_CHECK( uWabc > 0, "AtomicObject" );
+	CStuffObjProbeChip::ResetClickCount();
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "AtomicObject" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "AtomicObject" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjProbeChip( 40, 20 ) ), "AtomicObject" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "AtomicObject" );   // [txt][chip]
+	pGateway->FlushPendingLayout();
+
+	// 1) a click on the chip reaches the object and picks it whole
+	ClickInView( pEditor, 10 + (int)uWabc + 20, 10 + 10 );
+	REG_CHECK( CStuffObjProbeChip::GetClickCount() == 1, "AtomicObject" );
+	REG_CHECK( pGateway->GetPickRange( &pPosObjFwd, &pPosObjBwd ), "AtomicObject" );
+
+	// 2) a click right of the chip leaves a Stone position after it; one
+	//    BACKSPACE removes the chip whole, the text stays
+	ClickInView( pEditor, 10 + (int)uWabc + 40 + 6, 10 + 10 );
+	REG_CHECK( CStuffObjProbeChip::GetClickCount() == 1, "AtomicObject" );   // outside the chip: no click
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "AtomicObject" );
+	REG_CHECK( pPosObj->GetType() == POSOBJTYPE_STONE, "AtomicObject" );
+	pGateway->DestroyPosObj( pPosObj );
+	SendKeyDown( pEditor, VK_BACK );
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "AtomicObject" );
+	REG_CHECK( CollectText( pGateway ) == _T("abc"), "AtomicObject" );
+
+	// 3) undo brings the chip back
+	pGateway->DoUndoCmd();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "AtomicObject" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2593,6 +2839,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "ReadOnlyGate",      TestCase_ReadOnlyGate },      // SetReadOnly: typing blocked at the sink, no caret, copy/append work
 	{ "EraseResidue",      TestCase_EraseResidue },      // doc/Design.md open item: a vacated area is painted back to background
 	{ "Kinsoku",           TestCase_Kinsoku },           // CJK kinsoku: a closing punct never opens a line, an opening one never ends it
+	{ "AtomicObject",      TestCase_AtomicObject },      // a StuffObjBase-derived chip: click hook, whole pick, Stone caret, whole delete
 };
 
 int main() {
