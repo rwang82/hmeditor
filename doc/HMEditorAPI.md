@@ -52,7 +52,7 @@ Gdiplus::GdiplusShutdown( token );
 | `AttachWindow(HWND)`                                  | 附着宿主窗口                                        |
 | `Move(X, Y, W, H, bRepaint=FALSE)`                    | 视口定位;**宽度变化会触发全量重排**,连续拖拽时内部自动 180ms 防抖合并。注意:Scrollable 的 `Move` 只有四参(无 bRepaint) |
 | `GetRect(RECT&)`                                      | 取视口矩形                                         |
-| `UpdateView(HDC, RECT)`                               | 把画布内容贴到窗口;`Update2Wnd()` 为 HMEditor 方法,Scrollable 未提供 |
+| `UpdateView(HDC, RECT)`                               | 把画布内容贴到窗口;`Update2Wnd()` 为 HMEditor 方法,Scrollable 未提供。注意:若物理光标可见且落在矩形内,贴图后它也会被画到**传入的 DC** 上(刷新后恢复光标的钩子)——往内存 DC 离屏渲染时先 `SetPhyCaretVisible(FALSE)` |
 | `GetWndMsgSink()`                                     | 消息入口(见 §1)                                    |
 | `GetGateway()`                                        | 取全部编辑操作接口(见 §3)                               |
 | `FlushPendingLayout()`(Gateway)                       | 宽度防抖未结算时立即结算;Move 后需要即时读画布尺寸/内容高度时调用          |
@@ -89,7 +89,7 @@ Gdiplus::GdiplusShutdown( token );
 **焦点与光标显示**(2026-10 聊天骨架新增)
 
 - `HoldKeyboardInputFocus()` — 让本实例持有键盘焦点;同窗口多实例时,前一个持有者的闪烁光标会被隐藏(只有键盘焦点持有者的光标闪烁)
-- `IsPhyCaretVisible()` / `SetPhyCaretVisible(b)` — 物理(闪烁)光标的显示开关;只读显示区用它藏光标,不影响选取与滚动
+- `IsPhyCaretVisible()` / `SetPhyCaretVisible(b)` — 物理(闪烁)光标的显示开关;只读显示区用它藏光标,不影响选取与滚动。小瑕疵:光标对象因结构性变化重建后恢复默认可见(状态存在光标对象上),需要宿主再调一次——Demo 每次 append 后都重新藏;已登记为待办
 - `SetReadOnly(b)` / `IsReadOnly()` — 禁用输入(被禁言等):消息汇入口直接丢弃键盘、IME 与粘贴/剪切类消息(白名单只放行鼠标移动/左右键、滚轮、光标、焦点与三条私有消息;不广播也不吃掉,宿主仍可处理);只读期间没有文字光标(进入即清掉,点击不产生);拖放目标拒绝(`DragEnter/DragOver/Drop` 直接 `DROPEFFECT_NONE`);选取与 `DoCopy` 照常;宿主经 Gateway 插入内容照常(撤销栈的即用即弃见 §3 命令/剪贴板)
 
 > **选区模式语义**:`GetCurCaretHitTestStuffObj` 在选区活跃时返回 FALSE——选区模式下编辑器**没有文字光标**(光标引擎处于空挡),键盘操作作用于选区本身(退格/删除=删选区)。撤销"删除选区"命令会**恢复选区**(回到选区模式),此时同样无光标,属预期行为而非缺陷(回归用例 **R18 的 A5 子项**锁定:撤销删除选区后恢复选区、无光标,坐标 `SetAttributes` 不依赖光标;R19 覆盖选区删除命令行为。R10 锁的是另一件事——撤销 DELETE 后对象恢复、光标回到对象上)。

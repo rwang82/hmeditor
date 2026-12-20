@@ -80,7 +80,8 @@ HMEditor 对内持 `HMEditorRoot*`(内部资源),对外持 `HMEditorGateway*`(�
 | 考虑中 | Dirty Area 是否改用单个 Union Rect 表示 | |
 | 已有对策 | WM_SIZE 时把所有对象画到 memory bitmap,对象多时拉伸卡 | 宽度变化自动防抖合并 + 位图按 64px 带增长,重排频率大幅降低;输入框场景文档短,"只画可视区"不再作为方向(2026-12-20) |
 | 已修(回归锁定) | 首行放 LineFeed 后加字符,改字符字体高度再拉伸窗口,首行高度会意外变化 | 2026-10-26 行为验证:[LF][abc] 布局 + SetAttributes 加高字体 + 两次宽度拉伸,总高度稳定;回归用例 R14 FirstLineHeight(`TestCase_FirstLineHeightStability`) |
-| 未验证 | 插入/删除/擦除对象时后方对象的背景残影 | |
+| 已验证(回归锁定 R27) | 插入/删除/擦除对象时后方对象的背景残影 | 2026-12-20 像素探针(`CountInkPixels`:内存 DC 走 `UpdateView` 贴图,数与画布底色不同的像素):行内删字符、删行首图片、`ClearAllContent` 整篇清空三个场景,腾出的区域**零残留**。探针期间必须藏光标——`UPDATERECT2VIEW_END` 钩子会把可见光标画到任何传入 `UpdateView` 的 DC 上 |
+| 待定(小瑕疵) | `SetPhyCaretVisible(FALSE)` 的状态在光标对象重建后丢失 | 可见性存在 `HMPhyCaret` 对象上;结构性变化(如 `ClearAllContent`)销毁再重建光标时,新对象默认可见——Demo 每次 append 后都要重新藏一次。修法:标志移到 `HMEditorCaretEngine` 上。R27 的探针靠"渲染前后藏/恢复"绕开 |
 | 已修(回归锁定) | 两字符串相连,光标在第二个串内按 VK_BACK 到前串末尾后,继续按会删掉整个前串(应只删最后一个字符) | 2026-10-26 行为验证:跨段委托机制(CreateCaretObj+OnWndMsg)有效;回归用例 R8 VKBackAcrossSegs(逐字删/删空段原子移除/文档起点退格无操作) |
 | 已修(回归锁定) | 鼠标按在行首字符左半边,光标跑到上一行末尾 | 2026-10-26 行为验证:行首左半边点击光标正确落在本行;回归用例 R12 LineStartClick(两行文本,点击第二行行首,断言光标命中第二行段落对象) |
 | 已修(回归锁定) | CCmdDeleteStuffObj 的 Rollback 需区别 BACK/DELETE,以正确恢复光标位置 | 2026-10-26 审阅确认:Rollback 已按 EOPTYPE 分支恢复(BACK→对象尾,DELETE→对象首,含 Stone 兜底);回归用例 R10 |

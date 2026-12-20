@@ -278,9 +278,9 @@ reports an assert-aborted case by name).
 - Source comments are mostly ASCII English; a few GBK Chinese **comments**
   (e.g. PatternObserver.h) and **string literals** (font names) remain —
   watch the encoding when editing those files.
-- Open items are tracked in `doc/Design.md` §7 (background residue behind
-  inserted/deleted objects still unverified, whether Dirty Areas should
-  become a single union rect).
+- Open items are tracked in `doc/Design.md` §7 (whether Dirty Areas should
+  become a single union rect; `SetPhyCaretVisible` state is lost when the
+  caret object is recreated).
 - `Move()` width changes are debounced; call
   `GetGateway()->FlushPendingLayout()` if you need canvas metrics
   immediately after a resize.

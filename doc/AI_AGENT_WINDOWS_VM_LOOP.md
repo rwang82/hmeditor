@@ -198,6 +198,7 @@ echo exit %errorlevel%
   2026-12-20 实测：桌面会话 26/26；去桌面化之后 ssh 会话同样 26/26，此配方只在上述备用场景才需要。
 - 复跑不重编：`pushd … && ARM64\Release\HMEditorRegression.exe > tmp_run.txt 2>&1 & popd`，Mac 侧直接读 `tmp_run.txt`，用完删。
 - **x64 门禁**（`run_regression.cmd x64`）：2026-12-20 首跑 **26/26 全绿**（首次全量编译约 2 分钟，产物在 `x64\Release\`）。Win32 平台不跑门禁。
+- **像素探针**（§8 的无头视觉验证）：harness 里已有 `CountInkPixels( pEditor, rcView, rcProbe, &rcInk )`（R27 EraseResidue）——内存 DC 走 `UpdateView` 贴图,数与画布底色不同的像素并给出墨迹包围盒,渲染期间自动藏光标。要看外观(芯片、底色、残留)直接复用它,别再自己搭。
 - **Debug 门禁**（`run_regression.cmd ARM64 Debug`，2026-12-20 跑通）：产物在 `ARM64\Debug\`，全量重编+运行约 2 分钟。
   第一次跑发现它根本跑不完：harness 的 R2 故意传 NULL 给 `InsertJsonData`，DLL 里的 `assert(FALSE)` 在 Debug 下触发 →
   CRT `abort()` → 进程 exit code 3，脚本把 3 误读成"3 个用例失败"，后面的用例全没跑。修法：① harness `main` 装 `SIGABRT`

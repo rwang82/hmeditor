@@ -30,6 +30,7 @@
 #include "HMEditorGateway.h"
 #include "HMEditorMisc.h"
 #include "DragDrop/HMEditorDropTarget.h"
+#include "HMEditorCanvas.h"
 #include "PositionObj.h"
 #include "FontDepository.h"
 #include "StuffObjPicGdiplus.h"
@@ -2290,6 +2291,166 @@ static BOOL TestCase_ReadOnlyGate() {
 	return TRUE;
 }
 
+// pixel probe: render the editor view into a memory DC through the regular
+// UpdateView path (the canvas blit, no screen) and count the pixels that
+// differ from the canvas background colour inside rcProbe (window-client
+// coordinates). Pins that an area an object vacated is really painted back
+// to the background. prcInk (optional) receives the bounding box of the ink
+// found. The phy caret is hidden while rendering - the UPDATERECT2VIEW_END
+// hook paints a visible caret onto whatever DC is passed to UpdateView, and
+// a caret object recreated by a structural change comes back visible even
+// if the host had hidden it before (its visibility lives on the HMPhyCaret
+// object) - and restored afterwards.
+static unsigned int CountInkPixels( HMEditor* pEditor, const RECT& rcView, const RECT& rcProbe, RECT* prcInk = NULL ) {
+	HMEditorGateway* pGateway = NULL;
+	HDC hScreenDC = NULL;
+	HDC hMemDC = NULL;
+	HBITMAP hBmp = NULL;
+	HBITMAP hBmpOld = NULL;
+	HBRUSH hBrush = NULL;
+	RECT rcClient = { 0, 0, 640, 480 };
+	COLORREF clrBK = 0;
+	BOOL bCaretVisible = FALSE;
+	int x = 0;
+	int y = 0;
+	unsigned int uInk = 0;
+
+	if ( prcInk ) {
+		prcInk->left = rcProbe.right;
+		prcInk->top = rcProbe.bottom;
+		prcInk->right = rcProbe.left;
+		prcInk->bottom = rcProbe.top;
+	}
+	pGateway = pEditor->GetGateway();
+	bCaretVisible = pGateway->IsPhyCaretVisible();
+	pGateway->SetPhyCaretVisible( FALSE );
+	hScreenDC = ::GetDC( g_hWndMain );
+	hMemDC = ::CreateCompatibleDC( hScreenDC );
+	hBmp = ::CreateCompatibleBitmap( hScreenDC, rcClient.right, rcClient.bottom );
+	hBmpOld = (HBITMAP)::SelectObject( hMemDC, hBmp );
+	clrBK = pGateway->GetCanvas()->GetBkColor();
+	hBrush = ::CreateSolidBrush( clrBK );
+	::FillRect( hMemDC, &rcClient, hBrush );
+	pEditor->UpdateView( hMemDC, rcView );
+	pGateway->SetPhyCaretVisible( bCaretVisible );
+	for ( y = rcProbe.top; y < rcProbe.bottom; ++y ) {
+		for ( x = rcProbe.left; x < rcProbe.right; ++x ) {
+			if ( ::GetPixel( hMemDC, x, y ) != clrBK ) {
+				++uInk;
+				if ( prcInk ) {
+					if ( x < prcInk->left ) prcInk->left = x;
+					if ( y < prcInk->top ) prcInk->top = y;
+					if ( x + 1 > prcInk->right ) prcInk->right = x + 1;
+					if ( y + 1 > prcInk->bottom ) prcInk->bottom = y + 1;
+				}
+			}
+		}
+	}
+	::SelectObject( hMemDC, hBmpOld );
+	::DeleteObject( hBmp );
+	::DeleteObject( hBrush );
+	::DeleteDC( hMemDC );
+	::ReleaseDC( g_hWndMain, hScreenDC );
+	return uInk;
+}
+
+// R27: background residue (the one doc/Design.md open item marked
+// "unverified"). When an object is deleted, everything behind it on the
+// line shifts left and the area it vacated must be painted back to the
+// canvas background - not left with stale ink. Three scenarios, each
+// first proving there WAS ink in the probed region: (A) a character
+// deleted inside a run, (B) a picture deleted at the line start, (C) the
+// whole content erased with ClearAllContent.
+static BOOL TestCase_EraseResidue() {
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	TCHAR szPathBmp[ MAX_PATH ];
+	unsigned int uWabcdef = 0;
+	unsigned int uWabcef = 0;
+	unsigned int uWabc = 0;
+	unsigned int uInk = 0;
+	RECT rcView = { 10, 10, 310, 160 };
+	RECT rcProbe = { 0, 0, 0, 0 };
+	RECT rcInk = { 0, 0, 0, 0 };
+
+	uWabcdef = MeasureTxtWidth( _T("abcdef") );
+	uWabcef = MeasureTxtWidth( _T("abcef") );
+	uWabc = MeasureTxtWidth( _T("abc") );
+	REG_CHECK( uWabcdef > uWabcef && uWabcef > uWabc, "EraseResidue" );
+
+	// A) a character deleted inside a run: the strip the text vacated at the
+	//    right end of the line must be blank again
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcdef") ), "EraseResidue" );
+	rcProbe.left = 10 + (int)uWabcef + 2;      // the "f" used to end here before it moved left
+	rcProbe.right = 10 + (int)uWabcdef + 2;
+	rcProbe.top = 10;
+	rcProbe.bottom = 10 + 30;
+	REG_CHECK( CountInkPixels( pEditor, rcView, rcProbe ) > 0, "EraseResidue" );
+	ClickInView( pEditor, 10 + (int)uWabc + 1, 10 + 4 );   // caret after "abc"
+	SendKeyDown( pEditor, VK_DELETE );                      // "abcef"
+	PumpMessages();
+	REG_CHECK( CountTextChars( pGateway ) == 5, "EraseResidue" );
+	uInk = CountInkPixels( pEditor, rcView, rcProbe );
+	if ( uInk )
+		printf( "HMEditor: REGRESS detail EraseResidue A: %u stale pixels right of the text end\n", uInk );
+	REG_CHECK( uInk == 0, "EraseResidue" );
+	rcProbe.left = 10;
+	rcProbe.right = 10 + (int)uWabcef;
+	REG_CHECK( CountInkPixels( pEditor, rcView, rcProbe ) > 0, "EraseResidue" );   // the remaining text still renders
+	delete pEditor;
+	PumpMessages();
+
+	// B) a picture deleted right after the text: everything right of the
+	//    surviving "abc" must be blank again (the picture is 240 px wide)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( MakeImagePath( _T("Image\\7cpt.bMp"), szPathBmp, MAX_PATH ), "EraseResidue" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "EraseResidue" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "EraseResidue" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathBmp ) ), "EraseResidue" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "EraseResidue" );
+	rcProbe.left = 10 + (int)uWabc + 4;
+	rcProbe.right = 10 + 300;
+	rcProbe.top = 10;
+	rcProbe.bottom = 10 + 150;
+	REG_CHECK( CountInkPixels( pEditor, rcView, rcProbe ) > 0, "EraseResidue" );   // the picture is there
+	ClickInView( pEditor, 10 + (int)uWabc + 1, 10 + 4 );   // caret between "abc" and the picture
+	SendKeyDown( pEditor, VK_DELETE );                      // picture gone
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 1, "EraseResidue" );
+	uInk = CountInkPixels( pEditor, rcView, rcProbe );
+	if ( uInk )
+		printf( "HMEditor: REGRESS detail EraseResidue B: %u stale pixels right of the text\n", uInk );
+	REG_CHECK( uInk == 0, "EraseResidue" );
+	delete pEditor;
+	PumpMessages();
+
+	// C) the whole content erased through ClearAllContent: the view is blank
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("hello world") ), "EraseResidue" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("\r\nsecond line") ), "EraseResidue" );
+	rcProbe = rcView;
+	REG_CHECK( CountInkPixels( pEditor, rcView, rcProbe ) > 0, "EraseResidue" );
+	pGateway->ClearAllContent();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "EraseResidue" );
+	uInk = CountInkPixels( pEditor, rcView, rcProbe, &rcInk );
+	if ( uInk )
+		printf( "HMEditor: REGRESS detail EraseResidue C: %u stale pixels after ClearAllContent, bbox (%d,%d)-(%d,%d)\n",
+			uInk, rcInk.left, rcInk.top, rcInk.right, rcInk.bottom );
+	REG_CHECK( uInk == 0, "EraseResidue" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2324,6 +2485,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "InlinePic",         TestCase_InlinePic },         // pictures flow inline; no room means their own line
 	{ "CaretFocusSwitch",  TestCase_CaretFocusSwitch },  // focus switch hides previous holder's caret
 	{ "ReadOnlyGate",      TestCase_ReadOnlyGate },      // SetReadOnly: typing blocked at the sink, no caret, copy/append work
+	{ "EraseResidue",      TestCase_EraseResidue },      // doc/Design.md open item: a vacated area is painted back to background
 };
 
 int main() {
