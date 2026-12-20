@@ -259,6 +259,7 @@ TxtSeg 的段式断行（2026-10 落地，R15/R16 锁定）:
                                                          src/PickEngineStateMoveStuffObj.cpp:347-361
                 Drop 侧 HMEditorDropTarget + CFDropTargetBase 派生三个 target：
                 CCFHMEditorJsonDropTarget / CCFUnicodeTextDropTarget / CCFTextDropTarget
+                （三入口在只读下直接 DROPEFFECT_NONE）
                                                                 src/HMEditorGateway.cpp:70-72
 ```
 

@@ -6,6 +6,7 @@
 #include "HMEditorPickEngine.h"
 #include "HMEditorLayoutEngine.h"
 #include "HMEditorCaretEngine.h"
+#include "HMEditorCfgParam.h"
 #include "PositionObj.h"
 #include <assert.h>
 
@@ -23,7 +24,14 @@ HRESULT HMEditorDropTarget::Drop( IDataObject* pDataObject, ULONG grfKeyState, P
 	HRESULT hRes;
 	cfdroptarget_container_type::iterator itDropTarget, iendDropTarget;
 	BOOL bEatEvent = FALSE;
-	
+
+	// read-only: refuse before touching the data object (a disabled input
+	// box takes no drops, internal drags included)
+	if ( m_pEditorRoot->m_pEditorCfgParam->IsReadOnly() ) {
+		*pdwEffect = DROPEFFECT_NONE;
+		return S_OK;
+	}
+
 	if ( m_pEditorRoot->m_pEditorPickEngine->IsInDragDropMode() ) {
 		POINT ptInClient;
 		POINT ptInCanvas;
@@ -66,7 +74,14 @@ HRESULT HMEditorDropTarget::DragEnter(IDataObject* pDataObject, ULONG grfKeyStat
 	BOOL bEatFlag = FALSE;
 	HRESULT hResEat;
 	ULONG dwEffectEat;
-	
+
+	// read-only: refuse before touching the data object (a disabled input
+	// box takes no drops, internal drags included)
+	if ( m_pEditorRoot->m_pEditorCfgParam->IsReadOnly() ) {
+		*pdwEffect = DROPEFFECT_NONE;
+		return S_OK;
+	}
+
 	iendDropTarget = m_containerCFDropTargets.end();
 	for ( itDropTarget = m_containerCFDropTargets.begin(); itDropTarget!=iendDropTarget; ++itDropTarget ) {
 		hRes = (*itDropTarget)->DragEnter( m_pEditorRoot, pDataObject, grfKeyState, pMouseInScreen, pdwEffect, &bEatEvent );
@@ -115,7 +130,14 @@ HRESULT HMEditorDropTarget::DragOver(ULONG grfKeyState, POINTL pMouseInScreen, U
 	HRESULT hRes;
 	cfdroptarget_container_type::iterator itDropTarget, iendDropTarget;
 	BOOL bEatEvent = FALSE;
-	
+
+	// read-only: refuse before touching the data object (a disabled input
+	// box takes no drops, internal drags included)
+	if ( m_pEditorRoot->m_pEditorCfgParam->IsReadOnly() ) {
+		*pdwEffect = DROPEFFECT_NONE;
+		return S_OK;
+	}
+
 	if ( m_pEditorRoot->m_pEditorPickEngine->IsInDragDropMode() ) {
 		POINT ptInClient;
 		POINT ptInCanvas;

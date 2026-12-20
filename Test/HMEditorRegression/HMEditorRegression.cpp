@@ -29,6 +29,7 @@
 #include "HMEditor.h"
 #include "HMEditorGateway.h"
 #include "HMEditorMisc.h"
+#include "DragDrop/HMEditorDropTarget.h"
 #include "PositionObj.h"
 #include "FontDepository.h"
 #include "StuffObjPicGdiplus.h"
@@ -2217,13 +2218,15 @@ static BOOL TestCase_CaretFocusSwitch() {
 // area) keep working; clearing read-only makes typing work again. Slice 2:
 // read-only has no caret at all - entering it drops the current one at
 // once, a click raises none. Slice 3: commands execute but are not cached
-// while read-only. Later slice: drops are refused.
+// while read-only. Slice 4: the drop target refuses while read-only.
 static BOOL TestCase_ReadOnlyGate() {
 	HMEditor* pEditor = NULL;
 	HMEditorGateway* pGateway = NULL;
 	PosObjBase* pPosObj = NULL;
 	const StuffObjBase* pStuffObjHit = NULL;
 	unsigned int uCount = 0;
+	ULONG dwEffect = DROPEFFECT_COPY;
+	POINTL ptlZero = { 0, 0 };
 	std::basic_string< TCHAR > tstrText;
 
 	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
@@ -2249,6 +2252,14 @@ static BOOL TestCase_ReadOnlyGate() {
 	ClickInView( pEditor, 10 + 1, 10 + 4 );
 	REG_CHECK( !pGateway->CreateCurCaretPosObj( &pPosObj ), "ReadOnlyGate" );
 	REG_CHECK( !pGateway->IsPhyCaretVisible(), "ReadOnlyGate" );
+
+	// 1c) the drop target refuses while read-only, before it even looks at
+	//     the data object (so a NULL one is safe here)
+	pGateway->GetDropTarget()->DragEnter( NULL, 0, ptlZero, &dwEffect );
+	REG_CHECK( dwEffect == DROPEFFECT_NONE, "ReadOnlyGate" );
+	dwEffect = DROPEFFECT_COPY;
+	pGateway->GetDropTarget()->DragOver( 0, ptlZero, &dwEffect );
+	REG_CHECK( dwEffect == DROPEFFECT_NONE, "ReadOnlyGate" );
 
 	// 2) host-side append without a caret (the Demo's message path) works
 	uCount = pGateway->GetStuffObjCount();
