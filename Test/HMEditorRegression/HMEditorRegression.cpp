@@ -2451,6 +2451,112 @@ static BOOL TestCase_EraseResidue() {
 	return TRUE;
 }
 
+// R28: kinsoku, the CJK line-breaking rules Design.md deferred. (A) the
+// line-start rule: a closing punctuation that would open the next line
+// pushes the character before it down - the full-width comma never sits at
+// the start of line 2. (B) the line-end rule: an opening punctuation is
+// never left at the end of a line - the full-width left parenthesis takes
+// the content after it down. Both are pinned with the pixel probe: the
+// cell the punctuation (or the pushed character) would have occupied on
+// line 1 is blank, the line count is right and line 2 carries the pushed
+// content.
+static BOOL TestCase_Kinsoku() {
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	std::basic_string< TCHAR > tstrText;
+	unsigned int uLineH = 0;          // height of one line
+	unsigned int uCharsPerLine = 0;   // how many CJK cells fit on a line
+	unsigned int uWC = 0;             // width of one CJK cell
+	unsigned int uK = 0;
+	unsigned int uInk = 0;
+	BOOL bOK = TRUE;
+	RECT rcView = { 10, 10, 310, 160 };
+	RECT rcProbe = { 0, 0, 0, 0 };
+	const TCHAR chYi = (TCHAR)0x4E00;      // a CJK ideograph: a full cell of ink
+	const TCHAR chComma = (TCHAR)0xFF0C;   // full-width comma: closing punctuation
+	const TCHAR chParen = (TCHAR)0xFF08;   // full-width left parenthesis: opening punctuation
+	const TCHAR chQi = (TCHAR)0x4E03;      // content after the parenthesis
+
+	// self-calibration: the cell width, and how many cells a 300-wide
+	// editor keeps on one line (grow the run until the height doubles)
+	uWC = MeasureTxtWidth( std::basic_string< TCHAR >( 1, chYi ) );
+	REG_CHECK( uWC > 0, "Kinsoku" );
+	for ( uK = 1; uK < 24; ++uK ) {
+		pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+		pGateway = pEditor->GetGateway();
+		bOK = InsertTextAtCaret( pGateway, std::basic_string< TCHAR >( uK, chYi ).c_str() );
+		pGateway->FlushPendingLayout();
+		if ( uLineH == 0 )
+			uLineH = pGateway->GetCurAllStuffObjTotalHeight();
+		if ( bOK && ( pGateway->GetCurAllStuffObjTotalHeight() == uLineH ) )
+			uCharsPerLine = uK;
+		delete pEditor;
+		PumpMessages();
+		REG_CHECK( bOK, "Kinsoku" );
+		if ( uCharsPerLine != uK )
+			break;
+	}
+	REG_CHECK( uCharsPerLine >= 3, "Kinsoku" );   // room to push a character down and still see it
+
+	// A) K cells + comma + two cells: line 1 holds K-1 cells (the last one is
+	//    pushed down with the comma), line 2 is "cell comma cell"
+	tstrText.assign( uCharsPerLine, chYi );
+	tstrText += chComma;
+	tstrText += chQi;
+	tstrText += chYi;
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, tstrText.c_str() ), "Kinsoku" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uLineH * 2, "Kinsoku" );
+	rcProbe.left = 10;
+	rcProbe.right = 10 + (int)uWC;
+	rcProbe.top = 10;
+	rcProbe.bottom = 10 + (int)uLineH;
+	REG_CHECK( CountInkPixels( pEditor, rcView, rcProbe ) > 0, "Kinsoku" );   // line 1 has text
+	rcProbe.left = 10 + (int)( uCharsPerLine - 1 ) * (int)uWC;               // the pushed cell: blank now
+	rcProbe.right = 10 + (int)uCharsPerLine * (int)uWC;
+	uInk = CountInkPixels( pEditor, rcView, rcProbe );
+	if ( uInk )
+		printf( "HMEditor: REGRESS detail Kinsoku A: %u pixels in the pushed cell of line 1\n", uInk );
+	REG_CHECK( uInk == 0, "Kinsoku" );
+	rcProbe.left = 10;                                                        // line 2: the pushed cell, then the comma
+	rcProbe.right = 10 + (int)uWC * 2;
+	rcProbe.top = 10 + (int)uLineH;
+	rcProbe.bottom = 10 + (int)uLineH * 2;
+	REG_CHECK( CountInkPixels( pEditor, rcView, rcProbe ) > 0, "Kinsoku" );
+	delete pEditor;
+	PumpMessages();
+
+	// B) K-1 cells + "(" + two cells: without the rule the parenthesis would
+	//    complete line 1; with it, line 1 holds K-1 cells and line 2 is "( cell cell"
+	tstrText.assign( uCharsPerLine - 1, chYi );
+	tstrText += chParen;
+	tstrText += chQi;
+	tstrText += chYi;
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, tstrText.c_str() ), "Kinsoku" );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uLineH * 2, "Kinsoku" );
+	rcProbe.left = 10 + (int)( uCharsPerLine - 1 ) * (int)uWC;               // where "(" would have sat: blank
+	rcProbe.right = 10 + (int)uCharsPerLine * (int)uWC;
+	rcProbe.top = 10;
+	rcProbe.bottom = 10 + (int)uLineH;
+	uInk = CountInkPixels( pEditor, rcView, rcProbe );
+	if ( uInk )
+		printf( "HMEditor: REGRESS detail Kinsoku B: %u pixels in the line-1 cell after the text\n", uInk );
+	REG_CHECK( uInk == 0, "Kinsoku" );
+	rcProbe.left = 10;                                                        // line 2: "(" then the content
+	rcProbe.right = 10 + (int)uWC * 2;
+	rcProbe.top = 10 + (int)uLineH;
+	rcProbe.bottom = 10 + (int)uLineH * 2;
+	REG_CHECK( CountInkPixels( pEditor, rcView, rcProbe ) > 0, "Kinsoku" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2486,6 +2592,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "CaretFocusSwitch",  TestCase_CaretFocusSwitch },  // focus switch hides previous holder's caret
 	{ "ReadOnlyGate",      TestCase_ReadOnlyGate },      // SetReadOnly: typing blocked at the sink, no caret, copy/append work
 	{ "EraseResidue",      TestCase_EraseResidue },      // doc/Design.md open item: a vacated area is painted back to background
+	{ "Kinsoku",           TestCase_Kinsoku },           // CJK kinsoku: a closing punct never opens a line, an opening one never ends it
 };
 
 int main() {

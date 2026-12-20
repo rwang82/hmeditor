@@ -237,7 +237,9 @@ Ctrl+C/V/X → WMPClipboard 置 m_bEatWndMsg → HMEditorDoCopy/DoPaste/DoCut
 TxtSeg 的段式断行（2026-10 落地，R15/R16 锁定）:
   Common/TxtBreaker::Break → deque<TxtBreakSeg>，缓存在 CStuffObjTxtSeg::m_containerSeg
                                               （_UpdateAllCharWidth 内重建，StuffObjTxtSeg.cpp:235-289）
-    段分类规则（SPACE / CJK / WORD）与取舍见 Design.md §6
+    段分类规则（SPACE / CJK / WORD / PUNCT）与取舍见 Design.md §6；禁则（PUNCT 段的两个标志）
+    落在两处：`_CreateLocationMetaData` 里推移（回退本次填充的最后一段）与前瞻，
+    `_IsNeedNewCanvasLine` 里按两段算宽度——保证协商循环在吃之前就换行（R28 Kinsoku）
   CStuffObjTxtSeg::_CreateLocationMetaData                                  StuffObjTxtSeg.cpp:706
     贪心整段填充；整段放不下 → 逐字符应急填充（行首强制放入首字）
 ```

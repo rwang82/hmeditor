@@ -7,21 +7,27 @@
 // break-opportunity model. A SPACE run merges into one segment (the
 // half-width and ideographic spaces, and the zero-width space U+200B as a
 // break point of no width), each CJK character is a segment of its own
-// (breakable on both sides), and every other run (latin words, digits,
-// punctuation, surrogate pairs) is one atomic segment a line never breaks
-// inside, except through the emergency character fallback of the layout
-// consumer.
+// (breakable on both sides), each CJK / full-width punctuation is a segment
+// of its own carrying its kinsoku flags (must not start a line / must not
+// end a line; the layout consumer honours them by pushing the preceding
+// character down or by taking the following content along), and every other
+// run (latin words, digits, ASCII punctuation, surrogate pairs) is one
+// atomic segment a line never breaks inside, except through the emergency
+// character fallback of the layout consumer.
 //
 enum ENUMTXTSEGKIND {
 	TXTSEGKIND_SPACE = 0,
 	TXTSEGKIND_CJK,
 	TXTSEGKIND_WORD,
+	TXTSEGKIND_PUNCT,
 };
 //
 struct TxtBreakSeg {
 	unsigned int m_uCharBegin;   // index of the first TCHAR of the segment
 	unsigned int m_uCharEnd;     // one past the last TCHAR of the segment
 	ENUMTXTSEGKIND m_eKind;
+	BOOL m_bNoLineStart;         // kinsoku: a closing punctuation, must not open a line
+	BOOL m_bNoLineEnd;           // kinsoku: an opening punctuation, must not end a line
 };
 //
 class TxtBreaker {
@@ -41,6 +47,8 @@ public:
 private:
 	static BOOL _IsSpaceChar( unsigned int uCodePoint );
 	static BOOL _IsCjkChar( unsigned int uCodePoint );
+	static BOOL _IsPunctNoLineStart( unsigned int uCodePoint );
+	static BOOL _IsPunctNoLineEnd( unsigned int uCodePoint );
 };
 
 #endif //__TXTBREAKER_H__

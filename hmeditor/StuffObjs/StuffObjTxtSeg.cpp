@@ -711,6 +711,9 @@ BOOL CStuffObjTxtSeg::_CreateLocationMetaData( unsigned int uLineNum, unsigned i
 	unsigned int uLenSeg;
 	unsigned int uLenFill;
 	unsigned int uCharPosStart = m_uNumCharLocation;
+	unsigned int uSegPlaced = 0;      // whole segments placed on this line slice
+	unsigned int uLastSegBegin = 0;   // the last whole segment placed: its first char
+	unsigned int uLastSegLen = 0;     // ... and its width
 	BOOL bLocation = FALSE;
 	BOOL bFilled;
 	TxtSegMetaData* pTxtSegMetaData = NULL;
@@ -722,20 +725,47 @@ BOOL CStuffObjTxtSeg::_CreateLocationMetaData( unsigned int uLineNum, unsigned i
 	// CJK character is a segment of its own, which keeps CJK text
 	// per-character breaking. a WORD wider than the canvas falls back to
 	// per-character filling at a line start (the emergency path below).
+	// kinsoku: a closing punctuation that would open the next line pushes
+	// the last segment placed here down with it, and an opening punctuation
+	// is placed only together with the segment after it.
 	while ( m_uNumCharLocation < uCharCount ) {
 		pSeg = &m_containerSeg[ m_uSegLocation ];
 
 		if ( m_uNumCharLocation == pSeg->m_uCharBegin ) {
 			uLenSeg = m_containerSegWidth[ m_uSegLocation ];
+			// kinsoku, the line-end rule: an opening punctuation must not be
+			// left at the end of a line - it goes down with the segment after
+			// it unless both fit here (or nothing follows it in this run)
+			if ( pSeg->m_bNoLineEnd && ( m_uSegLocation + 1 < m_containerSeg.size() )
+				&& ( uLenSum + uLenSeg + m_containerSegWidth[ m_uSegLocation + 1 ] > uSpaceOffer )
+				&& ( ( uLenSum != 0 ) || ( uPosStart != 0 ) ) )
+				break;
 			if ( uLenSum + uLenSeg <= uSpaceOffer ) {
 				uLenSum += uLenSeg;
 				m_uNumCharLocation = pSeg->m_uCharEnd;
 				++m_uSegLocation;
 				bLocation = TRUE;
+				uLastSegBegin = pSeg->m_uCharBegin;
+				uLastSegLen = uLenSeg;
+				++uSegPlaced;
 				continue;
 			}
-			if ( ( uLenSum != 0 ) || ( uPosStart != 0 ) )
-				break;   // the segment belongs to the next line (_IsNeedNewCanvasLine asks for it)
+			if ( ( uLenSum != 0 ) || ( uPosStart != 0 ) ) {
+				// kinsoku, the line-start rule: a closing punctuation must not
+				// open the next line - push the last segment placed here down
+				// with it, but only while something else stays on the line, or
+				// on a fresh line where the forced-first-character fallback
+				// below re-places the pushed character (never a zero-width slice)
+				if ( pSeg->m_bNoLineStart && ( ( uSegPlaced >= 2 ) || ( uPosStart == 0 ) ) ) {
+					uLenSum -= uLastSegLen;
+					m_uNumCharLocation = uLastSegBegin;
+					--m_uSegLocation;
+					--uSegPlaced;
+					if ( uSegPlaced == 0 )
+						bLocation = FALSE;
+				}
+				break;   // the rest belongs to the next line (_IsNeedNewCanvasLine asks for it)
+			}
 			// a fresh line and a segment wider than it: fall through and
 			// fill the segment one character at a time
 		}
@@ -753,6 +783,7 @@ BOOL CStuffObjTxtSeg::_CreateLocationMetaData( unsigned int uLineNum, unsigned i
 		uLenSum += uLenFill;
 		if ( bFilled )
 			bLocation = TRUE;
+		uSegPlaced = 0;   // an emergency-filled segment is not a push-down candidate
 		if ( m_uNumCharLocation == pSeg->m_uCharEnd )
 			++m_uSegLocation;   // the segment completed - go on with the next one
 		else
@@ -788,11 +819,22 @@ BOOL CStuffObjTxtSeg::_IsNeedNewCanvasLine( unsigned int uCurPosStart, unsigned 
 
 	// a segment still being filled asks for room for its next character;
 	// one at its beginning asks for its whole width, which is what keeps
-	// a WORD unbroken: it goes to the next line rather than splitting here
-	if ( m_uNumCharLocation == pSeg->m_uCharBegin )
+	// a WORD unbroken: it goes to the next line rather than splitting here.
+	// kinsoku: the pair constraints are priced in here too, so a line that
+	// cannot honour them is left BEFORE the fill runs - a segment followed
+	// by a closing punctuation needs room for both (the fill pushes the last
+	// segment down when several were placed in one slice; this covers the
+	// re-entry after that push), and an opening punctuation needs room for
+	// the segment after it as well
+	if ( m_uNumCharLocation == pSeg->m_uCharBegin ) {
 		uLenNeeded = m_containerSegWidth[ m_uSegLocation ];
-	else
+		if ( m_uSegLocation + 1 < m_containerSeg.size() ) {
+			if ( m_containerSeg[ m_uSegLocation + 1 ].m_bNoLineStart || pSeg->m_bNoLineEnd )
+				uLenNeeded += m_containerSegWidth[ m_uSegLocation + 1 ];
+		}
+	} else {
 		uLenNeeded = m_containerCharWidth[ m_uNumCharLocation ];
+	}
 
 	return ( uCurPosStart != 0 ) && ( uLenNeeded > uSpaceOffer );
 }

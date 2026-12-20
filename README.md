@@ -83,7 +83,9 @@ storm.
 - **Segment-based line breaking** — text splits at break opportunities:
   after spaces and between CJK characters; latin words wrap whole instead
   of breaking mid-word, with a per-character emergency fallback for words
-  wider than the view.
+  wider than the view. CJK kinsoku: a closing punctuation never opens a
+  line (the character before it moves down with it), an opening one never
+  ends a line (it takes the following content down).
 - **Undo/redo** — command pattern: every mutation is a command with
   `Execute()`/`Rollback()`; bounded stack (default 200) with oldest-first
   eviction.
