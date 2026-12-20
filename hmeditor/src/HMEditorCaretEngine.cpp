@@ -6,6 +6,7 @@
 #include "HMEditorLayoutEngine.h"
 #include "HMEditorEventDefs.h"
 #include "HMEditorWndMsgSink.h"
+#include "HMEditorCfgParam.h"
 #include "HMEditorPickEngine.h"
 #include "HMEditorFocusHive.h"
 #include "HMPhyCaret.h"
@@ -143,6 +144,11 @@ void HMEditorCaretEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventPar
 			_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
 		}
 		break;
+	case HMEDITORCFGPARAM_EVENT_READONLY_CHANGE:
+		{
+			_On_HMEDITORCFGPARAM_EVENT_READONLY_CHANGE( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
+		}
+		break;
 	default:
 		break;
 	}
@@ -150,6 +156,19 @@ void HMEditorCaretEngine::Update( void* pSubject, UINT idEvent, LPARAM pEventPar
 
 void HMEditorCaretEngine::_On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
 	_UpdateCaretPos();
+}
+
+void HMEditorCaretEngine::_On_HMEDITORCFGPARAM_EVENT_READONLY_CHANGE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
+	if ( idEvent != HMEDITORCFGPARAM_EVENT_READONLY_CHANGE ) {
+		assert( FALSE );
+		return;
+	}
+	// entering read-only drops the caret at once - a disabled input box shows
+	// no blinking caret. _SetNewCaretPos itself refuses carets while the flag
+	// is set, so leaving read-only needs nothing here: the next click creates
+	// one again.
+	if ( pEventParam )
+		_SetNewCaretPos( NULL );
 }
 
 void HMEditorCaretEngine::_On_HMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
@@ -363,6 +382,16 @@ void HMEditorCaretEngine::_UpdateCaretPos() {
 }
 
 void HMEditorCaretEngine::_SetNewCaretPos( CaretObjBase* pNewCaretPos ) {
+	// a read-only editor has no caret: any new caret is dropped here and the
+	// current one is cleared through the regular path below (the phy caret
+	// goes with it). The neutral-gear bookkeeping is left alone - it belongs
+	// to the pick engine's selection state.
+	if ( m_pEditorRoot->m_pEditorCfgParam->IsReadOnly() ) {
+		if ( pNewCaretPos && ( pNewCaretPos != m_pCurCaretPos ) )
+			delete pNewCaretPos;
+		pNewCaretPos = NULL;
+	}
+
 	if ( m_uFlag & HMECEFLAG_NEUTRALGEAR ) {
 		if ( pNewCaretPos ) {
 			if ( m_pCurCaretPos != pNewCaretPos ) {

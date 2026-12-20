@@ -198,5 +198,6 @@ void HMEditorRoot::_Initial() {
 	m_pEditorCaretEngine->Register( m_pEditorPickEngine );
 	m_pEditorCfgParam->Register( m_pEditorLayoutEngine );
 	m_pEditorCfgParam->Register( m_pEditorDrawStuffObjTrigger );
+	m_pEditorCfgParam->Register( m_pEditorCaretEngine );
 
 }

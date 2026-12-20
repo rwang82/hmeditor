@@ -70,7 +70,7 @@
   │   │       Canvas->Register( CaretEngine/ViewOriginEngine )
   │   │       PickEngine->Register( CaretEngine/ViewOriginEngine )
   │   │       CaretEngine->Register( ViewOriginEngine/PickEngine )
-  │   │       CfgParam->Register( LayoutEngine/DrawStuffObjTrigger )
+  │   │       CfgParam->Register( LayoutEngine/DrawStuffObjTrigger/CaretEngine )
   │   └─ new HMEditorGateway(root)                 src/HMEditorGateway.cpp:37
   │       └─ _Init(): Canvas->Register(CanvasMonitor);
   │                   WndMsgSink->Register(EditorWndMsgHook);
@@ -418,6 +418,7 @@ virtual unsigned int GetType() = 0;   // PICOBJTYPE_BMP/GIF/GDIPLUS
 | `DATA_EVENT_INSERT_STUFFOBJ(S)`                                | `StuffObjBase*` / uIndex | LayoutEngine、DrawTrigger、CaretEngine、PickEngine |
 | `DATA_EVENT_ERASING_STUFFOBJ(S)`                               | 同上                       | 同上                                              |
 | `DATA_EVENT_ZOOMSCALE_CHANGE`                                  | —                        | 全局重排重绘                                          |
+| `CFGPARAM_EVENT_READONLY_CHANGE`                               | 新只读态 / 旧只读态        | CaretEngine（进入只读即清光标；`_SetNewCaretPos` 在只读下拒绝任何光标） |
 | `CANVAS_EVENT_UPDATERECT2VIEW_BEGIN/END`                       | rect                     | CaretEngine（END 时重画物理光标；BEGIN 无动作）          |
 | `CARETENGINE_EVENT_CARETOBJ_CHANGING/MOVE/UPDATECARETPOS`      | —                        | ViewOriginEngine、CaretMonitor                   |
 | `PICKENGINE_EVENT_STATE_CHANGED/SETPICKENDPOS/PICKENDPOS_MOVE` | —                        | CaretEngine、ViewOriginEngine                    |

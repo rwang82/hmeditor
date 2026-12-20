@@ -123,5 +123,10 @@
 // pEventParam - specify the new zoom scale.
 // pEventParam - specify the old zoom scale.
 #define HMEDITORDATA_EVENT_ZOOMSCALE_CHANGE (HMEDITOR_EVENT_BEGIN+24)
+//////////////////////////////////////////////////////////////////////////
+// event - HMEDITORCFGPARAM_EVENT_READONLY_CHANGE (subject: HMEditorCfgParam)
+// pEventParam - specify the new read-only state (TRUE / FALSE).
+// pEventParam2 - specify the old read-only state.
+#define HMEDITORCFGPARAM_EVENT_READONLY_CHANGE (HMEDITOR_EVENT_BEGIN+25)
 
 #endif //__HMEDITOREVENTDEFS_H__

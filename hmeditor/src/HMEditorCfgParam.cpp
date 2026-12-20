@@ -104,6 +104,14 @@ BOOL HMEditorCfgParam::ZoomOut() {
 	return TRUE;
 }
 
+void HMEditorCfgParam::SetReadOnly( BOOL bReadOnly ) {
+	if ( m_bReadOnly == bReadOnly )
+		return;
+	//
+	m_bReadOnly = bReadOnly;
+	Notify( HMEDITORCFGPARAM_EVENT_READONLY_CHANGE, (LPARAM)bReadOnly, (LPARAM)!bReadOnly );
+}
+
 
 BOOL HMEditorCfgParam::RegStuffObjCreator( const std::string& strDataType, fnCreateStuffObjType pfnStuffObjCreator ) {
 	if ( !pfnStuffObjCreator ) {

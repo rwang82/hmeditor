@@ -2214,11 +2214,14 @@ static BOOL TestCase_CaretFocusSwitch() {
 // WMPs, so typing, BACKSPACE and the Ctrl+V / Ctrl+X key paths cannot
 // change the document - while selection + copy and host-side inserts
 // through the Gateway (the "append" path the Demo uses for its display
-// area) keep working; clearing read-only makes typing work again. Later
-// slices add: a click raises no caret, the undo count does not grow.
+// area) keep working; clearing read-only makes typing work again. Slice 2:
+// read-only has no caret at all - entering it drops the current one at
+// once, a click raises none. Later slice: the undo count does not grow.
 static BOOL TestCase_ReadOnlyGate() {
 	HMEditor* pEditor = NULL;
 	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	const StuffObjBase* pStuffObjHit = NULL;
 	unsigned int uCount = 0;
 	std::basic_string< TCHAR > tstrText;
 
@@ -2228,6 +2231,7 @@ static BOOL TestCase_ReadOnlyGate() {
 	REG_CHECK( !pGateway->IsReadOnly(), "ReadOnlyGate" );
 	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "ReadOnlyGate" );
 	REG_CHECK( CountTextChars( pGateway ) == 3, "ReadOnlyGate" );
+	REG_CHECK( pGateway->GetCurCaretHitTestStuffObj( &pStuffObjHit ), "ReadOnlyGate" );   // a caret exists before
 
 	// 1) read-only on: a char and a BACKSPACE are dropped at the sink
 	pGateway->SetReadOnly( TRUE );
@@ -2236,6 +2240,14 @@ static BOOL TestCase_ReadOnlyGate() {
 	SendKeyDown( pEditor, VK_BACK );
 	PumpMessages();
 	REG_CHECK( CountTextChars( pGateway ) == 3, "ReadOnlyGate" );
+
+	// 1b) entering read-only dropped the caret at once, and a click in
+	//     read-only raises none (the pick engine still receives the click)
+	REG_CHECK( !pGateway->GetCurCaretHitTestStuffObj( &pStuffObjHit ), "ReadOnlyGate" );
+	REG_CHECK( !pGateway->IsPhyCaretVisible(), "ReadOnlyGate" );
+	ClickInView( pEditor, 10 + 1, 10 + 4 );
+	REG_CHECK( !pGateway->CreateCurCaretPosObj( &pPosObj ), "ReadOnlyGate" );
+	REG_CHECK( !pGateway->IsPhyCaretVisible(), "ReadOnlyGate" );
 
 	// 2) host-side append without a caret (the Demo's message path) works
 	uCount = pGateway->GetStuffObjCount();
@@ -2297,7 +2309,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "PicClamp",          TestCase_PicClamp },          // picture display cap: proportional fit, raw size survives
 	{ "InlinePic",         TestCase_InlinePic },         // pictures flow inline; no room means their own line
 	{ "CaretFocusSwitch",  TestCase_CaretFocusSwitch },  // focus switch hides previous holder's caret
-	{ "ReadOnlyGate",      TestCase_ReadOnlyGate },      // SetReadOnly: typing blocked at the sink, copy/append work
+	{ "ReadOnlyGate",      TestCase_ReadOnlyGate },      // SetReadOnly: typing blocked at the sink, no caret, copy/append work
 };
 
 int main() {

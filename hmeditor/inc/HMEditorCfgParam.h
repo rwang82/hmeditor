@@ -30,7 +30,7 @@ public:
 	BOOL IsEnterNeedCtrl() const { return m_bEnterNeedCtrl; }
 	void SetEnterNeedCtrl( BOOL bNeedCtrl ) { m_bEnterNeedCtrl = bNeedCtrl; }
 	BOOL IsReadOnly() const { return m_bReadOnly; }
-	void SetReadOnly( BOOL bReadOnly ) { m_bReadOnly = bReadOnly; }
+	void SetReadOnly( BOOL bReadOnly );
 	unsigned int GetTabStop() const { return m_uTabStop; }
 	void GetCacheTmpDirPath( string_type& tstrCacheTmpDirPath );
 	void SetCacheTmpDirPath( const string_type& tstrCacheTmpDirPath );

@@ -47,7 +47,8 @@ private:
 	void _On_HMEDITORCANVAS_EVENT_UPDATERECT2VIEW_END( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 	void _On_HMEDITORVIEW_EVENT_ATTACHWINDOW( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 	void _On_HMEDITORCANVAS_EVENT_SETVIEWLTORIGININCANVAS( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
-	
+	void _On_HMEDITORCFGPARAM_EVENT_READONLY_CHANGE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+
 private:
 	void _On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg );
 	void _On_WM_RBUTTONDOWN( HMEditorWndMsg* pWndMsg );
