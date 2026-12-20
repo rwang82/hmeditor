@@ -1,7 +1,7 @@
 # HMEditor 核心框架架构
 
 > 面向扩展开发者：各系统如何协作、每个核心基类的虚函数契约（派生类必须实现什么、  
-> 参数语义）。签名照抄自头文件，行号锚点可回溯源码。
+> 参数语义）。签名照抄自头文件；定位靠"文件名 + 函数名/类名"（不标行号——行号随改动漂移）。
 
 ## 1. 分层总览
 
@@ -56,10 +56,10 @@
 
 ```
 宿主: new HMEditor()
-  ├─ HMEditor::HMEditor()                          src/HMEditor.cpp:15
+  ├─ HMEditor::HMEditor()                          src/HMEditor.cpp
   │   ├─ new HMEditorRoot()                        逐个 new 全部组件
-  │   │   src/HMEditorRoot.cpp:27-52
-  │   │   └─ _Initial() 全部观察者注册（装配线）    src/HMEditorRoot.cpp:169-201
+  │   │   src/HMEditorRoot.cpp
+  │   │   └─ _Initial() 全部观察者注册（装配线）    src/HMEditorRoot.cpp
   │   │       Data->Register( PickEngine/LayoutEngine/CaretEngine/
   │   │                     DrawStuffObjTrigger/DrawGifEngine )
   │   │       WndMsgSink->Register( WMPMisc/WMPCursor/WMPZoomScale/PickEngine/
@@ -71,7 +71,7 @@
   │   │       PickEngine->Register( CaretEngine/ViewOriginEngine )
   │   │       CaretEngine->Register( ViewOriginEngine/PickEngine )
   │   │       CfgParam->Register( LayoutEngine/DrawStuffObjTrigger/CaretEngine/Controller )
-  │   └─ new HMEditorGateway(root)                 src/HMEditorGateway.cpp:37
+  │   └─ new HMEditorGateway(root)                 src/HMEditorGateway.cpp
   │       └─ _Init(): Canvas->Register(CanvasMonitor);
   │                   WndMsgSink->Register(EditorWndMsgHook);
   │                   CaretEngine->Register(CaretMonitor); DropTarget 注册 3 格式
@@ -79,7 +79,7 @@
   └─ Move(x,y,w,h)        → 宽度变化去抖后发 VIEW_EVENT_MOVE → LayoutEngine 首排
 
 销毁: ~HMEditorRoot 先对 7 个 Subject EraseAllRegister() 割断观察者链，
-      再逐个 delete（防悬垂分发，src/HMEditorRoot.cpp:54-167）
+      再逐个 delete（防悬垂分发，src/HMEditorRoot.cpp）
 进程收尾: HMEditorShutdown() 清图片缓存 —— 必须在 GdiplusShutdown 之前
 ```
 
@@ -104,29 +104,29 @@
 ### 3.1 字符输入（输入 'a'）
 
 ```
-宿主 WndProc → WndMsgSink->OnWndMsg(...)              Demo/Demo.cpp:466
-  → HMEditorWndMsgSink::OnWndMsg                       src/HMEditorWndMsgSink.cpp:22
+宿主 WndProc → WndMsgSink->OnWndMsg(...)              Demo/Demo.cpp
+  → HMEditorWndMsgSink::OnWndMsg                       src/HMEditorWndMsgSink.cpp
      构造 HMEditorWndMsg（含 m_bEatWndMsg/m_lRes 回写通道）→ Notify 广播
-  → HMEditorWMPKeyboardInput::Update                   src/HMEditorWMPKeyboardInput.cpp:35
-     WM_CHAR 分支 _On_WM_CHAR(:78):
-       1. FocusHive->IsIAmHere(KEYBOARD)? 非键盘焦点直接丢弃        :80
-       2. 过滤控制字符/Ctrl 组合                                    :94-146
+  → HMEditorWMPKeyboardInput::Update                   src/HMEditorWMPKeyboardInput.cpp
+     WM_CHAR 分支 _On_WM_CHAR():
+       1. FocusHive->IsIAmHere(KEYBOARD)? 非键盘焦点直接丢弃
+       2. 过滤控制字符/Ctrl 组合
        3. CaretEngine->GetCurCaretObj()->GetInsertPoint(uInsertPoint)
-          （有选区先 ExecuteCmd<CCmdDeletePickedObjs> 再取）        :150-161
-       4. new CStuffObjTxtSeg(字符, 当前 FontId/TextColor, Canvas)  :168
-       5. Controller->ExecuteCmd<CCmdInsertStuffObjArray>(...)      :171
-          → HMEditorData::InsertStuffObjs（复数：数组一次入容器）  src/HMEditorData.cpp:151
+          （有选区先 ExecuteCmd<CCmdDeletePickedObjs> 再取）
+       4. new CStuffObjTxtSeg(字符, 当前 FontId/TextColor, Canvas)
+       5. Controller->ExecuteCmd<CCmdInsertStuffObjArray>(...)
+          → HMEditorData::InsertStuffObjs（复数：数组一次入容器）  src/HMEditorData.cpp
           → Notify(INSERT_STUFFOBJS, &容器, uIndex)
-          （单数 InsertStuffObj / INSERT_STUFFOBJ 在 :112-121，不在此链路上）
+          （单数 InsertStuffObj / INSERT_STUFFOBJ 不在此链路上）
        6. 事件扇出:
           LayoutEngine 排版（委托 LineLayoutUtil 协商，见 §3.7）
           DrawStuffObjTrigger 重画受影响行（pStuffObj->Show(...)）
           CaretEngine 光标前移
 ```
 
-WM_KEYDOWN 的 BACK/DELETE/RETURN/TAB/INSERT 分支同文件 :219-453。  
+WM_KEYDOWN 的 BACK/DELETE/RETURN/TAB/INSERT 分支同文件（`_On_VK_*`）。  
 删除键特殊：先让 `pStuffObj->CreateCaretObj(...)->OnWndMsg(...)` 有机会吃消息  
-（"删整段还是删一个字符"由 CaretObj 决定，:360-377）。
+（"删整段还是删一个字符"由 CaretObj 决定）。
 
 ### 3.2 绘制与 dirty
 
@@ -135,13 +135,13 @@ WM_KEYDOWN 的 BACK/DELETE/RETURN/TAB/INSERT 分支同文件 :219-453。
         每个 Draw* 先画到内存 DC → 与视口求交:
           bUpdate2View==TRUE → 立即 BitBlt 上屏
           否则               → _AddDirtyArea(rc) 只记脏区
-                            src/HMEditorCanvas.cpp:255-277
-提交: Canvas::UpdateCanvas2View()                    src/HMEditorCanvas.cpp:649
-        → 全部脏区并集 ∩ 视口 → BitBlt 到窗口 DC     :716-743
+                            src/HMEditorCanvas.cpp
+提交: Canvas::UpdateCanvas2View()                    src/HMEditorCanvas.cpp
+        → 全部脏区并集 ∩ 视口 → BitBlt 到窗口 DC（`_UpdateRect2View`）
         → 前后发 UPDATERECT2VIEW_BEGIN/END
           （CaretEngine 只在 END 重画落在刷新区内的物理光标；BEGIN 处理为空——
-            闪烁线程只 PostMessage，贴图期间不会直接画，src/HMEditorCaretEngine.cpp:164-194）
-抑制: AddStopUpdate2ViewRefCount/Release...（批量绘制暂停上屏）:80-99
+            闪烁线程只 PostMessage，贴图期间不会直接画，src/HMEditorCaretEngine.cpp）
+抑制: AddStopUpdate2ViewRefCount/Release...（批量绘制暂停上屏）
 ```
 
 ### 3.3 选取（PickEngine 状态机）
@@ -164,18 +164,18 @@ WM_KEYDOWN 的 BACK/DELETE/RETURN/TAB/INSERT 分支同文件 :219-453。
   │                        ┌─ EPICKSTATE_MOVE_STUFFOBJ ─┐
   └──── 起终点相等/清空 ←──│  OLE DragDrop 拖放         │
                            └────────────────────────────┘
-  迁移判定: _CheckPickEngineState()  src/HMEditorPickEngine.cpp:461-474
+  迁移判定: _CheckPickEngineState()  src/HMEditorPickEngine.cpp
   差量重绘: _DrawStuffObjState() 对新旧命中集合调
-            pStuffObj->_MarkPickDistrict/_ClearPickDistrict + Show  :515-625
+            pStuffObj->_MarkPickDistrict/_ClearPickDistrict + Show
   数据联动: PickEngine 也观察 Data 的插删事件——被删对象是选区端点时收缩/取消
 ```
 
 ### 3.4 IME
 
 ```
-WndMsgSink → HMEditorWMPIME::Update                   src/HMEditorWMPIME.cpp:32
+WndMsgSink → HMEditorWMPIME::Update                   src/HMEditorWMPIME.cpp
   WM_IME_STARTCOMPOSITION / IMN_OPENCANDIDATE
-    → MoveCandiateWindow2CaretPos(:196)
+    → MoveCandiateWindow2CaretPos()
        → CurCaretObj->CalcPosition(ptInCanvas, h)     ← CaretObjBase 纯虚在此被用
        → Canvas::PointCanvas2Client
        → ImmSetCompositionWindow(CFS_POINT, 光标底部)
@@ -188,10 +188,10 @@ WndMsgSink → HMEditorWMPIME::Update                   src/HMEditorWMPIME.cpp:3
 
 ```
 Ctrl+C/V/X → WMPClipboard 置 m_bEatWndMsg → HMEditorDoCopy/DoPaste/DoCut
-复制: HMEditorDoCopy                                        src/HMEditorMisc.cpp:632
+复制: HMEditorDoCopy                                        src/HMEditorMisc.cpp
       PickEngine::GetPickRange → ::ExportDataJson(range) → CDataExportJson::Visit
       → 各对象 Accept(Visitor)（不走 CloneInRange）→ 私有 JSON 格式 + CF_UNICODETEXT 回退
-粘贴: ClipBoardPasteEngine::DoPaste     src/ClipboardPasteEngine.cpp:21
+粘贴: ClipBoardPasteEngine::DoPaste     src/ClipboardPasteEngine.cpp
         1. 按 builder 优先级遍历（Json > UnicodeText > HBITMAP）
         2. importer->CanImport2Editor()
         3. 有选区先删除
@@ -202,46 +202,47 @@ Ctrl+C/V/X → WMPClipboard 置 m_bEatWndMsg → HMEditorDoCopy/DoPaste/DoCut
 
 - 引擎**不建窗、不子类化**：宿主 WndProc 显式调 `GetWndMsgSink()->OnWndMsg(..., &bEat)`，  
   `bEat==TRUE` 时宿主不 DefWindowProc
+- 只读闸门在广播**之前**（`HMEditorWndMsgSink::OnWndMsg` → `_IsAllowedInReadOnly`）：只读期间白名单之外的消息（键盘、IME、粘贴/剪切键路径、右键……）直接丢弃——不广播也不吃掉，宿主仍可处理；白名单与宿主要自己接的 Ctrl+C 见 HMEditorAPI.md §3
 - **WMP* 系列 = hmeditor 版的 WndMsgProcessor**：不是继承一个 WMP 基类，而是若干  
   HMObserver 具体类，各认领一组消息；通用形态 = "校验焦点 → 置 m_bEatWndMsg →  
   调 Controller 命令或引擎 API"
 - 三条内部线程消息（GIF 定时器/光标闪烁；基址 `WM_USER+2026`，实际为 +2027..+2029）Post 回宿主 WndProc  
-  再进同一条广播链（Demo/Demo.cpp:550-552、:570-572 必须转发）：`WM_HMEDITOR_DRAWGIFTRIGGER /
+  再进同一条广播链（Demo/Demo.cpp 必须转发）：`WM_HMEDITOR_DRAWGIFTRIGGER /
   WM_HMEDITOR_PHYCARET_BLINK1FRAME / WM_HMEDITOR_PHYCARET_DRAW2ORIGIN`
 - 光标闪烁规则（R32）：只为键盘焦点持有者闪烁（`_IsPhyCaretWanted`：FocusHive + 宿主覆盖位），每次光标移动/重建重新裁定；键盘焦点切换统一走 `FocusEngine::TakeKeyboardFocus()`（点击路径与 `Gateway::HoldKeyboardInputFocus` 共用），它重新裁定前一个持有者与本实例的两边光标
 - 修饰键（Shift / Ctrl）读取统一经 `GetAsyncKeyStateOverride`（HMEditorMisc.h：先查测试覆盖表，再回退 `::GetAsyncKeyState`）；回归 harness 用导出 `HMEditorSetKeyStateOverride` 注入按住/放开
-- 双编辑器路由策略见 Demo/Demo.cpp:511-580：键盘/IME 只发给 KEYBOARD 焦点拥有者（输出框是只读显示区：它成为持有者时宿主自己应答 Ctrl+C / Ctrl+A，其余吞掉），  
+- 双编辑器路由策略见 Demo/Demo.cpp：键盘/IME 只发给 KEYBOARD 焦点拥有者（输出框是只读显示区：它成为持有者时宿主自己应答 Ctrl+C / Ctrl+A，其余吞掉），  
   鼠标/焦点/GIF 广播给全部
 
 ### 3.7 排版（LayoutEngine 委托 LineLayoutUtil；TxtSeg 按 TxtBreaker 断段）
 
 ```
-触发: Data 插删 / 缩放变化 / View MOVE → LayoutEngine::Update 分发     src/HMEditorLayoutEngine.cpp:642
-      _OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS(:713) / _INSERT_STUFFOBJ(:760)
-      _OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE(:892) / _OnHMEDITORVIEW_EVENT_MOVE(:681) 等
-重排: HMEditorLayoutEngine::_CalcStuffObjPosition(container)                  :445
-        → _Clear() 清旧行表（LineLayoutUtil::Clear）                           :626
-        → 逐对象 _CalcNewStuffObjPosition(pStuffObj, 画布宽)                  :150
-          → LineLayoutUtil::CalcStuffObjPosition(obj, root, 画布宽, 缩放, 行表)   :153
+触发: Data 插删 / 缩放变化 / View MOVE → LayoutEngine::Update 分发     src/HMEditorLayoutEngine.cpp
+      _OnHMEDITORDATA_EVENT_INSERT_STUFFOBJS() / _INSERT_STUFFOBJ()
+      _OnHMEDITORDATA_EVENT_ZOOMSCALE_CHANGE() / _OnHMEDITORVIEW_EVENT_MOVE() 等
+重排: HMEditorLayoutEngine::_CalcStuffObjPosition(container)
+        → _Clear() 清旧行表（LineLayoutUtil::Clear）
+        → 逐对象 _CalcNewStuffObjPosition(pStuffObj, 画布宽)
+          → LineLayoutUtil::CalcStuffObjPosition(obj, root, 画布宽, 缩放, 行表)
             （Common/LineLayoutUtil.h：纯静态工具——编辑器行表与"消息块内部布局"
               共用同一份 offer / new-line / eat 舞蹈与行表簿记）
 
-一行内的协商（Common/LineLayoutUtil.cpp:28-41）:
+一行内的协商（Common/LineLayoutUtil.cpp）:
   _ReleaseSpace() 清上次布局 → _SetZoomScale(缩放, root)
   while _IsNeedMoreSpace(&uSpaceNeed):
       _IsNeedNewCanvasLine(uPosStart, uSpaceOffer, uSpaceNeed)? → PushBackNewLine()
-      _EatSpace(uLineIndex, uPosStart, uSpaceOffer, &uSpaceEat)             src/StuffObjBase.cpp:130
+      _EatSpace(uLineIndex, uPosStart, uSpaceOffer, &uSpaceEat)             src/StuffObjBase.cpp
         → _CreateLocationMetaData(...)  对象回吐 uSpaceEat（吃不完 = 下轮要新行）
   行表 = deque<CanvasLineInfo>；GetLineCount / GetLineTopPositon / GetTotalHeight /
   LineInfo2LineIndex 供 HitTest、光标定位、滚动、选取统一查询
 
 TxtSeg 的段式断行（2026-10 落地，R15/R16 锁定）:
   Common/TxtBreaker::Break → deque<TxtBreakSeg>，缓存在 CStuffObjTxtSeg::m_containerSeg
-                                              （_UpdateAllCharWidth 内重建，StuffObjTxtSeg.cpp:235-289）
+                                              （_UpdateAllCharWidth 内重建，StuffObjTxtSeg.cpp）
     段分类规则（SPACE / CJK / WORD / PUNCT）与取舍见 Design.md §6；禁则（PUNCT 段的两个标志）
     落在两处：`_CreateLocationMetaData` 里推移（回退本次填充的最后一段）与前瞻，
     `_IsNeedNewCanvasLine` 里按两段算宽度——保证协商循环在吃之前就换行（R28 Kinsoku）
-  CStuffObjTxtSeg::_CreateLocationMetaData                                  StuffObjTxtSeg.cpp:706
+  CStuffObjTxtSeg::_CreateLocationMetaData                                  StuffObjTxtSeg.cpp
     贪心整段填充；整段放不下 → 逐字符应急填充（行首强制放入首字）
 ```
 
@@ -249,26 +250,26 @@ TxtSeg 的段式断行（2026-10 落地，R15/R16 锁定）:
 
 ```
 导出（访问者）: Gateway::ExportDataJson(range) → ::ExportDataJson → CDataExportJson::Visit(pStuffObj)
-                → pStuffObj->Accept(this)，每种对象自己输出        DataExport/DataExportJson.cpp:17
+                → pStuffObj->Accept(this)，每种对象自己输出        DataExport/DataExportJson.cpp
                 基类 HMEditorDataExportBase 只有纯虚 Visit；要出别的格式（xml / 二进制）：
                 派生 CDataExportXXX，并给 StuffObjBase 加对应 Accept(CDataExportXXX*) 虚函数
                 只携带 string / image / tab / linefeed；自定义对象默认不参与（Accept 空体）
 导入:            HMEditorDataImportBase 派生三个：DataImportJson / DataImportRawTextT / DataImportHBITMAP
                 剪贴板适配 ClipBoardDataImportBuilder{Json,UnicodeText,HBITMAP}，粘贴按此优先级遍历
-                CanImport2Editor → DoImport2Editor（流程见 §3.5）     src/HMEditorMisc.cpp:603-627
+                CanImport2Editor → DoImport2Editor（流程见 §3.5）     src/HMEditorMisc.cpp
                 JSON 导入的对象工厂按类型注册（fnCreateStuffObjType，内置四个见 API 文档 §9）
 拖放（OLE）:     Drag 侧 HMEditorDragData(IDataObject) / HMEditorDropSource(IDropSource)
                 / HMEditorEnumFormateEtc(IEnumFORMATETC)，仅提供私有 JSON 格式
-                                                         src/PickEngineStateMoveStuffObj.cpp:347-361
+                                                         src/PickEngineStateMoveStuffObj.cpp
                 Drop 侧 HMEditorDropTarget + CFDropTargetBase 派生三个 target：
                 CCFHMEditorJsonDropTarget / CCFUnicodeTextDropTarget / CCFTextDropTarget
                 （三入口在只读下直接 DROPEFFECT_NONE）
-                                                                src/HMEditorGateway.cpp:70-72
+                                                                src/HMEditorGateway.cpp
 ```
 
 ## 4. 核心基类虚函数契约（扩展点）
 
-### 4.1 StuffObjBase —— 内容对象根类（inc/StuffObjBase.h:25）
+### 4.1 StuffObjBase —— 内容对象根类（inc/StuffObjBase.h）
 
 **公开纯虚（必须实现）**
 
@@ -284,7 +285,7 @@ TxtSeg 的段式断行（2026-10 落地，R15/R16 锁定）:
 | 签名                                                                                                                                                                 | 语义                                                                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `virtual void _DeleteLocationMetaData( void* pMetaData ) = 0;`                                                                                                     | 释放 `_CreateLocationMetaData` 产出的行级布局元数据                                                                                                                 |
-| `virtual BOOL _CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData ) = 0;` | **排版回调**：排版时经 `StuffObjBase::_EatSpace`（src/StuffObjBase.cpp:130）调用，舞蹈本体在 `LineLayoutUtil::CalcStuffObjPosition`（§3.7）。uLineNum=行号；uPosStart=行内起始 x；uSpaceOffer=本行剩余可用宽。经 `uSpaceEat` 回吐实际吃掉的宽（吃不完=要折行）；`ppMetaData` 输出行级元数据（如 TxtSeg 记录本行放了哪些字符） |
+| `virtual BOOL _CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData ) = 0;` | **排版回调**：排版时经 `StuffObjBase::_EatSpace`（src/StuffObjBase.cpp）调用，舞蹈本体在 `LineLayoutUtil::CalcStuffObjPosition`（§3.7）。uLineNum=行号；uPosStart=行内起始 x；uSpaceOffer=本行剩余可用宽。经 `uSpaceEat` 回吐实际吃掉的宽（吃不完=要折行）；`ppMetaData` 输出行级元数据（如 TxtSeg 记录本行放了哪些字符） |
 | `virtual void _MarkPickDistrict( HMEditorRoot* pEditorRoot, const PosObjBase* pPosObjForward, const PosObjBase* pPosObjBackward, BOOL& bStateChanged ) = 0;`       | 选区 [forward,backward] 与本对象求交，标记内部被选区间（TxtSeg 记字符区间）；`bStateChanged` 回写是否变化（供差量重绘）                                                                       |
 | `virtual void _ClearPickDistrict() = 0;`                                                                                                                           | 清选取标记并恢复普通显示                                                                                                                                            |
 | `virtual void _SetZoomScale( unsigned int uZoomScale, HMEditorRoot* pEditorRoot ) = 0;`                                                                            | 缩放变化时重建内部度量（字体/图片尺寸）                                                                                                                                    |
@@ -313,7 +314,7 @@ TxtSeg 的段式断行（2026-10 落地，R15/R16 锁定）:
 CStuffObjLineFeed / CStuffObjTab`（hmeditor/StuffObjs/）、`CStuffObjLinkAddr`
 （Demo/OutSideStuffObjs/，继承 `CStuffObjTxtSeg`、只覆写 Show/GetType/点选等，证明可在 DLL 外扩展）。
 
-### 4.2 CaretObjBase —— 逻辑光标（inc/CaretObjBase.h:9）
+### 4.2 CaretObjBase —— 逻辑光标（inc/CaretObjBase.h）
 
 构造注入 `HMEditorRoot*` + `uXPosHitTest`（命中 x）。核心接口全纯虚（必须实现）：
 
@@ -326,12 +327,12 @@ CStuffObjLineFeed / CStuffObjTab`（hmeditor/StuffObjs/）、`CStuffObjLinkAddr`
 | `virtual BOOL GetHitStuffObjId( unsigned int& uStuffObjId ) = 0;`                              | 光标命中的 StuffObj id                                                                                                             |
 | `virtual PosObjBase* CreatePosObj() = 0;`                                                      | 把光标位置固化成 PosObj（调用方 delete）                                                                                                   |
 | `virtual BOOL _MoveStep( ENUMDIRECTIONTYPE eDirection ) = 0;`（private，friend CaretEngine）      | 左右方向键步进（EDIRECTION_FORWARD/BACKWORD）                                                                                          |
-| `virtual void OnWndMsg( HWND, message, wParam, lParam, long* plFlag )`（**带默认体**）               | CaretObj 参与当前键盘消息：`*plFlag` 置 `CARETOBJ_OWMFLAG_EATWNDMSG` 吃掉消息（TxtSeg 用于决定"删整段还是删一个字符"，src/HMEditorWMPKeyboardInput.cpp:370） |
+| `virtual void OnWndMsg( HWND, message, wParam, lParam, long* plFlag )`（**带默认体**）               | CaretObj 参与当前键盘消息：`*plFlag` 置 `CARETOBJ_OWMFLAG_EATWNDMSG` 吃掉消息（TxtSeg 用于决定"删整段还是删一个字符"，src/HMEditorWMPKeyboardInput.cpp） |
 
 派生：`CaretObjTxtSeg / CaretObjStone / CaretObjBegin`。  
 物理闪烁光标是 `HMPhyCaret`（非多态类，独立线程 XOR 闪烁）。
 
-### 4.3 PosObjBase —— 文档位置锚点（inc/PositionObj.h:11）
+### 4.3 PosObjBase —— 文档位置锚点（inc/PositionObj.h）
 
 全纯虚。文档位置的"可执行锚点"：既能量化为坐标也能直接执行插入。
 
@@ -347,7 +348,7 @@ CStuffObjLineFeed / CStuffObjTab`（hmeditor/StuffObjs/）、`CStuffObjLinkAddr`
 
 派生：`CPosObjTxtSeg / CPosObjStone / CPosObjBegin`。
 
-### 4.4 StuffObjAttributeBase —— 属性（inc/StuffObjAttributeBase.h:5）
+### 4.4 StuffObjAttributeBase —— 属性（inc/StuffObjAttributeBase.h）
 
 ```cpp
 virtual unsigned int GetType() const = 0;          // STUFFOBJATTRIBUTETYPE_FONT/_TEXT_COLOR
@@ -356,7 +357,7 @@ virtual StuffObjAttributeBase* Clone() const = 0;  // 深拷贝，调用方接�
 
 派生：`StuffObjAttriFont / StuffObjAttriTxtClr`。
 
-### 4.5 HMEditorCmdBase —— 命令（undo/redo 单元，inc/HMEditorCmdBase.h:11）
+### 4.5 HMEditorCmdBase —— 命令（undo/redo 单元，inc/HMEditorCmdBase.h）
 
 ```cpp
 virtual BOOL Execute() = 0;    // 应用：改数据（必须经 HMEditorData API，从而发事件）
@@ -378,7 +379,7 @@ Controller 的 `ExecuteCmd<cls,args...>` 负责 new 命令→执行→成功入�
 | `CCmdDeletePickedObjs` | 删当前选区 | 恢复选区（回到选区模式，无文字光标） |
 | `CCmdSetAttribute` | 批量设置字体/颜色属性 | 恢复原属性 |
 
-### 4.6 PickEngineStateBase —— 选取状态机状态（inc/HMEditorPickEngine.h:14）
+### 4.6 PickEngineStateBase —— 选取状态机状态（inc/HMEditorPickEngine.h）
 
 ```cpp
 virtual void On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent,
@@ -389,14 +390,14 @@ virtual void ReSet() = 0;
 
 派生恰好三个：`CPickEngineStateInit / PickSuccess / MoveStuffObj`（见 §3.3 状态图）。
 
-### 4.7 WndMsgSinkBase / HMObserver —— 消息与事件（inc/WndMsgSinkBase.h:12）
+### 4.7 WndMsgSinkBase / HMObserver —— 消息与事件（inc/WndMsgSinkBase.h）
 
 ```cpp
 // 消息汇（引擎与宿主窗口的边界）
 virtual LRESULT OnWndMsg( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam,
     BOOL* pbEatWndMsg ) = 0;   // *pbEatWndMsg=TRUE → 宿主不再 DefWindowProc；返回值=消息结果
 
-// 事件观察者（Common/PatternObserver.h:17）
+// 事件观察者（Common/PatternObserver.h）
 virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam,
     LPARAM pEventParam2, BOOL* pbContinue ) = 0;   // *pbContinue=FALSE 截断广播
 ```
@@ -413,7 +414,7 @@ virtual unsigned int GetType() = 0;   // PICOBJTYPE_BMP/GIF/GDIPLUS
 
 ## 5. 宿主接线（指针）
 
-接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点（Demo/Demo.cpp）：实例 `g_editorOutput` :110 / `g_editorInput` :111（Scrollable 包装）；`AttachWindow` :444 / :451；`Move` :445 / :452；输出框设只读 :448；`SetEnterNeedCtrl(FALSE)` :453；键盘/IME 只路由给焦点持有者 :511-537（输出框为持有者时只应答 Ctrl+C / Ctrl+A，:523-533；策略见 §3.6）；自定义原子对象 `CStuffObjMention`：插入按钮 :664-687、点击回调 :146-151、JSON 工厂注册在两个编辑器上 :474-475、发送时 `EnumStuffObjs` 只收集 id 做元数据 :234（芯片本身随 JSON 走）；`HMEditorShutdown()` 在 `GdiplusShutdown` 之前 :365-366。
+接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点都在 `Demo/Demo.cpp`：实例 `g_editorOutput`（上，只读显示区）/ `g_editorInput`（下）（Scrollable 包装）；`InitInstance` 里 `AttachWindow` / `Move` / 输出框 `SetReadOnly(TRUE)` / `SetEnterNeedCtrl(FALSE)` / 两个编辑器各注册 `CStuffObjMention` 的 JSON 工厂；`WndProc` 里键盘/IME 只路由给焦点持有者（输出框为持有者时只应答 Ctrl+C / Ctrl+A，其余吞掉；策略见 §3.6）、"@M" 按钮插入芯片；`_tWinMain` 消息循环结束后 `HMEditorShutdown()` 在 `GdiplusShutdown` 之前；芯片点击回调 `OnMentionClicked`；发送 `DoSend` 经 `CollectMentionIds`（`EnumStuffObjs` 回调）只收集 id 做元数据（芯片本身随 JSON 走）。
 
 ## 6. 事件总线速查（HMEditorEventDefs.h）
 

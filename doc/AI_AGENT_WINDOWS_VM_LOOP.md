@@ -142,7 +142,7 @@ echo exit %errorlevel%
 - [ ] `vswhere` 能找到 MSBuild（在 .cmd 里跑一次 `/t:Build` 看日志）。
 - [ ] 跑一遍 `run_regression.cmd`：记录基线（退出码、日志里的 passed/failed 行、耗时）。
 - [ ] 跑一遍 `run_regression.cmd ARM64 Debug`：Debug 开着断言；harness 用 SIGABRT+longjmp 兜住 assert，被中止的用例会点名 `FAIL (an assert() ...)`，看到就要查。
-- [ ] 确认回归 exe 在 ssh 会话里能跑完（hmeditor 现已全自动 26/26）；将来若有必须真实输入桌面的用例 → 按 §12 的交互式计划任务配方投桌面会话跑。
+- [ ] 确认回归 exe 在 ssh 会话里能跑完（hmeditor 现已全自动 33/33）；将来若有必须真实输入桌面的用例 → 按 §12 的交互式计划任务配方投桌面会话跑。
 - [ ] 把上面的事实（IP、路径、基线数字、必须桌面的用例）写进**你自己的记忆文件**，下次会话直接用。
 
 ## 10. 故障速查
@@ -156,7 +156,7 @@ echo exit %errorlevel%
 | 构建报 C3859 / C1076（PCH 虚拟内存不够） | 并行 / 残留的 cl.exe 和 MSBuild 节点 | `/nr:false`、`/t:` 只编需要的工程、串行；先清残留 |
 | 日志中文乱码 / grep 不到 error | GBK | `iconv -f GBK -t UTF-8`，或 `grep -a` 只找 ASCII |
 | exe 跑了但「全绿」可疑 | 构建失败后跑的是旧 exe | 先 `grep -a "error" build.log`，再信 exe |
-| `LNK1104 无法打开 hmeditor.dll` | 桌面上还跑着 Demo.exe，它占着 DLL，链接器写不了（门禁脚本只杀回归 exe，不杀 Demo） | 构建前 `taskkill /IM Demo.exe /F`——给人看的 Demo 要先关掉再重建 |
+| `LNK1104 无法打开 hmeditor.dll` | 桌面上还跑着 Demo.exe，它占着 DLL，链接器写不了（`run_regression.cmd` 本身不杀任何进程；§3 命令行里的 `taskkill` 只清回归 exe，不清 Demo） | 构建前 `taskkill /IM Demo.exe /F`——给人看的 Demo 要先关掉再重建 |
 | 刚构建完的 exe 第一跑很慢、时序测试失败 | Defender 扫描新 exe（`Sleep(15)` 实际 ~50ms） | 时序敏感的测试给慢机器留余量；单独重跑一次确认是不是偶发 |
 | `cd` 之后文件建到了别处 | Claude Code 的 Bash 工具 cwd 跨命令保持 | **所有路径用绝对路径**，或每条命令先 `cd` 到仓库根 |
 | 多行 Edit 老匹配不上 | 源文件里 tab / 空格混用 | 用 Python 按锚点切（`s.index` + 断言 count==1） |
@@ -172,7 +172,8 @@ echo exit %errorlevel%
 
 ## 12. hmeditor 实测补记（2026-12-20）
 
-- 整轮门禁（增量构建 + 25 个用例）约 **75 秒 ~ 2 分钟**（ssh 会话与桌面会话一样）。
+- **当前基线（2026-12-20 收工）**：harness 共 33 个用例（R1–R33），ssh 会话 Release / Debug 均 33/33；`regression.log` 只保留最近一次运行，本节其余数字是当天各阶段的记录（用例数当天从 22 → 33）。
+- 整轮门禁（增量构建 + 当时 25 个用例）约 **75 秒 ~ 2 分钟**（ssh 会话与桌面会话一样）。
 - **ssh 包装后的 exit code 永远是 0**（§3 那一行的末尾是 `popd`），拿不到门禁自己的退出码——结果只认
   `regression.log` 里的 `HMEditor: REGRESS summary N pass, M fail` / `REGRESS FAILED` 行；构建错误先
   `grep -a -cE "error C[0-9]+|error LNK|fatal error" regression.log`，为 0 再信 exe 的结果。
@@ -180,7 +181,7 @@ echo exit %errorlevel%
   原来用 `keybd_event`，而 ssh 会话没有输入桌面，异步键状态推不动，ssh 里确定性 22 pass / 3 fail（不是偶发）。
   **2026-12-20 已去桌面化**：引擎全部 31 处 Shift / Ctrl 判断改走 `GetAsyncKeyStateOverride()`（`HMEditorMisc.h`：先查覆盖表，
   没覆盖就 `::GetAsyncKeyState`），harness 用测试缝 `HMEditorSetKeyStateOverride( vk, 1 / -1 )` 按住 / 放开
-  （helper：`HoldModifier` / `ReleaseModifier`）。现在 **ssh 会话 Release / Debug 都是 26/26 全绿**，门禁全自动；
+  （helper：`HoldModifier` / `ReleaseModifier`）。改完当时 **ssh 会话 Release / Debug 都是 26/26 全绿**（用例当日续增至 33，同样全绿），门禁全自动；
   新用例需要修饰键时用这两个 helper，别再用 `keybd_event`。
 - **桌面会话配方（备用）**：人眼验证、或将来又出现必须真实输入桌面的用例时，用"交互式计划任务"把程序投进桌面会话
   （`qwinsta` 里 rom 已登录、运行中的 `console` 会话）。做法（文件全是临时的，用完删）：
@@ -196,9 +197,9 @@ echo exit %errorlevel%
   4. 收尾：`Unregister-ScheduledTask -TaskName hmeditor_agent_gate -Confirm:$false`，删 VM 上的 `hm_gate.txt` 与共享盘上的临时文件。
   桌面会话访问 SMB 共享不需要额外凭据（先用 `dir \\<MAC_IP>\data_windows\hmeditor > C:\Users\<SMB_USER>\hm_probe.txt` 投个探针确认）；
   **别用 Z:**（那是 Parallels 共享文件夹 `\\Mac\…`，见 §10）。前提：桌面已登录且**未锁屏**——锁屏时 `GetAsyncKeyState` 仍读到 0。
-  2026-12-20 实测：桌面会话 26/26；去桌面化之后 ssh 会话同样 26/26，此配方只在上述备用场景才需要。
+  2026-12-20 实测：桌面会话 26/26（当时用例数）；去桌面化之后 ssh 会话同样全绿，此配方只在上述备用场景才需要。
 - 复跑不重编：`pushd … && ARM64\Release\HMEditorRegression.exe > tmp_run.txt 2>&1 & popd`，Mac 侧直接读 `tmp_run.txt`，用完删。
-- **x64 门禁**（`run_regression.cmd x64`）：2026-12-20 首跑 **26/26 全绿**（首次全量编译约 2 分钟，产物在 `x64\Release\`）。Win32 平台不跑门禁。
+- **x64 门禁**（`run_regression.cmd x64`）：2026-12-20 首跑全绿（当时 26/26；首次全量编译约 2 分钟，产物在 `x64\Release\`）。Win32 平台不跑门禁。
 - **像素探针**（§8 的无头视觉验证）：harness 里已有 `CountInkPixels( pEditor, rcView, rcProbe, &rcInk )`（R27 EraseResidue）——内存 DC 走 `UpdateView` 贴图,数与画布底色不同的像素并给出墨迹包围盒,渲染期间自动藏光标。要看外观(芯片、底色、残留)直接复用它,别再自己搭。
 - **Debug 门禁**（`run_regression.cmd ARM64 Debug`，2026-12-20 跑通）：产物在 `ARM64\Debug\`，全量重编+运行约 2 分钟。
   第一次跑发现它根本跑不完：harness 的 R2 故意传 NULL 给 `InsertJsonData`，DLL 里的 `assert(FALSE)` 在 Debug 下触发 →
@@ -206,4 +207,4 @@ echo exit %errorlevel%
   处理器 + 每用例 `setjmp/longjmp`，断言中止的用例点名 `FAIL (an assert() in the DLL aborted the case)` 后继续跑，
   `_set_error_mode(_OUT_TO_STDERR)` 让 assert 不弹对话框（桌面会话也不弹）；② Gateway 5 处参数校验 `assert(FALSE)`
   （NULL pos / 未知字体 id）改为 `OutputDebugString` 日志 + 返回 FALSE——宿主传错参数是环境错误，不断言。
-  结果：Debug 23/3（同样三条 keybd 用例），**26 个用例在 Debug 下零内部断言**。
+  结果：Debug 23/3（同样三条 keybd 用例，去桌面化后 33/33），**Debug 下零内部断言**。
