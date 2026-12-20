@@ -6,6 +6,7 @@
 #include "HMEditorWndMsgSink.h"
 #include "HMEditorFocusHive.h"
 #include "HMEditorCfgParam.h"
+#include "HMEditorMisc.h"
 #include "HMEditorView.h"
 #include "HMEditorCanvas.h"
 #include "funcpack.h"
@@ -61,7 +62,7 @@ void HMEditorWMPZoomScale::_On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UIN
 }
 
 void HMEditorWMPZoomScale::_On_WM_MOUSEWHEEL( HMEditorWndMsg* pWndMsg ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		if ( !_IsDealMouseWheel() )
 			return;

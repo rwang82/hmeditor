@@ -142,7 +142,7 @@ echo exit %errorlevel%
 - [ ] `vswhere` 能找到 MSBuild（在 .cmd 里跑一次 `/t:Build` 看日志）。
 - [ ] 跑一遍 `run_regression.cmd`：记录基线（退出码、日志里的 passed/failed 行、耗时）。
 - [ ] 跑一遍 `run_regression.cmd ARM64 Debug`：Debug 开着断言；harness 用 SIGABRT+longjmp 兜住 assert，被中止的用例会点名 `FAIL (an assert() ...)`，看到就要查。
-- [ ] 确认回归 exe 在 ssh 会话里能跑完（hmskin 的能）；有用例需要可见桌面 → 列出来，按 §12 用交互式计划任务投到桌面会话跑。
+- [ ] 确认回归 exe 在 ssh 会话里能跑完（hmeditor 现已全自动 26/26）；将来若有必须真实输入桌面的用例 → 按 §12 的交互式计划任务配方投桌面会话跑。
 - [ ] 把上面的事实（IP、路径、基线数字、必须桌面的用例）写进**你自己的记忆文件**，下次会话直接用。
 
 ## 10. 故障速查
@@ -175,11 +175,14 @@ echo exit %errorlevel%
 - **ssh 包装后的 exit code 永远是 0**（§3 那一行的末尾是 `popd`），拿不到门禁自己的退出码——结果只认
   `regression.log` 里的 `HMEditor: REGRESS summary N pass, M fail` / `REGRESS FAILED` 行；构建错误先
   `grep -a -cE "error C[0-9]+|error LNK|fatal error" regression.log`，为 0 再信 exe 的结果。
-- **三条用例需要真实的输入桌面**：`ShiftUpAcrossPic`(R13)、`CmdBehavior`(R19)、`ZoomScale`(R21)——它们用 `keybd_event`
-  按住真实 Shift / Ctrl，引擎用 `GetAsyncKeyState` 读；ssh 会话没有输入桌面，键状态推不动，ssh 里确定性 22 pass / 3 fail
-  （不是偶发，别靠重跑碰运气）。
-- **这三条不用人手，智能体自己能跑**：用"交互式计划任务"把门禁投进桌面会话（`qwinsta` 里 rom 已登录、运行中的 `console` 会话）。
-  做法（文件全是临时的，用完删）：
+- **靠修饰键的三条用例**：`ShiftUpAcrossPic`(R13)、`CmdBehavior`(R19)、`ZoomScale`(R21)——它们要"按住 Shift / Ctrl"。
+  原来用 `keybd_event`，而 ssh 会话没有输入桌面，异步键状态推不动，ssh 里确定性 22 pass / 3 fail（不是偶发）。
+  **2026-12-20 已去桌面化**：引擎全部 31 处 Shift / Ctrl 判断改走 `GetAsyncKeyStateOverride()`（`HMEditorMisc.h`：先查覆盖表，
+  没覆盖就 `::GetAsyncKeyState`），harness 用测试缝 `HMEditorSetKeyStateOverride( vk, 1 / -1 )` 按住 / 放开
+  （helper：`HoldModifier` / `ReleaseModifier`）。现在 **ssh 会话 Release / Debug 都是 26/26 全绿**，门禁全自动；
+  新用例需要修饰键时用这两个 helper，别再用 `keybd_event`。
+- **桌面会话配方（备用）**：人眼验证、或将来又出现必须真实输入桌面的用例时，用"交互式计划任务"把程序投进桌面会话
+  （`qwinsta` 里 rom 已登录、运行中的 `console` 会话）。做法（文件全是临时的，用完删）：
   1. 共享盘仓库根写 `tmp_desktop_gate.cmd`（CRLF）：`pushd \\<MAC_IP>\data_windows\hmeditor` →
      `call run_regression.cmd > C:\Users\<SMB_USER>\hm_gate.txt 2>&1` → `echo exit %errorlevel% >> 同一文件` → `popd`
   2. 写 `tmp_hm_task.ps1`（CRLF）：
@@ -192,7 +195,7 @@ echo exit %errorlevel%
   4. 收尾：`Unregister-ScheduledTask -TaskName hmeditor_agent_gate -Confirm:$false`，删 VM 上的 `hm_gate.txt` 与共享盘上的临时文件。
   桌面会话访问 SMB 共享不需要额外凭据（先用 `dir \\<MAC_IP>\data_windows\hmeditor > C:\Users\<SMB_USER>\hm_probe.txt` 投个探针确认）；
   **别用 Z:**（那是 Parallels 共享文件夹 `\\Mac\…`，见 §10）。前提：桌面已登录且**未锁屏**——锁屏时 `GetAsyncKeyState` 仍读到 0。
-  2026-12-20 实测：ssh 会话 22/3，桌面会话 **25/25 全绿**。想彻底去掉桌面依赖，需给引擎加一个可注入修饰键状态的测试缝（未做）。
+  2026-12-20 实测：桌面会话 26/26；去桌面化之后 ssh 会话同样 26/26，此配方只在上述备用场景才需要。
 - 复跑不重编：`pushd … && ARM64\Release\HMEditorRegression.exe > tmp_run.txt 2>&1 & popd`，Mac 侧直接读 `tmp_run.txt`，用完删。
 - **Debug 门禁**（`run_regression.cmd ARM64 Debug`，2026-12-20 跑通）：产物在 `ARM64\Debug\`，全量重编+运行约 2 分钟。
   第一次跑发现它根本跑不完：harness 的 R2 故意传 NULL 给 `InsertJsonData`，DLL 里的 `assert(FALSE)` 在 Debug 下触发 →

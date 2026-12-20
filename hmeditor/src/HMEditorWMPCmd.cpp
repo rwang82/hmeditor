@@ -6,6 +6,7 @@
 #include "HMEditorController.h"
 #include "HMEditorCaretEngine.h"
 #include "HMEditorFocusHive.h"
+#include "HMEditorMisc.h"
 #include <assert.h>
 //
 #define KEYDOWN_FLAG (0x8000)
@@ -74,7 +75,7 @@ void HMEditorWMPCmd::_On_WM_KEYDOWN( HMEditorWndMsg* pWndMsg ) {
 	{
 	case 'Z':
 		{
-			SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+			SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 			if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 				m_pEditorRoot->m_pEditorController->UndoCmd();
 			}
@@ -82,7 +83,7 @@ void HMEditorWMPCmd::_On_WM_KEYDOWN( HMEditorWndMsg* pWndMsg ) {
 		break;
 	case 'Y': 
 		{
-			SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+			SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 			if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 				m_pEditorRoot->m_pEditorController->RedoCmd();
 			}

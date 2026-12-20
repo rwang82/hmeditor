@@ -24,6 +24,15 @@ unsigned int GetCanvasFontCellHeight( HMEditorCanvas* pEditorCanvas, unsigned in
 #	define GET_Y_LPARAM( lParam ) (INT16)HIWORD( lParam )
 #endif //GET_Y_LPARAM
 
+// Modifier-key reads: every Shift/Ctrl check in the engine goes through
+// GetAsyncKeyStateOverride, which consults the override table first and
+// falls back to ::GetAsyncKeyState. The table exists for the regression
+// harness only (keybd_event cannot move the async key state in a
+// head-less session); production never sets an override, nothing changes.
+SHORT GetAsyncKeyStateOverride( int nVirtKey );
+// test seam: nState 1 = force down, 0 = force up, -1 = clear the override
+void HMEDITOR_API HMEditorSetKeyStateOverride( int nVirtKey, int nState );
+
 // The comparison is not case-sensitive
 int _tcscmp_i( const TCHAR* lhv, const TCHAR* rhv );
 void LOWERCASE( TCHAR* pSrc );

@@ -192,7 +192,7 @@ Gdiplus::GdiplusShutdown( token );
 
 ## 9. HMEditorMisc.h 导出函数
 
-只列带 `HMEDITOR_API` 的(工程无 .def,其余如同文件的 `GetCanvasFontCellHeight` / `IsGifFile` / `IsDirectory` / `IsSameFont` / `HMEditorDoCopy` 等为内部函数,宿主请走 Gateway)。多数函数第一参是 `HMEditorRoot*`,用 `GetGateway()->GetEditorRoot()` 取。
+只列带 `HMEDITOR_API` 的(工程无 .def,其余如同文件的 `GetCanvasFontCellHeight` / `IsGifFile` / `IsDirectory` / `IsSameFont` / `GetAsyncKeyStateOverride` / `HMEditorDoCopy` 等为内部函数,宿主请走 Gateway)。多数函数第一参是 `HMEditorRoot*`,用 `GetGateway()->GetEditorRoot()` 取。
 
 | 函数 | 说明 |
 | --- | --- |
@@ -220,3 +220,5 @@ Gdiplus::GdiplusShutdown( token );
 | `GetPickedStuffObjIds(root, deque<unsigned int>&)` | 取当前选区内对象 id 列表 |
 | **内置 JSON 工厂**(签名同 `fnCreateStuffObjType`,已在 CfgParam 注册;可作自定义工厂的样例) | |
 | `CreateStuffObjString / CreateStuffObjTab / CreateStuffObjImage / CreateStuffObjLineFeed(const Json::Value&, StuffObjBase**, CDataImportJson*)` | 由 §5 JSON 的 `data` 节点造对应内置对象 |
+| **测试缝**(回归 harness 用;宿主不需要) | |
+| `HMEditorSetKeyStateOverride(vk, nState)` | 引擎所有 Shift / Ctrl 判断经内部 `GetAsyncKeyStateOverride()` 读取:先查此覆盖表,再回退 `GetAsyncKeyState`。`nState`:1 = 强制按下、0 = 强制抬起、-1 = 清除。生产代码从不设置覆盖,行为与直接读系统键状态相同 |

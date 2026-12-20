@@ -7,6 +7,7 @@
 #include "HMEditorCaretEngine.h"
 #include "HMEditorController.h"
 #include "HMEditorCfgParam.h"
+#include "HMEditorMisc.h"
 #include "StuffObjTxtSeg.h"
 #include "StuffObjLineFeed.h"
 #include "CmdInsertTxtDataToTxtSeg.h"
@@ -243,7 +244,7 @@ void CaretObjTxtSeg::_On_WM_KEYDOWN( HWND hWnd, unsigned int message, WPARAM wPa
 		break;
 	case VK_BACK:
 		{
-			SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+			SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 			if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 				return;
 			}
@@ -288,7 +289,7 @@ void CaretObjTxtSeg::_On_WM_KEYDOWN( HWND hWnd, unsigned int message, WPARAM wPa
 		break;
 	case VK_DELETE:
 		{
-			SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+			SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 			if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 				return;
 			}
@@ -345,7 +346,7 @@ void CaretObjTxtSeg::_On_WM_KEYDOWN_VK_RETURN( HWND hWnd, unsigned int message, 
 	CStuffObjLineFeed* pNewStuffObjLineFeed = NULL;
 	BOOL bCtrlDown = FALSE;
 
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	bCtrlDown = ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG;
 	if ( m_pEditorRoot->m_pEditorCfgParam->IsEnterNeedCtrl() ) {
 		if ( !bCtrlDown )
@@ -415,7 +416,7 @@ void CaretObjTxtSeg::_On_WM_CHAR( HWND hWnd, unsigned int message, WPARAM wParam
 			unsigned int uStuffObjId;
 			unsigned int uPosCharIndex;
 
-			SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+			SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 			if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 				return;
 			}

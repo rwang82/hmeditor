@@ -63,49 +63,49 @@ void CPickEngineStateInit::ReSet() {
 }
 
 void CPickEngineStateInit::_On_VK_A( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		m_pEditorPickEngine->PickAll();
 	}
 }
 
 void CPickEngineStateInit::_On_VK_LEFT( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		m_pEditorPickEngine->_MovePickEndPos_Left();
 	}
 }
 
 void CPickEngineStateInit::_On_VK_RIGHT( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		m_pEditorPickEngine->_MovePickEndPos_Right();
 	}
 }
 
 void CPickEngineStateInit::_On_VK_UP( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		m_pEditorPickEngine->_MovePickEndPos_Up();
 	}
 }
 
 void CPickEngineStateInit::_On_VK_DOWN( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		m_pEditorPickEngine->_MovePickEndPos_Down();
 	}
 }
 
 void CPickEngineStateInit::_On_VK_HOME( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		m_pEditorPickEngine->_MovePickEndPos_Home();
 	}
 }
 
 void CPickEngineStateInit::_On_VK_END( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		m_pEditorPickEngine->_MovePickEndPos_End();
 	}
@@ -358,7 +358,7 @@ void CPickEngineStateInit::_On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {
 		return;
 	}
 	
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		bShiftDown = TRUE;
 	}

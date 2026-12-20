@@ -28,6 +28,7 @@
 
 #include "HMEditor.h"
 #include "HMEditorGateway.h"
+#include "HMEditorMisc.h"
 #include "PositionObj.h"
 #include "FontDepository.h"
 #include "StuffObjPicGdiplus.h"
@@ -457,6 +458,17 @@ static void SendKeyDown( HMEditor* pEditor, WPARAM vk ) {
 	PumpMessages();
 }
 
+// modifier keys: the engine reads Shift/Ctrl through GetAsyncKeyStateOverride
+// (HMEditorMisc.h). keybd_event cannot move that state in a head-less ssh
+// session, so the harness holds them through the DLL's test seam instead.
+static void HoldModifier( WPARAM vk ) {
+	HMEditorSetKeyStateOverride( (int)vk, 1 );
+}
+
+static void ReleaseModifier( WPARAM vk ) {
+	HMEditorSetKeyStateOverride( (int)vk, -1 );
+}
+
 static void ClickInView( HMEditor* pEditor, int x, int y ) {
 	BOOL bEat = FALSE;
 	LPARAM lParam = MAKELPARAM( x, y );
@@ -743,9 +755,9 @@ static BOOL TestCase_ShiftUpAcrossPicture() {
 	REG_CHECK( uTotalH > 40, "ShiftUpAcrossPicture" );
 	ClickInView( pEditor, 20, 10 + (int)uTotalH - 6 );
 
-	// hold a REAL shift (pick handlers read GetAsyncKeyState), press Up twice.
+	// hold Shift through the test seam (pick handlers read the key state), press Up twice.
 	// collect results first, release the key BEFORE any assert can bail out.
-	::keybd_event( VK_SHIFT, 0, 0, 0 );
+	HoldModifier( VK_SHIFT );
 	const PosObjBase* pFwd = NULL;
 	const PosObjBase* pBwd = NULL;
 	BOOL bRange1 = FALSE, bPos1 = FALSE, bRange2 = FALSE, bPos2 = FALSE;
@@ -761,7 +773,7 @@ static BOOL TestCase_ShiftUpAcrossPicture() {
 	if ( bRange2 )
 		bPos2 = GetPosLineIndex( pFwd, pGateway->GetEditorRoot(), uLineFwd2 );
 
-	::keybd_event( VK_SHIFT, 0, KEYEVENTF_KEYUP, 0 );
+	ReleaseModifier( VK_SHIFT );
 
 	REG_CHECK( bRange1 && bPos1, "ShiftUpAcrossPicture" );
 	REG_CHECK( uLineFwd1 == 1, "ShiftUpAcrossPicture" );          // selection covers [pic .. line3]
@@ -1581,9 +1593,9 @@ static BOOL TestCase_CmdBehavior() {
 	pGateway = pEditor->GetGateway();
 	REG_CHECK( InsertTextAtCaret( pGateway, _T("abcd") ), "CmdBehavior" );
 	ClickInView( pEditor, 10 + (int)uWabc + 1, 10 + 4 );   // boundary after "abc"
-	::keybd_event( VK_SHIFT, 0, 0, 0 );
+	HoldModifier( VK_SHIFT );
 	ClickInView( pEditor, 10 + (int)uWa + 1, 10 + 4 );   // extend to the boundary after "a"
-	::keybd_event( VK_SHIFT, 0, KEYEVENTF_KEYUP, 0 );
+	ReleaseModifier( VK_SHIFT );
 	REG_CHECK( pGateway->DelStuffObjsPicked(), "CmdBehavior" );
 	REG_CHECK( pGateway->GetStuffObjCount() == 2, "CmdBehavior" );
 	tstrGot = CollectText( pGateway );
@@ -1882,11 +1894,11 @@ static BOOL TestCase_Clipboard() {
 static void SendCtrlWheel( HMEditor* pEditor, short zDelta ) {
 	BOOL bEat = FALSE;
 
-	::keybd_event( VK_CONTROL, 0, 0, 0 );
+	HoldModifier( VK_CONTROL );
 	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_MOUSEWHEEL,
 		MAKEWPARAM( 0, zDelta ), MAKELPARAM( 60, 20 ), &bEat );
 	PumpMessages();
-	::keybd_event( VK_CONTROL, 0, KEYEVENTF_KEYUP, 0 );
+	ReleaseModifier( VK_CONTROL );
 	PumpMessages();
 }
 

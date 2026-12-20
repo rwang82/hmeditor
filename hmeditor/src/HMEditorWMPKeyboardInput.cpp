@@ -140,7 +140,7 @@ void HMEditorWMPKeyboardInput::_On_WM_CHAR( HMEditorWndMsg* pWndMsg ) {
 			StuffObjBase* aryStuffObj[ 1 ];
 			unsigned int uStuffObjCount;
 
-			SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+			SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 			if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 				return;
 			}
@@ -217,7 +217,7 @@ void HMEditorWMPKeyboardInput::_On_WM_KEYDOWN( HMEditorWndMsg* pWndMsg ) {
 }
 
 void HMEditorWMPKeyboardInput::_On_VK_INSERT( HMEditorWndMsg* pWndMsg ) {
-	SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		HMEditorDoPaste( m_pEditorRoot );
 	}
@@ -231,7 +231,7 @@ void HMEditorWMPKeyboardInput::_On_VK_TAB( HMEditorWndMsg* pWndMsg ) {
 	StuffObjBase* pStuffObjHit = NULL;
 	unsigned int uFontIdHit;
 
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	bCtrlDown = ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG;
 	pWndMsg->m_lRes = 0;
 	pWndMsg->m_bEatWndMsg = TRUE;
@@ -277,7 +277,7 @@ void HMEditorWMPKeyboardInput::_On_VK_RETURN( HMEditorWndMsg* pWndMsg ) {
 	unsigned int uInsertPoint;
 	BOOL bCtrlDown = FALSE;
 
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	bCtrlDown = ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG;
 	if ( m_pEditorRoot->m_pEditorCfgParam->IsEnterNeedCtrl() ) {
 		if ( !bCtrlDown )

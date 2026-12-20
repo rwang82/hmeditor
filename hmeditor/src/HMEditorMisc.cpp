@@ -31,10 +31,29 @@
 #include "MemFuncPack.h"
 #include "tchar.h"
 #include <assert.h>
- 
+#include <map>
+
 #ifndef DEFAULT_CARET_HEIGHT
 #define DEFAULT_CARET_HEIGHT (16)
 #endif //DEFAULT_CARET_HEIGHT
+
+// modifier-key override table for the regression harness (see
+// HMEditorSetKeyStateOverride): 1 = forced down, 0 = forced up, no entry = ask the OS
+static std::map< int, int > s_mapKeyStateOverride;
+
+SHORT GetAsyncKeyStateOverride( int nVirtKey ) {
+	std::map< int, int >::iterator itOverride = s_mapKeyStateOverride.find( nVirtKey );
+	if ( itOverride != s_mapKeyStateOverride.end() )
+		return itOverride->second ? (SHORT)0x8000 : (SHORT)0;
+	return ::GetAsyncKeyState( nVirtKey );
+}
+
+void HMEditorSetKeyStateOverride( int nVirtKey, int nState ) {
+	if ( nState < 0 )
+		s_mapKeyStateOverride.erase( nVirtKey );
+	else
+		s_mapKeyStateOverride[ nVirtKey ] = nState;
+}
 
 unsigned int GetCanvasFontCellHeight( HMEditorCanvas* pEditorCanvas, unsigned int uZoomScale ) {
 	unsigned int uCurCanvasFontId = 0;

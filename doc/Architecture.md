@@ -208,6 +208,7 @@ Ctrl+C/V/X → WMPClipboard 置 m_bEatWndMsg → HMEditorDoCopy/DoPaste/DoCut
 - 三条内部线程消息（GIF 定时器/光标闪烁；基址 `WM_USER+2026`，实际为 +2027..+2029）Post 回宿主 WndProc  
   再进同一条广播链（Demo/Demo.cpp:483-485 必须转发）：`WM_HMEDITOR_DRAWGIFTRIGGER /
   WM_HMEDITOR_PHYCARET_BLINK1FRAME / WM_HMEDITOR_PHYCARET_DRAW2ORIGIN`
+- 修饰键（Shift / Ctrl）读取统一经 `GetAsyncKeyStateOverride`（HMEditorMisc.h：先查测试覆盖表，再回退 `::GetAsyncKeyState`）；回归 harness 用导出 `HMEditorSetKeyStateOverride` 注入按住/放开
 - 双编辑器路由策略见 Demo/Demo.cpp:458-510：键盘/IME 只发给 KEYBOARD 焦点拥有者，  
   鼠标/焦点/GIF 广播给全部
 

@@ -114,7 +114,7 @@ void HMEditorWMPClipBoard::_On_KEYDOWN_X( HMEditorWndMsg* pWndMsg ) {
 	}
 	BOOL bCtrlDown = FALSE;
 
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		bCtrlDown = TRUE;
 	}
@@ -132,7 +132,7 @@ void HMEditorWMPClipBoard::_On_KEYDOWN_C( HMEditorWndMsg* pWndMsg ) {
 	}
 	BOOL bCtrlDown = FALSE;
 
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		bCtrlDown = TRUE;
 	}
@@ -150,7 +150,7 @@ void HMEditorWMPClipBoard::_On_KEYDOWN_V( HMEditorWndMsg* pWndMsg ) {
 	}
 	BOOL bCtrlDown = FALSE;
 
-	SHORT sKeyState = ::GetAsyncKeyState( VK_CONTROL );
+	SHORT sKeyState = GetAsyncKeyStateOverride(VK_CONTROL );
 	if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 		bCtrlDown = TRUE;
 	}

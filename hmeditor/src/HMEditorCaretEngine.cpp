@@ -16,6 +16,7 @@
 #include "StuffObjTxtSeg.h"
 #include "FuncPack.h"
 #include "MemFuncPack.h"
+#include "HMEditorMisc.h"
 #include <assert.h>
 #include <deque>
 //
@@ -1319,7 +1320,7 @@ void HMEditorCaretEngine::_On_WM_KEYDOWN( HMEditorWndMsg* pWndMsg ) {
 	case VK_HOME:
 	case VK_END:
 		{
-			SHORT sKeyState = ::GetAsyncKeyState( VK_SHIFT );
+			SHORT sKeyState = GetAsyncKeyStateOverride(VK_SHIFT );
 			if ( ( sKeyState & KEYDOWN_FLAG ) == KEYDOWN_FLAG ) {
 				return; // when shift key down, skip it.
 			}
