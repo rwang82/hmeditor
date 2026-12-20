@@ -64,6 +64,7 @@ g_editor.UpdateView( hDC, rc );         // 4) 绘制(WM_PAINT 里;Scrollable 无
 - **剪贴板与 OLE 拖放**——复制写 `CF_UNICODETEXT`(系统会自动合成 `CF_TEXT`)与私有 JSON 格式(完整保留字体、颜色与图片);粘贴读 `CF_UNICODETEXT`(CF_TEXT 源由系统自动合成)/ `CF_BITMAP` 与私有格式;拖入读 `CF_TEXT` / `CF_UNICODETEXT` 与私有格式(位图暂不支持拖入,只能粘贴);OLE 拖出仅提供私有格式(拖到外部纯文本目标拿不到文本)。
 - **输入法**——合成窗位置受管,中文输入可用。
 - **缩放**——Ctrl+滚轮整体缩放文档。
+- **禁用状态**——`SetReadOnly(TRUE)` 一刀切:键盘、IME、粘贴/剪切在消息入口被丢弃,没有光标,不缓存撤销,拒绝拖放;选取、复制与宿主经 Gateway 的插入照常。
 
 ### JSON 交换
 

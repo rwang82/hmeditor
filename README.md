@@ -97,6 +97,10 @@ storm.
   only (external text targets get no text).
 - **IME** — composition-window placement is managed; CJK input works.
 - **Zoom** — Ctrl+wheel scaling of the whole document.
+- **Disabled state** — `SetReadOnly(TRUE)` in one stroke: keyboard, IME
+  and the paste/cut key paths are dropped at the message sink, there is
+  no caret, commands are not cached, drops are refused; selection, copy
+  and host-side Gateway inserts keep working.
 
 ### JSON Interchange
 
