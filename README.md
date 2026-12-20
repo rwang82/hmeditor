@@ -20,7 +20,7 @@ editing: chat input boxes, message viewers, chat-history browsers.
 > — text segments with per-run fonts and colors, static images, animated GIFs,
 > tabs, line feeds, and your own custom object types, all inside one
 > self-drawn canvas with caret, selection, IME, clipboard, drag-and-drop and
-> unlimited undo out of the box.
+> a bounded undo stack (200 commands) out of the box.
 
 ## Highlights
 
@@ -41,7 +41,7 @@ LRESULT lRes = g_editor.GetWndMsgSink()->OnWndMsg(
                    hWnd, message, wParam, lParam, &bEat );
 if ( bEat ) return lRes;              // editor consumed the message
 
-g_editor.Update2Wnd();                // 4) paint (WM_PAINT or self-managed)
+g_editor.UpdateView( hDC, rc );         // 4) paint (from WM_PAINT; Scrollable has no Update2Wnd)
 ```
 
 Several editors can live on the **same window** side by side — the Demo app
@@ -53,11 +53,11 @@ The document is a flat stream of objects. Built-in types:
 
 | Type | Class | Notes |
 |---|---|---|
-| Text segment | `StuffObjTxtSeg` | rich-text run: font + color per segment |
-| Static image | `StuffObjPicGdiplus` | every GDI+-supported format (bmp/jpg/png/…) |
-| Animated GIF | `StuffObjPicGif` | frame-driven by a dedicated thread |
-| Tab | `StuffObjTab` | tab stop |
-| Line feed | `StuffObjLineFeed` | |
+| Text segment | `CStuffObjTxtSeg` | rich-text run: font + color per segment |
+| Static image | `CStuffObjPicGdiplus` | every GDI+-supported format (bmp/jpg/png/…) |
+| Animated GIF | `CStuffObjPicGif` | frame-driven by a dedicated thread |
+| Tab | `CStuffObjTab` | tab stop |
+| Line feed | `CStuffObjLineFeed` | |
 | **Custom** | *derive from `StuffObjBase`* | see [Custom Objects](#custom-objects) |
 
 ### Canvas Architecture (scrolling = one blit)
@@ -88,9 +88,12 @@ storm.
   eviction.
 - **Clipboard & OLE drag-drop** — copy writes `CF_UNICODETEXT` (the system
   synthesizes `CF_TEXT` from it) plus a private JSON format that preserves
-  fonts, colors and images exactly; paste and drop read `CF_TEXT` /
-  `CF_UNICODETEXT` / `CF_BITMAP` and the private format; OLE drag-out
-  offers the private format only (external text targets get no text).
+  fonts, colors and images exactly; paste reads `CF_UNICODETEXT`
+  (CF_TEXT sources are synthesized by the system) / `CF_BITMAP` and the
+  private format; drop reads
+  `CF_TEXT` / `CF_UNICODETEXT` and the private format (bitmaps are
+  paste-only, not droppable yet); OLE drag-out offers the private format
+  only (external text targets get no text).
 - **IME** — composition-window placement is managed; CJK input works.
 - **Zoom** — Ctrl+wheel scaling of the whole document.
 
@@ -101,71 +104,37 @@ Round-trip a document (or a selection range) through a compact JSON format
 by index:
 
 ```json
-{ "description": "hmeditor_data_exchange_output_format",
-  "ver": "1.0.0.1",
+{ "description": "hmeditor_data_exchange_output_format", "ver": "1.0.0.1",
   "fonts":  [ { "lfFaceName": "微软雅黑", "lfHeight": 24 }, ... ],
   "colors": [ { "R": 255, "G": 100, "B": 0 }, ... ],
-  "datas":  [ { "type": "string", "data": { "string": "abc", "font": 0, "txtcolor": 1 } },
-              { "type": "image",  "data": { "filepath": "c://x.gif", "rawwidth": 120, "rawheight": 80 } } ] }
+  "datas":  [ { "type": "string", "data": { "string": "abc", "font": 0, "txtcolor": 1 } }, ... ] }
 ```
+
+Full field list and the per-type data nodes: `doc/HMEditorAPI.md` §5.
 
 ## Architecture
 
 Classic MVC with a strict rule: **writes to the model go only through
-commands held by the controller**; everything else uses read interfaces.
-Model changes raise observer events that drive rendering.
+commands held by the controller** (`HMEditorData` model / `HMEditorView` +
+`HMEditorCanvas` view / `HMEditorController` command container); model
+changes raise observer events that drive rendering. Each editor instance
+owns an `HMEditorRoot` aggregating the layout, caret, pick, message-sink,
+GIF, scroll-origin and focus engines plus 9 window-message processors
+(WMPs); the messages the host forwards are broadcast by `WndMsgSink` and
+consumed by the WMPs in registration order. Internal wiring is
+observer-based; all subscriptions are established in
+`HMEditorRoot::_Initial()` and severed up-front in the destructor.
 
-| Role | Classes |
-|---|---|
-| Model | `HMEditorData` — holds every content object |
-| View | `HMEditorView` / `HMEditorCanvas` / `HMEditorDrawStuffObjTrigger` |
-| Controller | `HMEditorController` — the command container (undo/redo) |
-
-Each editor instance owns an `HMEditorRoot` aggregating its engines:
-
-| Engine | Responsibility |
-|---|---|
-| `HMEditorView` + `HMEditorCanvas` | viewport; caches the full-content bitmap |
-| `HMEditorLayoutEngine` | typesetting/layout of all objects |
-| `HMEditorCaretEngine` | caret creation/destruction |
-| `HMEditorPickEngine` | selection and hit-picking |
-| `HMEditorController` | command container, undo/redo |
-| `HMEditorWndMsgSink` | pulls Windows messages into the editor |
-| `HMEditorDrawStuffObjTrigger` | decides what gets (re)drawn when |
-| `HMEditorDrawGifEngine` | GIF frame driving (own thread → UI thread) |
-| `HMEditorViewOriginEngine` | which part of the canvas maps to the window (scrolling) |
-| `HMEditorFocusEngine` | keyboard focus acquisition/release |
-| `HMEditorCfgParam` | editor parameters |
-| 9 × `HMEditorWMP*` | window-message processors (below) |
-
-### Message Flow
-
-```
-host WndProc
-  → WndMsgSink::OnWndMsg()
-      → broadcast HMEDITORWNDMSGSINK_EVENT_MSG
-          → WMPs consume in registration order (may "eat" the message):
-
-  HMEditorWMPKeyboardInput   keyboard input
-  HMEditorWMPCmd             undo/redo triggers
-  HMEditorWMPCaretObj        message handling at the current caret
-  HMEditorWMPCursor          opportunities for the caret-object-under-cursor
-  HMEditorWMPStuffObj        every content object gets a shot at the message
-  HMEditorWMPZoomScale       Ctrl+wheel zoom
-  HMEditorWMPClipBoard       clipboard exchange
-  HMEditorWMPIME             IME composition-window placement
-  HMEditorWMPMisc            focus, left/right button housekeeping
-```
-
-Internal wiring is observer-based (`HMSubject` / `HMObserver`); all
-subscriptions are established in `HMEditorRoot::_Initial()` and severed
-up-front in the destructor, so teardown never dispatches into half-dead
-objects.
+The layer diagram, start-up assembly, the seven runtime flows (input,
+painting, selection, IME, clipboard, layout, data exchange), the virtual
+contracts of every base class and the event quick reference live in
+**`doc/Architecture.md`**.
 
 ## Quick Integration
 
 ```cpp
 #include "HMEditor.h"
+#include "HMEditorScrollable.h"       // lives in ScrollDecorator/; HMEditor.h doesn't pull it in
 
 HMEditorScrollable g_editor;
 
@@ -173,11 +142,9 @@ HMEditorScrollable g_editor;
 g_editor.AttachWindow( hWnd );
 g_editor.Move( x, y, w, h );
 
-// 2) forward messages (full list in doc/HMEditorAPI.md §1)
-case WM_LBUTTONDOWN: case WM_MOUSEMOVE: case WM_MOUSEWHEEL:
-case WM_KEYDOWN:     case WM_CHAR:       case WM_IME_STARTCOMPOSITION:
-case WM_HMEDITOR_DRAWGIFTRIGGER:              // private messages,
-case WM_HMEDITOR_PHYCARET_BLINK1FRAME:        // just pass them through
+// 2) forward messages (illustrative only — the full list, including the
+//    three private messages, is in doc/HMEditorAPI.md §1)
+case WM_LBUTTONDOWN: case WM_CHAR: case WM_HMEDITOR_DRAWGIFTRIGGER: /* ... */
     { BOOL bEat = FALSE;
       LRESULT l = g_editor.GetWndMsgSink()->OnWndMsg(
                       hWnd, message, wParam, lParam, &bEat );
@@ -188,8 +155,9 @@ case WM_HMEDITOR_PHYCARET_BLINK1FRAME:        // just pass them through
 case WM_SIZE: g_editor.Move( x, y, NEW_W, NEW_H ); break;
 
 // 4) insert content through the gateway: insertion points come from the
-//    current caret (which exists after a click / focus - the document
-//    start on an empty document); every PosObj must be returned after use
+//    current caret (which exists after a click / focus; on an empty
+//    document it is the document start once clicked); every PosObj must
+//    be returned after use
 HMEditorGateway* pGateway = g_editor.GetGateway();
 PosObjBase* pPosObj = NULL;
 if ( pGateway->CreateCurCaretPosObj( &pPosObj ) ) {
@@ -207,21 +175,26 @@ case WM_PAINT: g_editor.UpdateView( hDC, rc ); break;
 `HMEditorShutdown()` so the DLL releases every cached GDI+ image — skipping
 this can crash at process exit.
 
-Full API reference: **`doc/HMEditorAPI.md`**; design deep-dive:
-**`doc/Design.md`**.
+Full message list, every Gateway method, the JSON format and the
+clipboard matrix: **`doc/HMEditorAPI.md`**; the other documents are listed
+in the [documentation guide](#documentation-guide).
 
 ## Custom Objects
 
 Derive from `StuffObjBase`, implement the geometry/draw contract, and the
 object becomes a first-class citizen — layout, selection, undo/redo,
-deletion and caret navigation around it all just work:
+deletion and caret navigation around it all just work. Deriving straight
+from the base means implementing 10 pure virtuals (the full contract table
+is `doc/Architecture.md` §4.1); the cheaper route is to **inherit a
+built-in type** and change its behaviour — that is what the Demo's
+hyperlink does:
 
 ```cpp
-class CStuffObjLinkAddr : public StuffObjBase {   // hyperlink (from Demo)
-    unsigned int GetHeight();                     // required
-    unsigned int GetLength();                     // required
-    void Show( HMEditorRoot*, HMEditorCanvas*, BOOL bUpdate2View );  // required
-    // ... plus optional: hit-picking, partial clone, JSON export visitor
+class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // hyperlink (from Demo)
+    void Show( HMEditorRoot*, HMEditorCanvas*, BOOL bUpdate2View = FALSE );  // its own look
+    unsigned int GetType() const;                    // a custom type id
+    BOOL IsSupportClickPick() { return TRUE; }       // clickable
+    // ... plus optional: caret/PosObj creation, message handling, cursor, partial clone, JSON export visitor
 };
 ```
 
@@ -229,6 +202,17 @@ Registering a `fnCreateStuffObjType` factory lets the type participate in
 JSON import. One caveat: the JSON interchange format currently carries
 string / image / tab / linefeed only — custom objects don't round-trip
 through it.
+
+## Documentation Guide
+
+| Document | Reader | Answers |
+|---|---|---|
+| This README | everyone | what it is, why choose it, how to get it running |
+| [`doc/HMEditorAPI.md`](doc/HMEditorAPI.md) | integrators | what the host calls, which messages to forward, what the JSON / clipboard / drag-drop formats look like |
+| [`doc/Architecture.md`](doc/Architecture.md) | extension developers, contributors | how it works inside: layers, assembly, runtime flows, the virtual contracts a derived class must fulfil |
+| [`doc/Design.md`](doc/Design.md) | contributors | why it is designed this way, what is still owed (known issues / to-dos), the manual regression checklist |
+
+(The three `doc/` files are in Chinese.)
 
 ## Building
 
@@ -244,8 +228,10 @@ and ARM64; Unicode) and build. Six projects:
 | `HMEditorRegression` | automated regression harness: drives real editor instances on a hidden host window; exit code = failed-case count |
 
 **Prerequisite**: [jsoncpp](https://github.com/open-source-parsers/jsoncpp)
-1.9.6 must exist at `..\..\ThirdLib\jsoncpp-1.9.6` **relative to this
-repository** (the solution compiles its three .cpp files directly into the
+1.9.6 must exist as a **sibling of this repository** —
+`ThirdLib/jsoncpp-1.9.6` next to the checkout (the project file spells it
+`..\..\ThirdLib\jsoncpp-1.9.6`, i.e. relative to the `hmeditor/` project
+directory; the solution compiles its three .cpp files directly into the
 DLL). Either place a `ThirdLib` directory next to the repo checkout, or
 adjust the include/compile paths in `hmeditor/hmeditor.vcxproj`.
 
@@ -267,7 +253,7 @@ repository root: it fully rebuilds the DLL and the regression project
 | `Test/Sample/` | minimal host application |
 | `Test/TestHMEditorPhyCaret/`, `Test/TestHMScrollBar/` | component tests |
 | `Test/HMEditorRegression/` | automated regression harness project |
-| `doc/` | `Introduce.md` / `Design.md` / `HMEditorAPI.md` (Chinese) |
+| `doc/` | three documents (Chinese), split as in the [documentation guide](#documentation-guide) |
 | `Debug/Image/`, `Release/Image/` | runtime skin resources for the demo hosts |
 
 ## Platform & Dependencies
@@ -280,10 +266,10 @@ repository root: it fully rebuilds the DLL and the regression project
 
 ## Notes
 
-- Source comments are ASCII English; a handful of GBK Chinese **string
-  literals** (font names) remain — watch the encoding when editing those
-  files.
-- Open items are tracked in `doc/Design.md` (background residue behind
+- Source comments are mostly ASCII English; a few GBK Chinese **comments**
+  (e.g. PatternObserver.h) and **string literals** (font names) remain —
+  watch the encoding when editing those files.
+- Open items are tracked in `doc/Design.md` §7 (background residue behind
   inserted/deleted objects still unverified, whether Dirty Areas should
   become a single union rect, WM_SIZE full-repaint cost on deep
   documents).
@@ -291,8 +277,8 @@ repository root: it fully rebuilds the DLL and the regression project
   `GetGateway()->FlushPendingLayout()` if you need canvas metrics
   immediately after a resize.
 - The editor defines three private window messages (base `WM_USER + 2026`)
-  for GIF frames and caret blinking — forward them from the host WndProc
-  as shown in the integration snippet.
+  for GIF frames and caret blinking — the list is in `doc/HMEditorAPI.md`
+  §1/§6; forward them unchanged.
 
 ## License
 

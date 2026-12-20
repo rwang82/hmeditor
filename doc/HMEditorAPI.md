@@ -6,6 +6,7 @@
 
 ```cpp
 #include "HMEditor.h"
+#include "HMEditorScrollable.h"                  // 在 ScrollDecorator/ 下,HMEditor.h 不包含它
 
 HMEditorScrollable g_editor;                       // 全局或成员均可
 
@@ -35,7 +36,7 @@ case WM_HMEDITOR_PHYCARET_DRAW2ORIGIN:
 g_editor.Move( 新位置 );
 
 // 5) 绘制(WM_PAINT 或宿主自管)
-g_editor.UpdateView( hDC, rect );   // 或 Update2Wnd()
+g_editor.UpdateView( hDC, rect );   // Scrollable 无 Update2Wnd(那是裸 HMEditor 的方法)
 
 // 6) 退出前(GDI+ 关闭之前!)
 HMEditorShutdown();
@@ -57,7 +58,7 @@ Gdiplus::GdiplusShutdown( token );
 | `FlushPendingLayout()`(Gateway)                       | 宽度防抖未结算时立即结算;Move 后需要即时读画布尺寸/内容高度时调用          |
 | `SetScrollBarImageAdaptor(p)` / `SetWheelScrollLines(n)` | Scrollable 专属:滚动条皮肤、滚轮单次滚动行数(默认取系统设置);回车行为在 Gateway:`SetEnterNeedCtrl(b)` |
 
-## 3. HMEditorGateway(编辑操作,节选)
+## 3. HMEditorGateway(编辑操作,全部公开方法:56 个名字、58 个含重载)
 
 **插入/删除**
 
@@ -77,11 +78,19 @@ Gdiplus::GdiplusShutdown( token );
 - `GetStuffObjCount / HasStuffObj / EnumStuffObjs(回调)`
 - `CalcAllStuffObjTotalHeight(width, &h)` / `GetCurAllStuffObjTotalHeight()`
 - `GetCanvasSize()` / `GetViewLTOriginInCanvas()` / `SetViewLTOriginInCanvas(pt)`
+- `FlushPendingLayout()` — 结算宽度防抖(说明见 §2)
 - `MoveViewLines(n, bPaint)` — 滚动
 - `GetPickRange(&fwd, &bwd)` / `GetCurCaretHitTestStuffObj` / `GetCurCursorHitTestStuffObj`
-- `IsFocusOwner / HasFocusOwner`
+- `IsFocusOwner(type) / HasFocusOwner(type)` — 是否持有 / 是否存在指定类型焦点(`EFOCUSTYPE_KEYBOARD` 等)
+- `GetCanvas()` — 画布对象 `HMEditorCanvas*`(位图、绘制原语、画布↔客户区换算;自绘对象与高级宿主用)
+- `GetEditorRoot()`(`const` / 非 `const` 两重载)— 引擎根,扩展开发者用(见 doc/Architecture.md)
 
-> **选区模式语义**:`GetCurCaretHitTestStuffObj` 在选区活跃时返回 FALSE——选区模式下编辑器**没有文字光标**(光标引擎处于空挡),键盘操作作用于选区本身(退格/删除=删选区)。撤销"删除选区"命令会**恢复选区**(回到选区模式),此时同样无光标,属预期行为而非缺陷(回归用例 R10 锁定)。
+**焦点与光标显示**(2026-10 聊天骨架新增)
+
+- `HoldKeyboardInputFocus()` — 让本实例持有键盘焦点;同窗口多实例时,前一个持有者的闪烁光标会被隐藏(只有键盘焦点持有者的光标闪烁)
+- `IsPhyCaretVisible()` / `SetPhyCaretVisible(b)` — 物理(闪烁)光标的显示开关;只读显示区用它藏光标,不影响选取与滚动
+
+> **选区模式语义**:`GetCurCaretHitTestStuffObj` 在选区活跃时返回 FALSE——选区模式下编辑器**没有文字光标**(光标引擎处于空挡),键盘操作作用于选区本身(退格/删除=删选区)。撤销"删除选区"命令会**恢复选区**(回到选区模式),此时同样无光标,属预期行为而非缺陷(回归用例 **R18 的 A5 子项**锁定:撤销删除选区后恢复选区、无光标,坐标 `SetAttributes` 不依赖光标;R19 覆盖选区删除命令行为。R10 锁的是另一件事——撤销 DELETE 后对象恢复、光标回到对象上)。
 
 **命令/剪贴板**
 
@@ -91,23 +100,24 @@ Gdiplus::GdiplusShutdown( token );
 - `ExportDataJson(begin, end, buf, size)` — 导出 §5 JSON
 - `SetAttributes(begin, end, attrs, bSetPickState)` — 批量设置字体/颜色
 
-**回调注册**(均返回 id,配 UnReg)
+**回调注册**(Reg 返回 id,UnReg 按 id 注销)
 
-- `RegCSCCItem` — 画布尺寸变化
-- `RegVLTOCCItem` — 视口原点变化
-- `RegWMMItem` — 消息监视
-- `RegCOCCItem` — 光标位置变化
+- `RegCSCCItem` / `UnRegCSCCItem` — 画布尺寸变化
+- `RegVLTOCCItem` / `UnRegVLTOCCItem` — 视口原点变化
+- `RegWMMItem` / `UnRegWMMItem` — 消息监视
+- `RegCOCCItem` / `UnRegCOCCItem` — 光标位置变化
 
 **其他**
 
 - `SetImageCacheTmpDirPath(path)` — 图片缓存临时目录
 - `GetDropTarget()` — OLE 拖放目标
 - `SetEnterNeedCtrl(b)` — 回车是否需 Ctrl
+- `SetViewOriginEngineNeutralGear(b)` / `IsViewOriginEngineInNeutralGear()` — 视口原点引擎"空挡"(可嵌套计数):置位后引擎不再为跟随光标 / 显示新行而自动滚动,滚动位置交由宿主 `SetViewLTOriginInCanvas` / `MoveViewLines` 控制(`MoveViewLines` 内部也会临时进入;画布尺寸变化时的原点夹取不受空挡影响)
 
 ## 4. 导出目标与约束
 
 - 只导出 **string / image / linefeed**(及 tab)三种数据
-- 用户自定义对象不会出现在导出结果中——内容拷贝到其他 HMEditor 实例时,**自定义对象无法恢复**
+- 直接派生 `StuffObjBase` 的自定义对象不会出现在导出结果中;继承内置类型的(如 `CStuffObjLinkAddr`)按父类型导出——两种情况下**自定义类型都无法恢复**,拷贝到其他 HMEditor 实例时得到的是内置对象
 - 选取起点/终点落在自定义对象内部时,要询问对象是否支持"删除部分";此状态下应支持 Copy
 - 自定义对象要支持"选取起终点设到内部"及键盘选取
 
@@ -164,7 +174,7 @@ Gdiplus::GdiplusShutdown( token );
 
 ## 7. 自定义对象接入(摘要)
 
-1. 从 `StuffObjBase` 派生,实现 GetHeight/GetLength/Show/GetZoomScale 等(完整清单见 Design.md §7;示例:Demo 工程的 `CStuffObjLinkAddr` 超链接对象)
+1. 从 `StuffObjBase` 派生,实现 10 个纯虚函数(契约全表见 Architecture.md §4.1);更省力的是继承一个内置类型再改行为(示例:Demo 工程的 `CStuffObjLinkAddr` 超链接对象,继承 `CStuffObjTxtSeg`)
 2. 通过 `InsertStuffObj` 插入;注册 `fnCreateStuffObjType` 工厂后可参与 JSON 导入
 3. 注意 §4 的导出限制:自定义对象不参与 JSON 导出/导入
 
@@ -173,8 +183,39 @@ Gdiplus::GdiplusShutdown( token );
 | 格式                                                | 复制写出                            | 粘贴读入              | OLE 拖出 | OLE 拖入 |
 | ------------------------------------------------- | ------------------------------- | ----------------- | ------ | ------ |
 | CF_UNICODETEXT                                    | ✓(Windows 自动由此合成 CF_TEXT)     | ✓                 | ✗      | ✓      |
-| CF_TEXT                                           | —(由上行的系统合成覆盖)                | ✓                 | ✗      | ✓      |
+| CF_TEXT                                           | —(由上行的系统合成覆盖)                | ✓(经系统合成,代码不直接读) | ✗      | ✓      |
 | CF_BITMAP / HBITMAP                               | ✗                               | ✓(DataImportHBITMAP) | ✗      | ✗      |
 | `HMEditorDataExportJson`(RegisterClipboardFormat) | ✓                               | ✓                 | ✓      | ✓      |
 
 注:拖出路径(`PickEngineStateMoveStuffObj` → `DoDragDrop`)目前只提供自家 JSON 格式,拖到记事本等外部纯文本目标拿不到文本——需要时可为其增补 `CF_UNICODETEXT`。格式名定义见 `HMEditorDefs.h`。
+
+## 9. HMEditorMisc.h 导出函数
+
+只列带 `HMEDITOR_API` 的(工程无 .def,其余如同文件的 `GetCanvasFontCellHeight` / `IsGifFile` / `IsDirectory` / `IsSameFont` / `HMEditorDoCopy` 等为内部函数,宿主请走 Gateway)。多数函数第一参是 `HMEditorRoot*`,用 `GetGateway()->GetEditorRoot()` 取。
+
+| 函数 | 说明 |
+| --- | --- |
+| **字体 / 度量** | |
+| `GetDeskTopDCYPPI()` | 屏幕 Y 向逻辑 DPI(`GetDeviceCaps(LOGPIXELSY)`) |
+| `GetPTHeightFromLogFont(const LOGFONT&)` | 返回 LOGFONT 对应的**点高**(pt,`MulDiv(…, 72, 屏幕 YPI)`):`lfHeight<0` 取字符像素高换算;`lfHeight≥0` 先减去内/外行距再换算 |
+| `CalcInternalAndExternalLeadingOfFont(HFONT, unsigned int&)` | 实测 HFONT 的 InternalLeading + ExternalLeading 之和 |
+| `GetInternalAndExternalLeadingOfLogFont(const LOGFONT&, unsigned int&)` | 同上,按 LOGFONT 查,带静态缓存 |
+| `CreateZoomScaledFontId(root, fontIdOrigin, &fontIdScaled)` | 按编辑器当前缩放(`ZOOMSCALE_RAW` 为基准)派生新字体 id(在字体仓库新建对象) |
+| **位置处的字体 / 颜色** | |
+| `GetCurCaretHitTestFont(root, &fontId)` / `GetCurCaretHitTestTextColor(root, &clr)` | 当前光标处的字体 id / 文字颜色 |
+| `GetPosObjHitTestFont(root, pos, &fontId)` / `GetPosObjHitTestTextColor(root, pos, &clr)` | 任意 PosObj 处的字体 id / 文字颜色 |
+| **剪贴板纯文本** | |
+| `GetClipboardTextA(std::string&)` / `GetClipboardTextW(std::basic_string<WCHAR>&)` | 读纯文本剪贴板(ANSI / 宽字符;`GetClipboardTextT` 按 `_UNICODE` 二选一) |
+| `SetClipboardTextT(const tstring&)` | 写纯文本剪贴板 |
+| **JSON 导出辅助** | |
+| `ExportDataJson(root, begin, end, std::string&)` | §5 JSON 导出的 string 版(Gateway 的 `ExportDataJson` 是两次调用缓冲协议版) |
+| `GetPureTextFromDataExport(const Json::Value&, tstring&)` | 从导出 JSON 抽出纯文本 |
+| `GetImagePathFromDataExport(const Json::Value&, uIndexImage, tstring&)` | 取导出 JSON 中第 n 张图片的文件路径 |
+| `HMEditorDataExportJson2ClipBoard(const std::string&)` | 把一段导出 JSON 写成私有剪贴板格式 |
+| **位置 / 插入 / 选取** | |
+| `CreatePosObj(root, ptInCanvas, &pos)` | 按画布坐标造 PosObj(与 Gateway 的 `CreatePosObj(x, y, &pos)` 是同一 `LayoutEngine::CreatePosObj` 的两个包装) |
+| `InsertRawTextT(root, pos, text, fontId, color, bSetPickState=FALSE)` | 按 PosObj 插入原始文本;`bSetPickState` 是否把插入结果置为选取态 |
+| `SetPickState(root, idForward, idBackward)` | 以对象 id 设选区 |
+| `GetPickedStuffObjIds(root, deque<unsigned int>&)` | 取当前选区内对象 id 列表 |
+| **内置 JSON 工厂**(签名同 `fnCreateStuffObjType`,已在 CfgParam 注册;可作自定义工厂的样例) | |
+| `CreateStuffObjString / CreateStuffObjTab / CreateStuffObjImage / CreateStuffObjLineFeed(const Json::Value&, StuffObjBase**, CDataImportJson*)` | 由 §5 JSON 的 `data` 节点造对应内置对象 |

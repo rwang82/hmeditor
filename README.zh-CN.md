@@ -13,7 +13,7 @@
 | 数据模型/交换 | OLE 剪贴板格式、TOM | DOM / HTML 大杂烩 | ✓ **扁平对象流** + 干净的 JSON 交换格式 |
 | 撤销/重做 | TOM 撤销栈(黑盒) | contenteditable 撤销(脆弱) | ✓ **命令模式栈**,每个变更都是 `Execute()/Rollback()` 对 |
 
-> 一句话:**附着到窗口,喂给它对象,得到一个编辑器**——带字体/颜色的文字段、静态图片、GIF 动画、制表符、换行符,以及你自定义的对象类型,全部画在一块自绘画布里;光标、选取、输入法、剪贴板、拖放和无限撤销开箱即用。
+> 一句话:**附着到窗口,喂给它对象,得到一个编辑器**——带字体/颜色的文字段、静态图片、GIF 动画、制表符、换行符,以及你自定义的对象类型,全部画在一块自绘画布里;光标、选取、输入法、剪贴板、拖放和 200 步撤销开箱即用。
 
 ## 亮点
 
@@ -33,7 +33,7 @@ LRESULT lRes = g_editor.GetWndMsgSink()->OnWndMsg(
                    hWnd, message, wParam, lParam, &bEat );
 if ( bEat ) return lRes;              // 编辑器吃掉了该消息
 
-g_editor.Update2Wnd();                // 4) 绘制(WM_PAINT 或自管)
+g_editor.UpdateView( hDC, rc );         // 4) 绘制(WM_PAINT 里;Scrollable 无 Update2Wnd)
 ```
 
 **同一个窗口上可以并排跑多个编辑器**——Demo 工程就在一个 HWND 上跑两个独立实例,证明互不干扰。
@@ -44,11 +44,11 @@ g_editor.Update2Wnd();                // 4) 绘制(WM_PAINT 或自管)
 
 | 类型 | 类 | 说明 |
 |---|---|---|
-| 文字段 | `StuffObjTxtSeg` | 富文本 run:逐段指定字体 + 颜色 |
-| 静态图片 | `StuffObjPicGdiplus` | GDI+ 支持的全部格式(bmp/jpg/png/…) |
-| GIF 动画 | `StuffObjPicGif` | 由专用线程驱动帧 |
-| 制表符 | `StuffObjTab` | 制表位 |
-| 换行符 | `StuffObjLineFeed` | |
+| 文字段 | `CStuffObjTxtSeg` | 富文本 run:逐段指定字体 + 颜色 |
+| 静态图片 | `CStuffObjPicGdiplus` | GDI+ 支持的全部格式(bmp/jpg/png/…) |
+| GIF 动画 | `CStuffObjPicGif` | 由专用线程驱动帧 |
+| 制表符 | `CStuffObjTab` | 制表位 |
+| 换行符 | `CStuffObjLineFeed` | |
 | **自定义** | *从 `StuffObjBase` 派生* | 见[自定义对象](#自定义对象) |
 
 ### 画布架构(滚动 = 一次贴图)
@@ -61,7 +61,7 @@ g_editor.Update2Wnd();                // 4) 绘制(WM_PAINT 或自管)
 - **选取(Pick)引擎**——鼠标与键盘选取可跨混合对象类型;自定义对象可自主决定"部分选取"语义。
 - **段式断行**——文字按断行机会切段:空格与 CJK 字符处可断,拉丁单词整词换行不再拦腰截断;超宽长词自动回退逐字符填充。
 - **撤销/重做**——命令模式:每个变更都是带 `Execute()`/`Rollback()` 的命令;撤销栈有界(默认 200),超限先丢最老。
-- **剪贴板与 OLE 拖放**——复制写 `CF_UNICODETEXT`(系统会自动合成 `CF_TEXT`)与私有 JSON 格式(完整保留字体、颜色与图片);粘贴/拖入读 `CF_TEXT` / `CF_UNICODETEXT` / `CF_BITMAP` 与私有格式;OLE 拖出仅提供私有格式(拖到外部纯文本目标拿不到文本)。
+- **剪贴板与 OLE 拖放**——复制写 `CF_UNICODETEXT`(系统会自动合成 `CF_TEXT`)与私有 JSON 格式(完整保留字体、颜色与图片);粘贴读 `CF_UNICODETEXT`(CF_TEXT 源由系统自动合成)/ `CF_BITMAP` 与私有格式;拖入读 `CF_TEXT` / `CF_UNICODETEXT` 与私有格式(位图暂不支持拖入,只能粘贴);OLE 拖出仅提供私有格式(拖到外部纯文本目标拿不到文本)。
 - **输入法**——合成窗位置受管,中文输入可用。
 - **缩放**——Ctrl+滚轮整体缩放文档。
 
@@ -70,67 +70,25 @@ g_editor.Update2Wnd();                // 4) 绘制(WM_PAINT 或自管)
 整篇文档(或选取区间)可通过紧凑的 JSON 格式往返——字体表 + 颜色表 + 数据数组,对象以索引引用表项:
 
 ```json
-{ "description": "hmeditor_data_exchange_output_format",
-  "ver": "1.0.0.1",
+{ "description": "hmeditor_data_exchange_output_format", "ver": "1.0.0.1",
   "fonts":  [ { "lfFaceName": "微软雅黑", "lfHeight": 24 }, ... ],
   "colors": [ { "R": 255, "G": 100, "B": 0 }, ... ],
-  "datas":  [ { "type": "string", "data": { "string": "abc", "font": 0, "txtcolor": 1 } },
-              { "type": "image",  "data": { "filepath": "c://x.gif", "rawwidth": 120, "rawheight": 80 } } ] }
+  "datas":  [ { "type": "string", "data": { "string": "abc", "font": 0, "txtcolor": 1 } }, ... ] }
 ```
+
+完整字段与各类型节点见 `doc/HMEditorAPI.md` §5。
 
 ## 架构
 
-经典 MVC,外加一条铁律:**对模型的写操作只能走控制器持有的命令**;其余对象只用读接口。模型变更以观察者事件驱动渲染。
+经典 MVC,外加一条铁律:**对模型的写操作只能走控制器持有的命令**(`HMEditorData` 模型 / `HMEditorView` + `HMEditorCanvas` 视图 / `HMEditorController` 命令容器);模型变更以观察者事件驱动渲染。每个编辑器实例持有一个 `HMEditorRoot`,聚合布局、光标、选取、消息汇、GIF、滚动、焦点等引擎和 9 个窗口消息处理器(WMP);宿主转发的消息经 `WndMsgSink` 广播,各 WMP 按注册顺序消费。内部接线基于观察者模式,全部订阅在 `HMEditorRoot::_Initial()` 里建立、析构开头一次性剪断。
 
-| 角色 | 类 |
-|---|---|
-| Model | `HMEditorData`——存放全部内容对象 |
-| View | `HMEditorView` / `HMEditorCanvas` / `HMEditorDrawStuffObjTrigger` |
-| Controller | `HMEditorController`——命令容器(撤销/重做) |
-
-每个编辑器实例持有一个 `HMEditorRoot`,聚合全部引擎:
-
-| 引擎 | 职责 |
-|---|---|
-| `HMEditorView` + `HMEditorCanvas` | 视口;缓存全内容位图 |
-| `HMEditorLayoutEngine` | 全部对象的排版/布局 |
-| `HMEditorCaretEngine` | 光标的产生与销毁 |
-| `HMEditorPickEngine` | 选取与点选 |
-| `HMEditorController` | 命令容器,撤销/重做 |
-| `HMEditorWndMsgSink` | 把 Windows 消息引进编辑器 |
-| `HMEditorDrawStuffObjTrigger` | 决定何时(重)画什么 |
-| `HMEditorDrawGifEngine` | GIF 帧驱动(独立线程 → UI 线程) |
-| `HMEditorViewOriginEngine` | 画布哪部分映射到窗口(滚动) |
-| `HMEditorFocusEngine` | 键盘焦点的获取与释放 |
-| `HMEditorCfgParam` | 编辑器参数 |
-| 9 × `HMEditorWMP*` | 窗口消息处理器(见下) |
-
-### 消息流
-
-```
-宿主 WndProc
-  → WndMsgSink::OnWndMsg()
-      → 广播 HMEDITORWNDMSGSINK_EVENT_MSG
-          → 各 WMP 按注册顺序消费(可"吃掉"消息):
-
-  HMEditorWMPKeyboardInput   键盘输入
-  HMEditorWMPCmd             撤销/重做触发
-  HMEditorWMPCaretObj        当前光标对象处理消息
-  HMEditorWMPCursor          光标下对象的机会处理
-  HMEditorWMPStuffObj        每个内容对象都有机会处理消息
-  HMEditorWMPZoomScale       Ctrl+滚轮缩放
-  HMEditorWMPClipBoard       剪贴板交换
-  HMEditorWMPIME             输入法合成窗位置
-  HMEditorWMPMisc            焦点、左右键杂项
-```
-
-内部接线基于观察者模式(`HMSubject` / `HMObserver`);全部订阅在
-`HMEditorRoot::_Initial()` 里建立,并在析构函数开头一次性剪断——拆卸期间绝不向半死对象分发事件。
+分层图、启动装配线、七条运行时流程(输入、绘制、选取、IME、剪贴板、排版、数据交换)、各基类的虚函数契约与事件速查,见 **`doc/Architecture.md`**。
 
 ## 快速接入
 
 ```cpp
 #include "HMEditor.h"
+#include "HMEditorScrollable.h"       // 在 ScrollDecorator/ 下,HMEditor.h 不包含它
 
 HMEditorScrollable g_editor;
 
@@ -138,11 +96,8 @@ HMEditorScrollable g_editor;
 g_editor.AttachWindow( hWnd );
 g_editor.Move( x, y, w, h );
 
-// 2) 转发消息(完整清单见 doc/HMEditorAPI.md §1)
-case WM_LBUTTONDOWN: case WM_MOUSEMOVE: case WM_MOUSEWHEEL:
-case WM_KEYDOWN:     case WM_CHAR:       case WM_IME_STARTCOMPOSITION:
-case WM_HMEDITOR_DRAWGIFTRIGGER:              // 私有消息,
-case WM_HMEDITOR_PHYCARET_BLINK1FRAME:        // 原样转发即可
+// 2) 转发消息(下面只是示意;完整清单含三条私有消息,见 doc/HMEditorAPI.md §1)
+case WM_LBUTTONDOWN: case WM_CHAR: case WM_HMEDITOR_DRAWGIFTRIGGER: /* ... */
     { BOOL bEat = FALSE;
       LRESULT l = g_editor.GetWndMsgSink()->OnWndMsg(
                       hWnd, message, wParam, lParam, &bEat );
@@ -168,22 +123,31 @@ case WM_PAINT: g_editor.UpdateView( hDC, rc ); break;
 
 **GDI+ 契约**:GDI+ 生命周期归**宿主**(`GdiplusStartup` / `GdiplusShutdown`)。关闭 GDI+ 之前必须先调 `HMEditorShutdown()`,让 DLL 释放缓存的全部 GDI+ 图片——漏掉这一步进程退出时可能崩溃。
 
-完整 API 参考:**`doc/HMEditorAPI.md`**;设计深读:**`doc/Design.md`**。
+完整消息清单、Gateway 全部方法、JSON 格式与剪贴板矩阵:**`doc/HMEditorAPI.md`**;其余文档见[文档导航](#文档导航)。
 
 ## 自定义对象
 
-从 `StuffObjBase` 派生,实现几何/绘制契约,对象即成为文档一等公民——布局、选取、撤销/重做、删除、围绕它的光标导航全部自动生效:
+从 `StuffObjBase` 派生,实现几何/绘制契约,对象即成为文档一等公民——布局、选取、撤销/重做、删除、围绕它的光标导航全部自动生效。直接派生要实现 10 个纯虚函数(契约全表见 `doc/Architecture.md` §4.1);更省力的路子是**继承一个内置类型**再改行为——Demo 的超链接就是这么做的:
 
 ```cpp
-class CStuffObjLinkAddr : public StuffObjBase {   // 超链接(来自 Demo)
-    unsigned int GetHeight();                     // 必须实现
-    unsigned int GetLength();                     // 必须实现
-    void Show( HMEditorRoot*, HMEditorCanvas*, BOOL bUpdate2View );  // 必须实现
-    // ... 可选:点选、半段克隆、JSON 导出访问者
+class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
+    void Show( HMEditorRoot*, HMEditorCanvas*, BOOL bUpdate2View = FALSE );  // 换个画法
+    unsigned int GetType() const;                    // 返回自定义类型号
+    BOOL IsSupportClickPick() { return TRUE; }       // 可点击
+    // ... 可选:光标/PosObj 构造、消息处理、鼠标形状、半段克隆、JSON 导出访问者
 };
 ```
 
 注册 `fnCreateStuffObjType` 工厂后,自定义类型即可参与 JSON 导入。一个限制:JSON 交换格式目前只携带 string / image / tab / linefeed——自定义对象不参与 JSON 往返。
+
+## 文档导航
+
+| 文档 | 读者 | 回答什么 |
+|---|---|---|
+| 本文(README) | 所有人 | 是什么、为什么选它、怎么跑起来 |
+| [`doc/HMEditorAPI.md`](doc/HMEditorAPI.md) | 集成者 | 宿主要调什么、转发哪些消息、JSON / 剪贴板 / 拖放格式长什么样 |
+| [`doc/Architecture.md`](doc/Architecture.md) | 扩展开发者、贡献者 | 内部怎么转:分层、装配、运行时流程、派生类的虚函数契约 |
+| [`doc/Design.md`](doc/Design.md) | 贡献者 | 为什么这样设计、还欠什么(已知问题/待办)、手工回归清单 |
 
 ## 构建
 
@@ -197,7 +161,7 @@ class CStuffObjLinkAddr : public StuffObjBase {   // 超链接(来自 Demo)
 | `TestHMEditorPhyCaret`、`TestHMScrollBar` | 独立组件测试(直编源码,不依赖 DLL) |
 | `HMEditorRegression` | 自动回归测试:隐藏宿主窗口驱动真实编辑器实例,退出码 = 失败用例数 |
 
-**前置条件**:[jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 须位于**本仓库同级**的 `..\..\ThirdLib\jsoncpp-1.9.6`(解决方案把它的三个 .cpp 直接编入 DLL)。要么在仓库检出目录旁放一个 `ThirdLib` 目录,要么改 `hmeditor/hmeditor.vcxproj` 里的引用路径。
+**前置条件**:[jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 须位于**本仓库同级**的 `ThirdLib/jsoncpp-1.9.6`(工程文件里写作 `..\..\ThirdLib\jsoncpp-1.9.6`,即相对 `hmeditor/` 工程目录;解决方案把它的三个 .cpp 直接编入 DLL)。要么在仓库检出目录旁放一个 `ThirdLib` 目录,要么改 `hmeditor/hmeditor.vcxproj` 里的引用路径。
 
 Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 `Release/Image/`(示例 EXE 从同级 `Image\` 目录加载皮肤);64 位输出目录(`x64/`、`ARM64/`)由生成后事件自动从 `Release/Image/` 拷出一份。
 
@@ -212,7 +176,7 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 | `Test/Sample/` | 最小宿主程序 |
 | `Test/TestHMEditorPhyCaret/`、`Test/TestHMScrollBar/` | 组件测试 |
 | `Test/HMEditorRegression/` | 自动回归测试工程 |
-| `doc/` | `Introduce.md` / `Design.md` / `HMEditorAPI.md`(中文) |
+| `doc/` | 三份文档(中文),分工见[文档导航](#文档导航) |
 | `Debug/Image/`、`Release/Image/` | Demo 宿主的运行时皮肤资源 |
 
 ## 平台与依赖
@@ -224,10 +188,10 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 
 ## 备注
 
-- 源码注释为 ASCII 英文;仅个别文件残留 GBK 编码的中文**字符串字面量**(如字体名"微软雅黑"),编辑这些文件时注意编码。
-- 尚未关闭的条目记录在 `doc/Design.md`(插入/删除/擦除对象时后方对象的背景残影未验证、Dirty Area 是否改用单个 Union Rect、深文档 WM_SIZE 全量重画的性能)。
+- 源码注释基本为 ASCII 英文;个别文件残留 GBK 编码的中文**注释**与**字符串字面量**(如 PatternObserver.h 的注释、字体名"微软雅黑"),编辑这些文件时注意编码。
+- 尚未关闭的条目记录在 `doc/Design.md` §7(插入/删除/擦除对象时后方对象的背景残影未验证、Dirty Area 是否改用单个 Union Rect、深文档 WM_SIZE 全量重画的性能)。
 - `Move()` 的宽度变化带防抖;若在 resize 后需要立即读画布尺寸,调用 `GetGateway()->FlushPendingLayout()`。
-- 编辑器定义了三个私有窗口消息(基址 `WM_USER + 2026`)用于 GIF 帧推进与光标闪烁——按接入示例原样转发即可。
+- 编辑器定义了三个私有窗口消息(基址 `WM_USER + 2026`)用于 GIF 帧推进与光标闪烁——清单见 `doc/HMEditorAPI.md` §1/§6,原样转发即可。
 
 ## 许可证
 

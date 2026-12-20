@@ -4,7 +4,7 @@ rem automated regression harness. Exit code = number of failed cases
 rem (0 = all green). Run this after every bug fix / feature lands, and
 rem before & after large mechanical churn (renames, tree reshuffles).
 setlocal
-rem optional platform argument: Win32 (default), x64 or ARM64
+rem optional platform argument: ARM64 (default), Win32 or x64
 set "PLAT=%~1"
 if not defined PLAT set "PLAT=ARM64"
 cd /d "%~dp0"
