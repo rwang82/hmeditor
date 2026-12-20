@@ -89,7 +89,7 @@ BOOL CDataImportHBITMAP::_CreateCachePicFilePath( string_type& tstrCachePicFileP
 	m_pEditorRoot->m_pEditorCfgParam->GetCacheTmpDirPath( tstrImageCacheDirPath );
 	if (S_OK != ::CoCreateGuid(&guid))
 		return FALSE;
-	_stprintf_s( szGuid, _T("%08X-%04X-%04x-%02X%02X-%02X%02X%02X%02X%02X%02X")
+	_sntprintf_s( szGuid, _countof( szGuid ), _TRUNCATE, _T("%08X-%04X-%04x-%02X%02X-%02X%02X%02X%02X%02X%02X")
 		, guid.Data1
 		, guid.Data2
 		, guid.Data3

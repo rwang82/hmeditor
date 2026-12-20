@@ -206,8 +206,7 @@ Gdiplus::GdiplusShutdown( token );
 | `GetCurCaretHitTestFont(root, &fontId)` / `GetCurCaretHitTestTextColor(root, &clr)` | 当前光标处的字体 id / 文字颜色 |
 | `GetPosObjHitTestFont(root, pos, &fontId)` / `GetPosObjHitTestTextColor(root, pos, &clr)` | 任意 PosObj 处的字体 id / 文字颜色 |
 | **剪贴板纯文本** | |
-| `GetClipboardTextA(std::string&)` / `GetClipboardTextW(std::basic_string<WCHAR>&)` | 读纯文本剪贴板(ANSI / 宽字符;`GetClipboardTextT` 按 `_UNICODE` 二选一) |
-| `SetClipboardTextT(const tstring&)` | 写纯文本剪贴板 |
+| `SetClipboardTextT(const tstring&)` | 写纯文本剪贴板(`DoCopy` 的 CF_UNICODETEXT 回退用它) |
 | **JSON 导出辅助** | |
 | `ExportDataJson(root, begin, end, std::string&)` | §5 JSON 导出的 string 版(Gateway 的 `ExportDataJson` 是两次调用缓冲协议版) |
 | `GetPureTextFromDataExport(const Json::Value&, tstring&)` | 从导出 JSON 抽出纯文本 |

@@ -61,7 +61,7 @@ BOOL CDataImportRawTextT::DoImport2Editor( const PosObjBase* pPosObjInsert ) {
 		return FALSE;
 #ifdef _DEBUG
 	dwTickEnd = ::GetTickCount();
-	_stprintf_s( szMsg, _T("RawData2MultiStuffObj spend time:%dms "), dwTickEnd - dwTickBegin );
+	_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("RawData2MultiStuffObj spend time:%dms "), dwTickEnd - dwTickBegin );
 	::OutputDebugString( szMsg );
 #endif //_DEBUG
 

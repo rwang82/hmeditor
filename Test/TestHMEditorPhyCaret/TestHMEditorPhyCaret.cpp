@@ -196,7 +196,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				g_pPhyCaret->MoveTo( ptMouse.x,ptMouse.y, 1, 20 );
 				dwCurTime = ::GetTickCount();
 				
-				_stprintf_s( szMsg, _T("moveto span:%d\n"), dwCurTime - dwLastTime );
+				_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("moveto span:%d\n"), dwCurTime - dwLastTime );
 				::OutputDebugString( szMsg );
 			}
 		}

@@ -52,13 +52,6 @@ BOOL HMEDITOR_API GetPosObjHitTestFont( HMEditorRoot* pEditorRoot, const PosObjB
 BOOL HMEDITOR_API GetPosObjHitTestTextColor( HMEditorRoot* pEditorRoot, const PosObjBase* pPosObj, COLORREF& txtClr );
 BOOL HMEDITOR_API CreateZoomScaledFontId( HMEditorRoot* pEditorRoot, unsigned int uFontIdOrigin, unsigned int& uFontIdZoomScale );
 //
-BOOL HMEDITOR_API GetClipboardTextA( std::string& strData );
-BOOL HMEDITOR_API GetClipboardTextW( std::basic_string< WCHAR >& wstrData );
-#ifdef _UNICODE
-#define GetClipboardTextT GetClipboardTextW
-#else
-#define GetClipboardTextT GetClipboardTextA
-#endif //_UNICODE
 BOOL HMEDITOR_API SetClipboardTextT( const std::basic_string< TCHAR >& tstrData );
 //
 BOOL HMEDITOR_API ExportDataJson( HMEditorRoot* pEditorRoot, const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, std::string& strDataExportJson );

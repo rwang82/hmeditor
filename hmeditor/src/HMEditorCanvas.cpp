@@ -509,7 +509,7 @@ BOOL HMEditorCanvas::_UpdateMemBitmap( const SIZE& newMemBitmapSize ) {
 	hBitmapMemNew = ::CreateCompatibleBitmap( hRealDC, newMemBitmapSize.cx, newMemBitmapSize.cy );
 	if ( !hBitmapMemNew ) {
 		TCHAR szMsg[ 200 ];
-		_stprintf_s( szMsg, _T("error: create compatible bitmap failed! cx:%d, cy:%d\n"), newMemBitmapSize.cx, newMemBitmapSize.cy );
+		_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("error: create compatible bitmap failed! cx:%d, cy:%d\n"), newMemBitmapSize.cx, newMemBitmapSize.cy );
 		::OutputDebugString( szMsg );
 		return FALSE; // may be newMemBitmapSize is out of range limited.
 	}

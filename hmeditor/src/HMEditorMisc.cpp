@@ -436,46 +436,6 @@ BOOL GetCurCaretHitTestFont( HMEditorRoot* pEditorRoot, unsigned int& uFontIdHit
 	return TRUE;
 }
 
-BOOL GetClipboardTextA( std::string& strData ) {
-	LPSTR lpstr = NULL;
-	HANDLE hData;
-	
-	hData = GetClipboardData( CF_TEXT );
-	if ( !hData )
-		return FALSE;
-	CFuncPack fpkGlobalUnlock( ::GlobalUnlock, hData );
-	// get tstrData
-	lpstr = (LPSTR)GlobalLock( hData ); 
-	if ( !lpstr ) {
-		return FALSE;   // GlobalLock can fail (data invalidated by another process)
-	}
-	//
-	strData = lpstr;
-	return TRUE;
-}
-
-BOOL GetClipboardTextW( std::basic_string< WCHAR >& wstrData ) {
-	LPWSTR lpwstr = NULL;
-	HGLOBAL hData;
-
-	hData = GetClipboardData( CF_UNICODETEXT );
-	if ( !hData ) {
-		DWORD dwLastErr;
-
-		dwLastErr = GetLastError();
-		return FALSE;
-	}
-	CFuncPack fpkGlobalUnlock( ::GlobalUnlock, hData );
-	// get tstrData
-	lpwstr = (LPWSTR)GlobalLock( hData ); 
-	if ( !lpwstr ) {
-		return FALSE;   // GlobalLock can fail (data invalidated by another process)
-	}
-	//
-	wstrData = lpwstr;
-	return TRUE;
-}
-
 BOOL SetClipboardTextT( const std::basic_string< TCHAR >& tstrData ) {
 	HGLOBAL hglbCopy;
 	LPTSTR lptStrCopy = NULL;

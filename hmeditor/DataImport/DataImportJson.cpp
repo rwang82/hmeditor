@@ -74,7 +74,7 @@ BOOL CDataImportJson::DoImport2Editor( const PosObjBase* pPosObjInsert ) {
 
 #ifdef _DEBUG
 	dwTickEnd = ::GetTickCount();
-	_stprintf_s( szMsg, _T("create all stuffobj time:%dms\n"), dwTickEnd - dwTickBegin );
+	_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("create all stuffobj time:%dms\n"), dwTickEnd - dwTickBegin );
 	::OutputDebugString( szMsg );
 	
 #endif //_DEBUG
