@@ -72,6 +72,9 @@ private:
 	void _ClearCurrentCaret();
 	void _SetNewCaretPos( CaretObjBase* pNewCaretObj );
 	void _UpdateCaretPos();
+	// the one rule: the caret blinks for the keyboard focus holder only (FocusHive),
+	// unless the host forced it off with SetPhyCaretVisible(FALSE)
+	BOOL _IsPhyCaretWanted();
 	BOOL _CaretPosCanvas2View( const POINT& ptCaretInCanvas, unsigned int uHeightInCanvas, POINT& ptCaretInWnd, unsigned int& uHeightInWnd );
 	void _OnNavigationKeyDown( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam );
 	static BOOL _CreateCaretObjAtCanvasLineEnd( HMEditorRoot* pEditorRoot, unsigned int uCLIndex, unsigned int uXPosHitTest, CaretObjBase** ppCaretObj );
@@ -82,6 +85,7 @@ protected:
 	CaretObjBase* m_pCurCaretPos;
 	HMPhyCaret* m_pPhyCaret;
 	unsigned int m_uFlag;
+	BOOL m_bPhyCaretForceHidden;   // SetPhyCaretVisible(FALSE): stays hidden even as the focus holder
 	unsigned int m_uEnterNeutralCount;
 };
 

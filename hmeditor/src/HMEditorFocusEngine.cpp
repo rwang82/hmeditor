@@ -7,6 +7,7 @@
 #include "HMEditorCanvas.h"
 #include "HMEditorMisc.h"
 #include "HMEditorFocusHive.h"
+#include "HMEditorCaretEngine.h"
 #include <assert.h>
 
 HMEditorFocusEngine::HMEditorFocusEngine( HMEditorRoot* pEditorRoot )
@@ -92,7 +93,7 @@ void HMEditorFocusEngine::_On_WM_RBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {
 	ptInClient.y = GET_Y_LPARAM(pWndMsg->m_lParam);
 	m_pEditorRoot->m_pEditorView->GetRect( rcViewInWnd );
 	if ( ::PtInRect( &rcViewInWnd, ptInClient ) ) {
-		FOCUSHIVE_INSTANCE->LetMeIn( EFOCUSTYPE_KEYBOARD, m_pEditorRoot );
+		TakeKeyboardFocus();
 	}
 }
 
@@ -108,8 +109,19 @@ void HMEditorFocusEngine::_On_WM_LBUTTONDOWN( HMEditorWndMsg* pWndMsg ) {
 	ptInClient.y = GET_Y_LPARAM(pWndMsg->m_lParam);
 	m_pEditorRoot->m_pEditorView->GetRect( rcViewInWnd );
 	if ( ::PtInRect( &rcViewInWnd, ptInClient ) ) {
-		FOCUSHIVE_INSTANCE->LetMeIn( EFOCUSTYPE_KEYBOARD, m_pEditorRoot );
+		TakeKeyboardFocus();
 	}
+}
+
+void HMEditorFocusEngine::TakeKeyboardFocus() {
+	const HMEditorRoot* pPrevOwner = FOCUSHIVE_INSTANCE->GetFocusOwner( EFOCUSTYPE_KEYBOARD );
+
+	FOCUSHIVE_INSTANCE->LetMeIn( EFOCUSTYPE_KEYBOARD, m_pEditorRoot );
+	// the caret rule is applied by the caret engines themselves (visible for the
+	// keyboard focus holder only): re-evaluate the previous holder and this one
+	if ( pPrevOwner && ( pPrevOwner != m_pEditorRoot ) )
+		( (HMEditorRoot*)pPrevOwner )->m_pEditorCaretEngine->UpdateCaretPos();
+	m_pEditorRoot->m_pEditorCaretEngine->UpdateCaretPos();
 }
 
 void HMEditorFocusEngine::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {

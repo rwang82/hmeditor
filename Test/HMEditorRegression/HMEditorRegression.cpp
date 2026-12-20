@@ -3006,6 +3006,124 @@ static BOOL TestCase_CustomRoundTrip() {
 	return TRUE;
 }
 
+// R32: the caret blinks for the keyboard focus holder only - an engine rule
+// the host never has to maintain. A display-only editor never holds the
+// keyboard focus, so its caret never blinks; a caret object rebuilt by a
+// structural change follows the rule instead of coming back visible;
+// SetPhyCaretVisible(FALSE) is an explicit override that survives rebuilds;
+// the focus swap re-evaluates both carets, on the click path and on the
+// Gateway path alike.
+static BOOL TestCase_CaretVisibilityRule() {
+	HMEditor* pEditorA = NULL;
+	HMEditor* pEditorB = NULL;
+	HMEditorGateway* pGwA = NULL;
+	HMEditorGateway* pGwB = NULL;
+	const StuffObjBase* pStuffObjHit = NULL;
+
+	pEditorA = NewAttachedEditor( 10, 10, 300, 150 );   // attached with a click: the keyboard holder
+	pGwA = pEditorA->GetGateway();
+	REG_CHECK( pGwA->IsPhyCaretVisible(), "CaretVisibilityRule" );   // the holder blinks
+
+	// the host override survives a caret rebuild (ClearAllContent destroys the
+	// caret object; the click builds a new one)
+	pGwA->SetPhyCaretVisible( FALSE );
+	REG_CHECK( !pGwA->IsPhyCaretVisible(), "CaretVisibilityRule" );
+	pGwA->ClearAllContent();
+	PumpMessages();
+	ClickInView( pEditorA, 12, 12 );
+	REG_CHECK( InsertTextAtCaret( pGwA, _T("abc") ), "CaretVisibilityRule" );   // the click built a caret (a begin anchor on the empty document)
+	REG_CHECK( pGwA->GetCurCaretHitTestStuffObj( &pStuffObjHit ), "CaretVisibilityRule" );   // now inside the text...
+	REG_CHECK( !pGwA->IsPhyCaretVisible(), "CaretVisibilityRule" );                          // ... and still hidden
+	pGwA->SetPhyCaretVisible( TRUE );
+	REG_CHECK( pGwA->IsPhyCaretVisible(), "CaretVisibilityRule" );   // override cleared
+
+	// a second editor takes the keyboard focus through the click path: A stops, B starts
+	pEditorB = NewAttachedEditor( 10, 10, 300, 150 );
+	pGwB = pEditorB->GetGateway();
+	REG_CHECK( !pGwA->IsPhyCaretVisible(), "CaretVisibilityRule" );
+	REG_CHECK( pGwB->IsPhyCaretVisible(), "CaretVisibilityRule" );
+
+	// and back through the Gateway path
+	pGwA->HoldKeyboardInputFocus();
+	REG_CHECK( pGwA->IsPhyCaretVisible(), "CaretVisibilityRule" );
+	REG_CHECK( !pGwB->IsPhyCaretVisible(), "CaretVisibilityRule" );
+
+	delete pEditorB;
+	PumpMessages();
+	delete pEditorA;
+	PumpMessages();
+	return TRUE;
+}
+
+// R33: copy / paste through the clipboard with mention chips in the range -
+// the chat output box is an editor like the input box, so a selection of
+// "text chip text chip text" copies as JSON (chips included, the factory is
+// registered on the receiving editor) and pastes back whole, both as a
+// plain paste at the end and as a replacement of the active selection.
+static BOOL TestCase_CopyPasteChips() {
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	const PosObjBase* pPosObjFwdDummy = NULL;
+	const PosObjBase* pPosObjBwdDummy = NULL;
+	std::basic_string< TCHAR > tstrText;
+	unsigned int uCountBefore = 0;
+
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( pGateway->RegStuffObjCreator( "probechip", CStuffObjProbeChip::CreateProbeChip ), "CopyPasteChips" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "CopyPasteChips" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "CopyPasteChips" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjProbeChip( 40, 20, ZOOMSCALE_RAW, TRUE ) ), "CopyPasteChips" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("def") ), "CopyPasteChips" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "CopyPasteChips" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjProbeChip( 40, 20, ZOOMSCALE_RAW, TRUE ) ), "CopyPasteChips" );
+	pGateway->DestroyPosObj( pPosObj );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("ghi") ), "CopyPasteChips" );
+	REG_CHECK( pGateway->GetStuffObjCount() == 5, "CopyPasteChips" );   // txt chip txt chip txt
+	pGateway->FlushPendingLayout();
+
+	// copy the whole document, paste at the end: everything comes back
+	pGateway->PickAll();
+	pGateway->DoCopy();
+	REG_CHECK( ReadClipboardText( tstrText ), "CopyPasteChips" );
+	REG_CHECK( tstrText == _T("abcdefghi"), "CopyPasteChips" );          // the plain-text fallback carries the text
+	ClickInView( pEditor, 10 + 290, 10 + 10 );                           // far right: the caret at the document end
+	REG_CHECK( pGateway->GetPickRange( &pPosObjFwdDummy, &pPosObjBwdDummy ) == FALSE, "CopyPasteChips" );   // the selection is gone
+	uCountBefore = pGateway->GetStuffObjCount();
+	pGateway->DoPaste();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == uCountBefore + 5, "CopyPasteChips" );   // txt chip txt chip txt again
+	REG_CHECK( CollectText( pGateway ) == _T("abcdefghiabcdefghi"), "CopyPasteChips" );
+	printf( "HMEditor: REGRESS detail CopyPasteChips: count %u -> %u\n", uCountBefore, pGateway->GetStuffObjCount() );
+
+	// paste over the active selection replaces it: PickAll covered all 10 objects, the
+	// clipboard holds the original 5 (text chip text chip text) - those come back
+	pGateway->PickAll();
+	pGateway->DoPaste();
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == uCountBefore, "CopyPasteChips" );   // the selection (all 10) replaced by the 5 copied objects
+	REG_CHECK( CollectText( pGateway ) == _T("abcdefghi"), "CopyPasteChips" );
+
+	// the display-area recipe: a read-only editor still selects and copies (its Ctrl+C is
+	// the host's job, DoCopy is the same call) - chips included
+	pGateway->SetReadOnly( TRUE );
+	pGateway->PickAll();
+	pGateway->DoCopy();
+	pGateway->ClearAllContent();
+	pGateway->SetReadOnly( FALSE );
+	ClickInView( pEditor, 12, 12 );   // the user clicks into the box before pasting (a caret is needed)
+	pGateway->DoPaste();
+	PumpMessages();
+	REG_CHECK( ( pGateway->GetStuffObjCount() == 5 ) && ( CollectText( pGateway ) == _T("abcdefghi") ), "CopyPasteChips" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -3045,6 +3163,8 @@ static RegTestCase s_aryTestCases[] = {
 	{ "AtomicObject",      TestCase_AtomicObject },      // a StuffObjBase-derived chip: click hook, whole pick, Stone caret, whole delete
 	{ "DragGuard",         TestCase_DragGuard },         // a selection holding a non-exportable custom object is not movable
 	{ "CustomRoundTrip",   TestCase_CustomRoundTrip },   // Accept override + registered factory: a custom object travels through JSON
+	{ "CaretVisibilityRule", TestCase_CaretVisibilityRule }, // the caret blinks for the keyboard focus holder only; override survives rebuilds
+	{ "CopyPasteChips",    TestCase_CopyPasteChips },    // clipboard round trip with chips in the range: paste at end, paste over selection
 };
 
 int main() {

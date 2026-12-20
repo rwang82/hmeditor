@@ -13,6 +13,10 @@ public:
 	// interface
 public:
 	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
+	// makes this editor the keyboard focus owner and re-evaluates both carets (the
+	// previous holder stops blinking, this one starts) - the click path and
+	// Gateway::HoldKeyboardInputFocus share it
+	void TakeKeyboardFocus();
 	
 private:
 	void _On_HMEDITORWNDMSGSINK_EVENT_MSG( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );

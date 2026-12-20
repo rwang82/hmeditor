@@ -34,6 +34,7 @@ HMEditorCaretEngine::HMEditorCaretEngine( HMEditorRoot* pEditorRoot )
 , m_pPhyCaret( NULL )
 , m_uFlag( HMECEFLAG_NONE )
 , m_uEnterNeutralCount( 0 )
+, m_bPhyCaretForceHidden( FALSE )
 {}
 
 HMEditorCaretEngine::~HMEditorCaretEngine() {
@@ -45,15 +46,25 @@ HMEditorCaretEngine::~HMEditorCaretEngine() {
 	m_pPhyCaret = NULL;
 }
 
+// the host override: FALSE keeps the caret hidden even while this editor holds
+// the keyboard focus; TRUE clears the override. The default rule needs no host
+// call at all - a display-only editor never holds the keyboard focus, so its
+// caret never blinks.
 void HMEditorCaretEngine::SetPhyCaretVisible( BOOL bShow ) {
-	if ( m_pPhyCaret )
-		m_pPhyCaret->SetVisible( bShow );
+	m_bPhyCaretForceHidden = bShow ? FALSE : TRUE;
+	_UpdateCaretPos();
 }
 
 BOOL HMEditorCaretEngine::IsPhyCaretVisible() {
 	if ( !m_pPhyCaret )
 		return FALSE;
 	return m_pPhyCaret->IsVisible();
+}
+
+BOOL HMEditorCaretEngine::_IsPhyCaretWanted() {
+	if ( m_bPhyCaretForceHidden )
+		return FALSE;
+	return FOCUSHIVE_INSTANCE->IsIAmHere( EFOCUSTYPE_KEYBOARD, m_pEditorRoot );
 }
 
 void HMEditorCaretEngine::UpdateCaretPos() {
@@ -376,9 +387,17 @@ void HMEditorCaretEngine::_UpdateCaretPos() {
 	} else {
 		m_pPhyCaret->MoveTo( ptCaretInWnd.x, ptCaretInWnd.y, DEFAULT_CARET_WIDTH, uCaretHeightInWnd );
 	}
-	if ( !m_pPhyCaret->IsVisible() )
-		m_pPhyCaret->SetVisible( TRUE );	
-	
+	// the rule is re-applied on every caret move and (re)creation: the holder
+	// blinks, everyone else does not, and a rebuilt caret object never comes
+	// back on its own (the host used to have to hide it again after every
+	// structural change)
+	if ( _IsPhyCaretWanted() ) {
+		if ( !m_pPhyCaret->IsVisible() )
+			m_pPhyCaret->SetVisible( TRUE );
+	} else {
+		if ( m_pPhyCaret->IsVisible() )
+			m_pPhyCaret->SetVisible( FALSE );
+	}
 }
 
 void HMEditorCaretEngine::_SetNewCaretPos( CaretObjBase* pNewCaretPos ) {

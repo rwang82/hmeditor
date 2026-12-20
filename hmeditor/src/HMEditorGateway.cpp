@@ -10,6 +10,7 @@
 #include "HMEditorPickEngine.h"
 #include "HMEditorWndMsgSink.h"
 #include "HMEditorFocusHive.h"
+#include "HMEditorFocusEngine.h"
 #include "HMEditorCfgParam.h"
 #include "HMEditorMisc.h"
 #include "HMEditorDropTarget.h"
@@ -454,13 +455,7 @@ BOOL HMEditorGateway::IsReadOnly() {
 }
 
 void HMEditorGateway::HoldKeyboardInputFocus() {
-	const HMEditorRoot* pPrevOwner = FOCUSHIVE_INSTANCE->GetFocusOwner( EFOCUSTYPE_KEYBOARD );
-	if ( pPrevOwner && ( pPrevOwner != m_pEditorRoot ) ) {
-		// the previous holder's visual caret hides: only the keyboard focus
-		// holder's caret should blink (chat: input + output on one window)
-		( (HMEditorRoot*)pPrevOwner )->m_pEditorCaretEngine->SetPhyCaretVisible( FALSE );
-	}
-	FOCUSHIVE_INSTANCE->LetMeIn( EFOCUSTYPE_KEYBOARD, m_pEditorRoot );
+	m_pEditorRoot->m_pEditorFocusEngine->TakeKeyboardFocus();
 }
 
 BOOL HMEditorGateway::IsPhyCaretVisible() {
