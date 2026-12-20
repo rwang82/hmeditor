@@ -26,3 +26,6 @@ Release/*
 # 64-bit platform build outputs (any depth)
 x64/
 ARM64/
+
+# machine-specific values (real IPs / accounts / paths) - never commit
+doc/*.local.md

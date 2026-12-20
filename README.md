@@ -211,8 +211,9 @@ through it.
 | [`doc/HMEditorAPI.md`](doc/HMEditorAPI.md) | integrators | what the host calls, which messages to forward, what the JSON / clipboard / drag-drop formats look like |
 | [`doc/Architecture.md`](doc/Architecture.md) | extension developers, contributors | how it works inside: layers, assembly, runtime flows, the virtual contracts a derived class must fulfil |
 | [`doc/Design.md`](doc/Design.md) | contributors | why it is designed this way, what is still owed (known issues / to-dos), the manual regression checklist |
+| [`doc/AI_AGENT_WINDOWS_VM_LOOP.md`](doc/AI_AGENT_WINDOWS_VM_LOOP.md) | AI agents, maintainers | how to reach the Windows VM from the Mac to build, run the gate and verify visually head-less (machine-specific values live in an uncommitted `.local.md` twin) |
 
-(The three `doc/` files are in Chinese.)
+(The four `doc/` files are in Chinese.)
 
 ## Building
 
@@ -253,7 +254,7 @@ repository root: it fully rebuilds the DLL and the regression project
 | `Test/Sample/` | minimal host application |
 | `Test/TestHMEditorPhyCaret/`, `Test/TestHMScrollBar/` | component tests |
 | `Test/HMEditorRegression/` | automated regression harness project |
-| `doc/` | three documents (Chinese), split as in the [documentation guide](#documentation-guide) |
+| `doc/` | four documents (Chinese), split as in the [documentation guide](#documentation-guide) |
 | `Debug/Image/`, `Release/Image/` | runtime skin resources for the demo hosts |
 
 ## Platform & Dependencies
