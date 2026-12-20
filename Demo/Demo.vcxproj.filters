@@ -27,6 +27,18 @@
     <ClCompile Include="OutSideStuffObjs\StuffObjLinkAddr.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="OutSideStuffObjs\StuffObjMention.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_reader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_value.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_writer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Demo.h">
@@ -45,6 +57,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="OutSideStuffObjs\StuffObjLinkAddr.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="OutSideStuffObjs\StuffObjMention.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="targetver.h">

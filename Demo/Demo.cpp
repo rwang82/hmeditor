@@ -23,6 +23,7 @@
 #include "../ScrollDecorator/HMSBIADefault.h"
 #include "../inc/FontDepository.h"
 #include "OutSideStuffObjs/StuffObjLinkAddr.h"
+#include "OutSideStuffObjs/StuffObjMention.h"
 #include "DropTarget.h"
 #include <assert.h>
 #include <gdiplus.h>
@@ -42,6 +43,7 @@
 #define CTRLID_BTN_FONT            (25803)
 #define CTRLID_BTN_LINK            (25804)
 #define CTRLID_BTN_CLEAR           (25805)
+#define CTRLID_BTN_MENTION         (25806)
 #define TIMERID_AUTOREPLY          (1001)
 #define INPUT_HEIGHT_DEFAULT       (80)
 #define TOOLBAR_HEIGHT             (35)
@@ -120,6 +122,11 @@ HWND hWndBtnInsertGif = NULL;
 HWND hWndBtnFont = NULL;
 HWND hWndBtnLink = NULL;
 HWND hWndBtnClear = NULL;
+HWND hWndBtnMention = NULL;
+
+// the mention chips found in the input by the last send (the send path
+// walks the document: custom objects never travel in the JSON export)
+std::vector< unsigned int > g_aryMentionIds;
 
 // Forward declarations
 ATOM MyRegisterClass( HINSTANCE hInstance );
@@ -132,6 +139,28 @@ static void ScheduleAutoReply();
 static void AppendMessage( const TCHAR* szText, unsigned int uFontId, COLORREF clr, BOOL bSeparatorBefore );
 static void PreseedChat();
 static unsigned int CreateLinkAddrFontId();
+static void OnMentionClicked( unsigned int uUserId, void* pParam );
+static BOOL CollectMentionIds( const StuffObjBase* pStuffObj, void* pParam );
+
+// the mention chips report their clicks here (CStuffObjMention::SetClickSink)
+static void OnMentionClicked( unsigned int uUserId, void* pParam ) {
+	TCHAR szMsg[ 128 ];
+
+	_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("Mention chip clicked: user %u"), uUserId );
+	::MessageBox( hMainWnd, szMsg, _T("HMEditor Demo"), MB_OK );
+}
+
+// EnumStuffObjs callback: the mention recipe for the send path. The chips
+// travel inside the JSON now (Accept + the registered factory), so the
+// walk only collects the ids for the payload metadata line. A custom
+// object is recognised by its type id and read through its own accessor.
+static BOOL CollectMentionIds( const StuffObjBase* pStuffObj, void* pParam ) {
+	std::vector< unsigned int >* paryIds = ( std::vector< unsigned int >* )pParam;
+
+	if ( pStuffObj->GetType() == STUFFOBJTYPE_MENTION )
+		paryIds->push_back( static_cast< const CStuffObjMention* >( pStuffObj )->GetUserId() );
+	return TRUE;   // keep enumerating
+}
 
 // ------------------------------------------------------------------ helpers
 
@@ -171,7 +200,8 @@ static void DoSend() {
 	if ( pInGw->GetStuffObjCount() == 0 )
 		return;
 
-	// export the input content as JSON
+	// export the input content as JSON - the mention chips travel inside it
+	// (Accept override + the factory registered on the receiving editor)
 	pInGw->PickAll();
 	if ( !pInGw->GetPickRange( &pPosObjForward, &pPosObjBackward ) )
 		return;
@@ -183,7 +213,7 @@ static void DoSend() {
 		return;
 	std::string strJson( &aryBuf[0] );
 
-	// insert a newline separator before the new message
+	// a newline separator before the new message
 	uOutCount = pOutGw->GetStuffObjCount();
 	if ( uOutCount > 0 ) {
 		CPosObjStone posEnd( uOutCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
@@ -198,6 +228,24 @@ static void DoSend() {
 	} else {
 		CPosObjStone posEnd( uOutCount - 1, CPosObjStone::ESIDETYPE_RIGHT );
 		pOutGw->InsertJsonData( &posEnd, strJson );
+	}
+
+	// the payload metadata: the mention ids, walked from the input
+	g_aryMentionIds.clear();
+	pInGw->EnumStuffObjs( CollectMentionIds, &g_aryMentionIds );
+
+	// ... shown as a grey line under the message (a real IM carries them as a
+	// separate list with their text ranges)
+	if ( !g_aryMentionIds.empty() ) {
+		std::basic_string< TCHAR > tstrMentions( _T("[mentions:") );
+		TCHAR szId[ 32 ];
+		size_t i = 0;
+		for ( i = 0; i < g_aryMentionIds.size(); ++i ) {
+			_sntprintf_s( szId, _countof( szId ), _TRUNCATE, _T(" %u"), g_aryMentionIds[ i ] );
+			tstrMentions += szId;
+		}
+		tstrMentions += _T("]");
+		AppendMessage( tstrMentions.c_str(), g_uFontIdTimestamp, RGB( 128, 128, 128 ), TRUE );
 	}
 
 	// clear input and scroll output to bottom
@@ -416,6 +464,14 @@ BOOL InitInstance( HINSTANCE hInstance, int nCmdShow ) {
 		210, 5, 25, 25, hWnd, (HMENU) CTRLID_BTN_LINK, hInstance, NULL );
 	hWndBtnClear = ::CreateWindow( _T("Button"), _T("Clear"), WS_CHILD | WS_VISIBLE,
 		240, 5, 50, 25, hWnd, (HMENU) CTRLID_BTN_CLEAR, hInstance, NULL );
+	hWndBtnMention = ::CreateWindow( _T("Button"), _T("@M"), WS_CHILD | WS_VISIBLE,
+		295, 5, 35, 25, hWnd, (HMENU) CTRLID_BTN_MENTION, hInstance, NULL );
+	CStuffObjMention::SetClickSink( OnMentionClicked, NULL );
+
+	// the import side of the chip: the factory must be registered on every editor
+	// that may receive such JSON (paste, drop, InsertJsonData)
+	g_editorInput.GetGateway()->RegStuffObjCreator( "mention", CStuffObjMention::CreateMention );
+	g_editorOutput.GetGateway()->RegStuffObjCreator( "mention", CStuffObjMention::CreateMention );
 
 	// pre-seed the conversation
 	PreseedChat();
@@ -541,6 +597,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 						pGw->DestroyPosObj( pPosObj );
 					}
 					pGw->HoldKeyboardInputFocus();
+					::SetFocus( hWnd );   // the button holds the Windows focus - hand it back so typing reaches the editor
 				}
 				return 0;
 			}
@@ -557,6 +614,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 						pGw->DestroyPosObj( pPosObj );
 					}
 					pGw->HoldKeyboardInputFocus();
+					::SetFocus( hWnd );   // the button holds the Windows focus - hand it back so typing reaches the editor
 				}
 				return 0;
 			}
@@ -574,6 +632,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 					delete containerAttri[1];
 				}
 				pGw->HoldKeyboardInputFocus();
+				::SetFocus( hWnd );   // the button holds the Windows focus - hand it back so typing reaches the editor
 				return 0;
 			}
 		case CTRLID_BTN_LINK:
@@ -588,6 +647,33 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 					pGw->DestroyPosObj( pPosObj );
 				}
 				pGw->HoldKeyboardInputFocus();
+				::SetFocus( hWnd );   // the button holds the Windows focus - hand it back so typing reaches the editor
+				return 0;
+			}
+		case CTRLID_BTN_MENTION:
+			{
+				// the mention recipe: an atomic chip goes in at the caret. It
+				// takes over one font reference (the TxtSeg convention), so add
+				// one for it; if the insert does not take it, it is deleted here
+				// and releases that reference in its destructor.
+				static const TCHAR* s_szNames[] = { _T("zhang_san"), _T("li_si"), _T("wang_wu") };
+				static unsigned int s_uNextName = 0;
+				HMEditorGateway* pGw = g_editorInput.GetGateway();
+				unsigned int uNameIdx = s_uNextName % 3;
+				CStuffObjMention* pMention = NULL;
+				PosObjBase* pPosObj = NULL;
+				BOOL bInserted = FALSE;
+				s_uNextName += 1;
+				FONTDEPOSITORY_INSTANCE->AddFontRef( g_uFontIdUser );
+				pMention = new CStuffObjMention( s_szNames[ uNameIdx ], 1001 + uNameIdx, g_uFontIdUser, pGw->GetCanvas() );
+				if ( pGw->CreateCurCaretPosObj( &pPosObj ) ) {
+					bInserted = pGw->InsertStuffObj( pPosObj, pMention );
+					pGw->DestroyPosObj( pPosObj );
+				}
+				if ( !bInserted )
+					delete pMention;
+				pGw->HoldKeyboardInputFocus();
+				::SetFocus( hWnd );   // the button holds the Windows focus - hand it back so typing reaches the editor
 				return 0;
 			}
 		case CTRLID_BTN_CLEAR:

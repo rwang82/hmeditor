@@ -15,7 +15,7 @@
 | 全部内容合成到一张内存位图 | 滚动是一次 BitBlt,不是重排 | WM_SIZE 全量重排 → 宽度变化 180ms 防抖 + 位图按 64px 带增长;输入框文档短,不做"只画可视区"(2026-12-20 定) |
 | 写操作只走命令(见 §2) | 撤销/重做,命令对象所有权清晰 | 撤销栈有界(200),超出丢最老 |
 | 文本按断行机会切段(见 §6) | 拉丁词不拦腰截断、CJK 字间可断、禁则(行首/行尾标点,2026-12-20) | 行尾空格悬挂留待后续 |
-| JSON 交换走访问者(见 §5) | 跨实例拷贝保留字体/颜色/图片 | 自定义对象不参与往返 |
+| JSON 交换走访问者(见 §5) | 跨实例拷贝保留字体/颜色/图片;自定义对象做了 Accept + 工厂后也往返(2026-12-20) | 自定义对象默认不往返 |
 
 ## 2. 总体架构(MVC)与写边界
 
@@ -50,7 +50,7 @@ HMEditor 对内持 `HMEditorRoot*`(内部资源),对外持 `HMEditorGateway*`(�
 ## 5. 数据交换的取舍
 
 - **导出走访问者**(`CDataExportXXX : HMEditorDataExportBase`,`Visit → StuffObj::Accept`),格式可插拔;目前只实现 JSON。要输出其他格式(xml / 二进制):派生 `CDataExportXXX`,并给 StuffObjBase 增加对应 `Accept(CDataExportXXX*)` 虚函数。调用链、导入器与拖放对象的清单见 Architecture.md §3.8
-- **JSON 只携带 string / image / tab / linefeed**:直接派生 `StuffObjBase` 的自定义对象 `Accept` 为空、不导出;继承内置类型的(如 `CStuffObjLinkAddr`)按父类型导出——无论哪种,自定义类型本身不往返,拷贝到其他实例时无法恢复为原类型(约束见 HMEditorAPI.md §4)
+- **内置类型由 JSON 携带(string / image / tab / linefeed)**;自定义对象默认不参与(`Accept` 空体),要往返就覆写 `Accept` 写节点 + 在接收方编辑器注册导入工厂(`Gateway::RegStuffObjCreator`,2026-12-20 补的口子——此前 `HMEditorCfgParam` 未导出,宿主调不到,文档比代码乐观)。继承内置类型的(如 `CStuffObjLinkAddr`)不覆写就按父类型导出、拷贝后失去原类型。两件套的做法见 API §7.1,Demo 的 `CStuffObjMention` 是样例(R31 CustomRoundTrip 锁定)
 - 剪贴板 / 拖放的格式矩阵见 HMEditorAPI.md §8。拖出目前只提供自家 JSON 格式(外部纯文本目标拿不到文本)——这是现状,需要时可增补 `CF_UNICODETEXT`
 
 ## 6. 文字断行模型(段式断行)
@@ -91,8 +91,9 @@ HMEditor 对内持 `HMEditorRoot*`(内部资源),对外持 `HMEditorGateway*`(�
 | 已修(人工验证) | 输入法合成窗一直停在最下面,未用 ImmSetCompositionWindow 指定位置 | 2026-10-26 核实:WMPIME::MoveCandiateWindow2CaretPos 已完整实现并挂接 WM_IME_STARTCOMPOSITION/WM_IME_COMPOSITION/IMN_OPENCANDIDATE/WM_IME_NOTIFY 四处(光标定位+ImmSetCompositionWindow+合成字体),Demo 转发 WM_IME_* 全家;中文输入人工验证正常。IMR_* 空壳为被动应答式 API,主动定位方案下无需实现 |
 | 已修(回归锁定) | Shift+Up 跨大图片场景无法继续向上选取 | 2026-10-26 行为验证:三行布局(文本/大图/文本),Shift+Up×2 选区起点行号持续上爬跨过图行;回归用例 R13 ShiftUpAcrossPic(keybd_event 伪造 Shift) |
 | 已修(2026-12-20) | Debug 版门禁跑不完:第一个 assert 就让整个 run 以 exit code 3 退出,脚本误读为"3 个用例失败" | harness 装 SIGABRT + setjmp/longjmp 兜住断言并点名用例;Gateway 5 处参数校验 assert 改为日志 + 返回 FALSE;Debug 门禁 23/3(同样三条桌面用例),零内部断言 |
+| 已修(回归锁定 R30) | 拖动移动含自定义对象的选区会丢掉自定义对象:拖放数据是 JSON 导出(只有内置类型),而移动是"先删源、落点再插 JSON" | 2026-12-20 Demo 里拖动 @mention 芯片复现(间歇性 = 取决于按下后手有没有动)。修法:`PickEngineStateMoveStuffObj` 在导出/删除之前检查选区,含 `IsJsonExportable()` 为 FALSE 的对象就整次拒绝拖动,什么都不动;做了 Accept + 工厂的自定义对象可正常拖动 |
 
-## 8. 手工回归清单(自动回归 R1–R25 之外)
+## 8. 手工回归清单(自动回归 R1–R31 之外)
 
 `run_regression.cmd` 覆盖了数据/命令/布局/剪贴板/滚动等可断言的行为;以下靠人眼在 Demo 上看:
 

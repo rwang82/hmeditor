@@ -58,7 +58,7 @@ Gdiplus::GdiplusShutdown( token );
 | `FlushPendingLayout()`(Gateway)                       | 宽度防抖未结算时立即结算;Move 后需要即时读画布尺寸/内容高度时调用          |
 | `SetScrollBarImageAdaptor(p)` / `SetWheelScrollLines(n)` | Scrollable 专属:滚动条皮肤、滚轮单次滚动行数(默认取系统设置);回车行为在 Gateway:`SetEnterNeedCtrl(b)` |
 
-## 3. HMEditorGateway(编辑操作,全部公开方法:58 个名字、60 个含重载)
+## 3. HMEditorGateway(编辑操作,全部公开方法:59 个名字、61 个含重载)
 
 **插入/删除**
 
@@ -88,7 +88,7 @@ Gdiplus::GdiplusShutdown( token );
 
 **焦点与光标显示**(2026-10 聊天骨架新增)
 
-- `HoldKeyboardInputFocus()` — 让本实例持有键盘焦点;同窗口多实例时,前一个持有者的闪烁光标会被隐藏(只有键盘焦点持有者的光标闪烁)
+- `HoldKeyboardInputFocus()` — 让本实例持有键盘焦点;同窗口多实例时,前一个持有者的闪烁光标会被隐藏(只有键盘焦点持有者的光标闪烁)。**注意它只切换编辑器内部的键盘焦点,不是 Windows 焦点**:从工具栏按钮等子窗口的处理函数里插入内容后,Windows 焦点还停在那个按钮上,按键到不了编辑器——宿主要自己 `::SetFocus(宿主窗口)`(鼠标点进编辑器视图时 DLL 会代做,按钮路径不会)
 - `IsPhyCaretVisible()` / `SetPhyCaretVisible(b)` — 物理(闪烁)光标的显示开关;只读显示区用它藏光标,不影响选取与滚动。小瑕疵:光标对象因结构性变化重建后恢复默认可见(状态存在光标对象上),需要宿主再调一次——Demo 每次 append 后都重新藏;已登记为待办
 - `SetReadOnly(b)` / `IsReadOnly()` — 禁用输入(被禁言等):消息汇入口直接丢弃键盘、IME 与粘贴/剪切类消息(白名单只放行鼠标移动/左右键、滚轮、光标、焦点与三条私有消息;不广播也不吃掉,宿主仍可处理);只读期间没有文字光标(进入即清掉,点击不产生);拖放目标拒绝(`DragEnter/DragOver/Drop` 直接 `DROPEFFECT_NONE`);选取与 `DoCopy` 照常;宿主经 Gateway 插入内容照常(撤销栈的即用即弃见 §3 命令/剪贴板)
 
@@ -114,13 +114,14 @@ Gdiplus::GdiplusShutdown( token );
 
 - `SetImageCacheTmpDirPath(path)` — 图片缓存临时目录
 - `GetDropTarget()` — OLE 拖放目标
+- `RegStuffObjCreator(typeString, fnCreateStuffObjType)` — 给**本编辑器实例**注册一种自定义类型的 JSON 导入工厂(按 `type` 字符串查表,与内置四类同一机制);接收该类型 JSON(粘贴/拖入/`InsertJsonData`)的每个编辑器都要注册。与对象侧的 `Accept` 覆写配对(§7.1)
 - `SetEnterNeedCtrl(b)` — 回车是否需 Ctrl
 - `SetViewOriginEngineNeutralGear(b)` / `IsViewOriginEngineInNeutralGear()` — 视口原点引擎"空挡"(可嵌套计数):置位后引擎不再为跟随光标 / 显示新行而自动滚动,滚动位置交由宿主 `SetViewLTOriginInCanvas` / `MoveViewLines` 控制(`MoveViewLines` 内部也会临时进入;画布尺寸变化时的原点夹取不受空挡影响)
 
 ## 4. 导出目标与约束
 
-- 只导出 **string / image / linefeed**(及 tab)三种数据
-- 直接派生 `StuffObjBase` 的自定义对象不会出现在导出结果中;继承内置类型的(如 `CStuffObjLinkAddr`)按父类型导出——两种情况下**自定义类型都无法恢复**,拷贝到其他 HMEditor 实例时得到的是内置对象
+- 内置只导出 **string / image / linefeed**(及 tab);自定义对象**默认**不导出(`Accept` 空体),覆写 `Accept` 写自己的节点并在接收方编辑器上 `RegStuffObjCreator` 注册工厂后即可往返(R31 CustomRoundTrip)
+- 没做 `Accept` + 工厂的自定义对象不出现在导出结果中;继承内置类型的(如 `CStuffObjLinkAddr`)按父类型导出——两种情况下**自定义类型都无法恢复**,拷贝到其他 HMEditor 实例时得到的是内置对象或什么都没有。做了两件套的(Demo 的 `CStuffObjMention`)原样往返
 - 选取起点/终点落在自定义对象内部时,要询问对象是否支持"删除部分";此状态下应支持 Copy
 - 自定义对象要支持"选取起终点设到内部"及键盘选取
 
@@ -181,6 +182,23 @@ Gdiplus::GdiplusShutdown( token );
 2. 通过 `InsertStuffObj` 插入;注册 `fnCreateStuffObjType` 工厂后可参与 JSON 导入
 3. 注意 §4 的导出限制:自定义对象不参与 JSON 导出/导入
 
+### 7.1 原子对象(芯片):`@mention` 的做法
+
+需要"光标只能在前后、退格一下整块删、点击整体选中"的对象(@mention 芯片、话题标签、卡片占位),**直接派生 `StuffObjBase`**,不要继承 `CStuffObjTxtSeg`(那是文字,光标能进去)。Demo 的 `CStuffObjMention`(`Demo/OutSideStuffObjs/`)是完整样例,回归 R29 `AtomicObject` 锁住了引擎给这类对象的契约。宿主侧只需:
+
+- **几何与绘制**:`GetHeight / GetLength / Show / GetZoomScale`。尺寸用画布字体量:画布 `SetFont(fontId)` 后 `DrawText(..., DT_CALCRECT | DT_SINGLELINE)`(量完把画布字体换回去);缩放时用导出的 `CreateZoomScaledFontId(root, fontId, &zoomed)` 量/画
+- **布局**:`_CreateLocationMetaData` 整块放入(放不下交给基类 `_IsNeedNewCanvasLine` 换行,不要在这里返回 FALSE);`_IsNeedMoreSpace` 未放置时报宽度;`_ReleaseSpace` 重置长度;`_DeleteLocationMetaData` 空实现
+- **选区**:`_MarkPickDistrict` 用**导出的** `StuffObjBase::IsInRange`——`HMEditorData::GetStuffObjIndex` 没有导出,宿主调不到(DLL 内部对象的写法不能照抄)
+- **光标 / PosObj 不用覆写**:基类默认返回 NULL,引擎自动兜底合成 Stone 光标(前后两档)
+- **点击**:`IsSupportClickPick()` 返回 TRUE;`_OnWndMsg` 里自己判"按下和抬起都在我的矩形内"(矩形用 `_GetRect`),抬起时通知宿主(Demo 用一个静态回调 `(userId, pParam)`)
+- **字体引用**:沿用 TxtSeg 约定——构造前 `AddFontRef`,对象接管这一引用,析构 `ReleaseFontRef`
+- **JSON 往返(复制 / 粘贴 / 拖动 / `ExportDataJson` 都走它)**:两件套——① 对象覆写 `Accept(CDataExportJson*)`,范围内(`IsInRange`)时写自己的节点 `{"type":"<你的类型串>","data":{…}}`(`FillTStringToJsonNode` 写字符串);② 接收方编辑器 `RegStuffObjCreator("<类型串>", 工厂)`,工厂按内置工厂的写法读 `data` 节点造对象(字符串用 `CHMUTF82T`,画布取 `pDataImportJson->GetHMEditorRoot()->m_pEditorView->GetCanvas()`)。做完这两步,自定义对象在所有 JSON 路径上原生往返,拖动移动也不再被守卫拦(守卫问 `IsJsonExportable`,记得覆写为 TRUE)。宿主侧用 Json::Value 需要把 jsoncpp 的三个 .cpp 编进宿主工程(DLL 和 Demo 都这么做)
+- **发送时取元数据**:芯片既已随 JSON 走,`EnumStuffObjs`(文档顺序)只需按 `GetType()` 认出芯片、经访问器读 id,组成独立的 mention 列表(真实 IM 的载荷形态)。Demo 的 `CollectMentionIds` / `DoSend`。检测用户输入了 `@`:用 `RegWMMItem` 监视 `WM_CHAR`
+
+### 7.2 表情:彩色表情 = 内联图片
+
+GDI+ 的文字渲染只有单色字形,彩色 emoji 只能走图片:宿主 `InsertStuffObj( pos, new CStuffObjPicGdiplus( 表情图路径 ) )`,尺寸跟行高一致(内联图片能力由 R24 锁定,240×240 钳制对 20px 级别的表情图无影响);单色 Unicode 表情当普通文字插入即可。发送时同样靠 `EnumStuffObjs` 把图片对象映射回自己的表情码点。DLL 侧不需要新增任何东西。
+
 ## 8. 剪贴板 / 拖放格式
 
 | 格式                                                | 复制写出                            | 粘贴读入              | OLE 拖出 | OLE 拖入 |
@@ -190,7 +208,7 @@ Gdiplus::GdiplusShutdown( token );
 | CF_BITMAP / HBITMAP                               | ✗                               | ✓(DataImportHBITMAP) | ✗      | ✗      |
 | `HMEditorDataExportJson`(RegisterClipboardFormat) | ✓                               | ✓                 | ✓      | ✓      |
 
-注:拖出路径(`PickEngineStateMoveStuffObj` → `DoDragDrop`)目前只提供自家 JSON 格式,拖到记事本等外部纯文本目标拿不到文本——需要时可为其增补 `CF_UNICODETEXT`。格式名定义见 `HMEditorDefs.h`。
+注:拖出路径(`PickEngineStateMoveStuffObj` → `DoDragDrop`)目前只提供自家 JSON 格式,拖到记事本等外部纯文本目标拿不到文本——需要时可为其增补 `CF_UNICODETEXT`。**拖动移动**(选中后按住拖到另一个位置):拖放数据就是 JSON 导出,所以选区里只要含**不可导出**的对象(`IsJsonExportable` 为 FALSE,即没做 `Accept` + 工厂的自定义对象),DLL 拒绝整次拖动——什么都不删,选区保持原样(R30 DragGuard);做了两件套的自定义对象(如 Demo 的 @mention 芯片)可以正常拖动移动。格式名定义见 `HMEditorDefs.h`。
 
 ## 9. HMEditorMisc.h 导出函数
 

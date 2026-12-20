@@ -206,10 +206,10 @@ Ctrl+C/V/X → WMPClipboard 置 m_bEatWndMsg → HMEditorDoCopy/DoPaste/DoCut
   HMObserver 具体类，各认领一组消息；通用形态 = "校验焦点 → 置 m_bEatWndMsg →  
   调 Controller 命令或引擎 API"
 - 三条内部线程消息（GIF 定时器/光标闪烁；基址 `WM_USER+2026`，实际为 +2027..+2029）Post 回宿主 WndProc  
-  再进同一条广播链（Demo/Demo.cpp:483-485 必须转发）：`WM_HMEDITOR_DRAWGIFTRIGGER /
+  再进同一条广播链（Demo/Demo.cpp:539-541、:559-561 必须转发）：`WM_HMEDITOR_DRAWGIFTRIGGER /
   WM_HMEDITOR_PHYCARET_BLINK1FRAME / WM_HMEDITOR_PHYCARET_DRAW2ORIGIN`
 - 修饰键（Shift / Ctrl）读取统一经 `GetAsyncKeyStateOverride`（HMEditorMisc.h：先查测试覆盖表，再回退 `::GetAsyncKeyState`）；回归 harness 用导出 `HMEditorSetKeyStateOverride` 注入按住/放开
-- 双编辑器路由策略见 Demo/Demo.cpp:458-510：键盘/IME 只发给 KEYBOARD 焦点拥有者，  
+- 双编辑器路由策略见 Demo/Demo.cpp:514-569：键盘/IME 只发给 KEYBOARD 焦点拥有者，  
   鼠标/焦点/GIF 广播给全部
 
 ### 3.7 排版（LayoutEngine 委托 LineLayoutUtil；TxtSeg 按 TxtBreaker 断段）
@@ -297,6 +297,7 @@ TxtSeg 的段式断行（2026-10 落地，R15/R16 锁定）:
 | `virtual unsigned int GetType() const`                                                              | 返回 `STUFFOBJTYPE_UNKNOWN`（应覆写返回类型 ID） |
 | `virtual BOOL IsSupportClickPick()`                                                                 | FALSE（图片类覆写 TRUE=支持点击整体选取）            |
 | `virtual void Accept( CDataExportJson* ) const`                                                     | 空（导出 Visitor 钩子，要导出的类型覆写）             |
+| `virtual BOOL IsJsonExportable() const`                                                             | FALSE（内置五类覆写 TRUE；拖动移动的守卫问它——不能随 JSON 走的对象不移动）            |
 | `virtual BOOL CloneInRange( PosObj 始, PosObj 终, root, StuffObjBase** 出 ) const`                     | FALSE（**支持复制/克隆区间则必须覆写**）             |
 | `virtual BOOL CloneForwardHalfPart / CloneBackwardHalfPart( PosObj, root, 出 ) const`                | cpp 有默认实现（折行对象的前/后半克隆）                |
 | `virtual BOOL GetBeginPos / GetEndPos( unsigned int& uCLIndex, unsigned int& uXPosInCanvas ) const` | 行号与画布 x 坐标输出                          |
@@ -411,7 +412,7 @@ virtual unsigned int GetType() = 0;   // PICOBJTYPE_BMP/GIF/GDIPLUS
 
 ## 5. 宿主接线（指针）
 
-接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点（Demo/Demo.cpp）：实例 `g_editorOutput` :108 / `g_editorInput` :109（Scrollable 包装）；`AttachWindow` :398 / :402；`Move` :399 / :403；`SetEnterNeedCtrl(FALSE)` :404；键盘/IME 只路由给焦点持有者 :458-471（策略见 §3.6）；`HMEditorShutdown()` 在 `GdiplusShutdown` 之前 :319-320。
+接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点（Demo/Demo.cpp）：实例 `g_editorOutput` :110 / `g_editorInput` :111（Scrollable 包装）；`AttachWindow` :446 / :450；`Move` :447 / :451；`SetEnterNeedCtrl(FALSE)` :452；键盘/IME 只路由给焦点持有者 :514-527（策略见 §3.6）；自定义原子对象 `CStuffObjMention`：插入按钮 :653-676、点击回调 :146-151、JSON 工厂注册在两个编辑器上 :472-474、发送时 `EnumStuffObjs` 只收集 id 做元数据 :235（芯片本身随 JSON 走）；`HMEditorShutdown()` 在 `GdiplusShutdown` 之前 :367-368。
 
 ## 6. 事件总线速查（HMEditorEventDefs.h）
 

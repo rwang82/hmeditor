@@ -207,8 +207,16 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // hyperlink (from Demo)
 
 Registering a `fnCreateStuffObjType` factory lets the type participate in
 JSON import. One caveat: the JSON interchange format currently carries
-string / image / tab / linefeed only — custom objects don't round-trip
-through it.
+string / image / tab / linefeed; a custom object stays out of it unless it
+overrides `Accept` to write its own node and the receiving editor registers an
+import factory for its type (`RegStuffObjCreator`) — then copy, paste, drag and
+`ExportDataJson` all carry it, as the Demo's `CStuffObjMention` shows.
+
+Objects that must behave as one piece (an @mention chip, a topic tag)
+derive from `StuffObjBase` directly: the caret only sits before or after
+them, one BACKSPACE removes them whole, a click picks them whole — the
+Demo's `CStuffObjMention` is the complete example (wiring in
+`doc/HMEditorAPI.md` §7.1); colour emoji are inline pictures (§7.2).
 
 ## Documentation Guide
 

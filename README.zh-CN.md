@@ -139,7 +139,9 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 };
 ```
 
-注册 `fnCreateStuffObjType` 工厂后,自定义类型即可参与 JSON 导入。一个限制:JSON 交换格式目前只携带 string / image / tab / linefeed——自定义对象不参与 JSON 往返。
+自定义对象默认不参与 JSON 往返;覆写 `Accept` 写出自己的节点,并在接收方编辑器上 `RegStuffObjCreator` 注册导入工厂后,复制、粘贴、拖动、`ExportDataJson` 都原生带着它(Demo 的 `CStuffObjMention` 就是这么做的)。
+
+需要"整块"的对象(@mention 芯片、话题标签)则直接派生 `StuffObjBase`:光标只能在前后、退格一下整块删、点击整体选中——Demo 的 `CStuffObjMention` 是完整样例(接法见 `doc/HMEditorAPI.md` §7.1);彩色表情走内联图片(§7.2)。
 
 ## 文档导航
 
