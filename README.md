@@ -242,9 +242,12 @@ Runtime skin/image resources for the demos live in `Debug/Image/` and
 `Image\` folder beside them); the 64-bit output directories (`x64/`,
 `ARM64/`) get their copy from `Release/Image/` via a post-build event.
 
-After every bug fix / feature lands, run `run_regression.cmd` from the
-repository root: it fully rebuilds the DLL and the regression project
-(ARM64 Release by default) and runs every case — exit code 0 = all green.
+After every bug fix / feature lands, run `run_regression.cmd [ARM64|x64]
+[Release|Debug]` from the repository root (ARM64 Release by default): it
+rebuilds the DLL and the regression project and runs every case — exit
+code 0 = all green. For changes touching destruction / observer lifetimes
+run the `ARM64 Debug` gate as well (asserts are live there; the harness
+reports an assert-aborted case by name).
 
 ## Repository Layout
 

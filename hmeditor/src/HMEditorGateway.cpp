@@ -211,27 +211,33 @@ unsigned int HMEditorGateway::GetCurAllStuffObjTotalHeight() {
 }
 
 BOOL HMEditorGateway::InsertStuffObj( const PosObjBase* pPosObj, StuffObjBase* pStuffObjInsert ) {
+	TCHAR szMsg[ 160 ];
 	if ( !pPosObj || !pStuffObjInsert ) {
-		assert( FALSE );
+		// a host error, not an internal invariant: log and refuse, so the
+		// Debug gate (asserts live) does not abort on bad arguments
+		_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("HMEditor: InsertStuffObj rejected - NULL pos or object\n") );
+		::OutputDebugString( szMsg );
 		return FALSE;
 	}
 	return pPosObj->InsertStuffObjs( m_pEditorRoot, &pStuffObjInsert, 1 );
 }
 
 BOOL HMEditorGateway::InsertStuffObjs( const PosObjBase* pPosObj, StuffObjBase* aryStuffObj[], unsigned int uStuffObjCount ) {
-	if ( !pPosObj || !aryStuffObj || ( uStuffObjCount == 0 ) )
-		return FALSE;
-	if ( !pPosObj || !aryStuffObj ) {
-		assert( FALSE );
+	TCHAR szMsg[ 160 ];
+	if ( !pPosObj || !aryStuffObj || ( uStuffObjCount == 0 ) ) {
+		_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("HMEditor: InsertStuffObjs rejected - NULL pos/objects or zero count\n") );
+		::OutputDebugString( szMsg );
 		return FALSE;
 	}
-	
+
 	return pPosObj->InsertStuffObjs( m_pEditorRoot, aryStuffObj, uStuffObjCount );
 }
 
 BOOL HMEditorGateway::InsertRawTxtData( const PosObjBase* pPosObj, unsigned int uFontId, COLORREF txtClr, const TCHAR* szRawData ) {
+	TCHAR szMsg[ 160 ];
 	if ( !pPosObj || !szRawData || !FONTDEPOSITORY_INSTANCE->HasFont( uFontId ) ) {
-		assert( FALSE );
+		_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("HMEditor: InsertRawTxtData rejected - NULL pos/data or unknown font id %u\n"), uFontId );
+		::OutputDebugString( szMsg );
 		return FALSE;
 	}
 	std::basic_string< TCHAR > tstrRawData = szRawData;
@@ -244,8 +250,10 @@ BOOL HMEditorGateway::InsertRawTxtData( const PosObjBase* pPosObj, unsigned int 
 }
 
 BOOL HMEditorGateway::InsertJsonData( const PosObjBase* pPosObj, const std::string& strDataJson ) {
+	TCHAR szMsg[ 160 ];
 	if ( !pPosObj ) {
-		assert( FALSE );
+		_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("HMEditor: InsertJsonData rejected - NULL pos\n") );
+		::OutputDebugString( szMsg );
 		return FALSE;
 	}
 	CDataImportJson dataImportJson( strDataJson, m_pEditorRoot );
@@ -561,8 +569,10 @@ BOOL HMEditorGateway::GetCurCaretHitTestStuffObj( const StuffObjBase** ppStuffOb
 }
 
 BOOL HMEditorGateway::ExportDataJson( const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, char* pDataExportJsonBuf, unsigned int& uBufSize ) {
+	TCHAR szMsg[ 160 ];
 	if ( !pPosObjBegin || !pPosObjEnd ) {
-		assert( FALSE );
+		_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("HMEditor: ExportDataJson rejected - NULL pos\n") );
+		::OutputDebugString( szMsg );
 		return FALSE;
 	}
 	// uBufSize carries the host buffer capacity on input; save it before

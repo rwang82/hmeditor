@@ -88,6 +88,7 @@ HMEditor 对内持 `HMEditorRoot*`(内部资源),对外持 `HMEditorGateway*`(�
 | 建议 | 擦除对象时按被删对象的上一个对象的位置擦背景更靠谱 | |
 | 已修(人工验证) | 输入法合成窗一直停在最下面,未用 ImmSetCompositionWindow 指定位置 | 2026-10-26 核实:WMPIME::MoveCandiateWindow2CaretPos 已完整实现并挂接 WM_IME_STARTCOMPOSITION/WM_IME_COMPOSITION/IMN_OPENCANDIDATE/WM_IME_NOTIFY 四处(光标定位+ImmSetCompositionWindow+合成字体),Demo 转发 WM_IME_* 全家;中文输入人工验证正常。IMR_* 空壳为被动应答式 API,主动定位方案下无需实现 |
 | 已修(回归锁定) | Shift+Up 跨大图片场景无法继续向上选取 | 2026-10-26 行为验证:三行布局(文本/大图/文本),Shift+Up×2 选区起点行号持续上爬跨过图行;回归用例 R13 ShiftUpAcrossPic(keybd_event 伪造 Shift) |
+| 已修(2026-12-20) | Debug 版门禁跑不完:第一个 assert 就让整个 run 以 exit code 3 退出,脚本误读为"3 个用例失败" | harness 装 SIGABRT + setjmp/longjmp 兜住断言并点名用例;Gateway 5 处参数校验 assert 改为日志 + 返回 FALSE;Debug 门禁 23/3(同样三条桌面用例),零内部断言 |
 
 ## 8. 手工回归清单(自动回归 R1–R25 之外)
 

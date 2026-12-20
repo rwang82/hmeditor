@@ -65,6 +65,7 @@ Gdiplus::GdiplusShutdown( token );
 - `InsertRawTxtData(pos, fontId, color, text)` — 插入文字
 - `InsertStuffObj / InsertStuffObjs(pos, obj…)` — 插入对象
 - `InsertJsonData(pos, jsonString)` — 按 §5 JSON 导入
+- 以上插入类接口与 `ExportDataJson` 收到非法参数(NULL pos / NULL 对象 / 未知字体 id)时:`OutputDebugString` 日志(`HMEditor:` 前缀)+ 返回 FALSE,不断言、不崩溃
 - `DelStuffObjs(index, count)` / `DelStuffObjsPicked()`
 
 **位置(PosObj)**

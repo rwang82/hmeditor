@@ -34,7 +34,7 @@ Mac（本机，Claude Code 跑在这里）
 | SMB 密码 | Mac 上的文件 `<SMB_PASS_FILE>`（**只从文件读，不要写进命令、不要打印**） |
 | 编译器 | Visual Studio 2022/2026（用 `vswhere.exe` 找，别写死路径）；MSBuild |
 | 控制台编码 | 中文 Windows：控制台和日志是 **GBK** |
-| hmeditor 的门禁 | `run_regression.cmd [ARM64\|x64\|Win32]`，默认 ARM64：编 `hmeditor.sln` 的 `hmeditor;HMEditorRegression`（Release）→ 跑 `ARM64\Release\HMEditorRegression.exe`，**退出码 = 失败用例数，0 = 全绿**，日志 `regression.log` 在仓库根 |
+| hmeditor 的门禁 | `run_regression.cmd [ARM64\|x64\|Win32] [Release\|Debug]`，默认 ARM64 Release：编 `hmeditor.sln` 的 `hmeditor;HMEditorRegression` → 跑 `ARM64\<配置>\HMEditorRegression.exe`，**退出码 = 失败用例数，0 = 全绿**，日志 `regression.log` 在仓库根。Win32 平台不跑门禁（用户 2026-12-20 定，有需求再说）；Debug 版开着断言，涉及销毁/观察者生命周期必跑 |
 
 ## 2. 建 ssh 主连接（每次 Mac 重启后一次；空闲 8 小时会过期）
 
@@ -77,7 +77,7 @@ ssh -o ControlPath=/tmp/hmssh/%r@%h-%p <SMB_USER>@<VM_IP> \
 ## 5. hmeditor 的门禁怎么跑（以仓库里的 `run_regression.cmd` 为准）
 
 ```bash
-# 全量门禁（默认 ARM64；hmskin 的经验：涉及销毁 / 观察者生死的改动，再跑一遍 Debug 版——Release 会把 UB 放过）
+# 全量门禁（默认 ARM64 Release；涉及销毁 / 观察者生死的改动，再跑一遍 Debug：run_regression.cmd ARM64 Debug——Release 会把 UB 放过）
 PW=$(cat <SMB_PASS_FILE> | tr -d '\r\n')
 ssh -o ControlPath=/tmp/hmssh/%r@%h-%p <SMB_USER>@<VM_IP> \
   "net use \\\\<MAC_IP>\\data_windows /user:<SMB_USER> $PW 2>&1 & pushd \\\\<MAC_IP>\\data_windows\\hmeditor && run_regression.cmd & popd" \
@@ -141,6 +141,7 @@ echo exit %errorlevel%
 - [ ] 密码文件 `<SMB_PASS_FILE>` 存在（不存在就问用户）。
 - [ ] `vswhere` 能找到 MSBuild（在 .cmd 里跑一次 `/t:Build` 看日志）。
 - [ ] 跑一遍 `run_regression.cmd`：记录基线（退出码、日志里的 passed/failed 行、耗时）。
+- [ ] 跑一遍 `run_regression.cmd ARM64 Debug`：Debug 开着断言；harness 用 SIGABRT+longjmp 兜住 assert，被中止的用例会点名 `FAIL (an assert() ...)`，看到就要查。
 - [ ] 确认回归 exe 在 ssh 会话里能跑完（hmskin 的能）；有用例需要可见桌面 → 列出来，按 §12 用交互式计划任务投到桌面会话跑。
 - [ ] 把上面的事实（IP、路径、基线数字、必须桌面的用例）写进**你自己的记忆文件**，下次会话直接用。
 
@@ -162,7 +163,7 @@ echo exit %errorlevel%
 
 ## 11. 工作约定（hmskin 的做法，建议沿用）
 
-- 任何提交前 `run_regression.cmd` 必须全绿，无例外；涉及销毁 / 观察者生死的改动再加跑 Debug 版。
+- 任何提交前 `run_regression.cmd` 必须全绿，无例外；涉及销毁 / 观察者生死的改动再加跑 `run_regression.cmd ARM64 Debug`。
 - 先在计划里写清楚要量什么（S0 实测），再写功能；「原生行为」的断言必须实测，不凭记忆。
 - 不自动提交：报告结果 → 用户验收（GUI 的由用户在 VM 桌面双击 .cmd 看）→ 用户说「提交」再提交，说「推送」再推送。
 - 回归源码保持纯 ASCII（中文 / emoji 用 `\u` / `\U0001xxxx` 转义），避免 GBK / UTF-8 混编的编译问题。
@@ -193,3 +194,10 @@ echo exit %errorlevel%
   **别用 Z:**（那是 Parallels 共享文件夹 `\\Mac\…`，见 §10）。前提：桌面已登录且**未锁屏**——锁屏时 `GetAsyncKeyState` 仍读到 0。
   2026-12-20 实测：ssh 会话 22/3，桌面会话 **25/25 全绿**。想彻底去掉桌面依赖，需给引擎加一个可注入修饰键状态的测试缝（未做）。
 - 复跑不重编：`pushd … && ARM64\Release\HMEditorRegression.exe > tmp_run.txt 2>&1 & popd`，Mac 侧直接读 `tmp_run.txt`，用完删。
+- **Debug 门禁**（`run_regression.cmd ARM64 Debug`，2026-12-20 跑通）：产物在 `ARM64\Debug\`，全量重编+运行约 2 分钟。
+  第一次跑发现它根本跑不完：harness 的 R2 故意传 NULL 给 `InsertJsonData`，DLL 里的 `assert(FALSE)` 在 Debug 下触发 →
+  CRT `abort()` → 进程 exit code 3，脚本把 3 误读成"3 个用例失败"，后面的用例全没跑。修法：① harness `main` 装 `SIGABRT`
+  处理器 + 每用例 `setjmp/longjmp`，断言中止的用例点名 `FAIL (an assert() in the DLL aborted the case)` 后继续跑，
+  `_set_error_mode(_OUT_TO_STDERR)` 让 assert 不弹对话框（桌面会话也不弹）；② Gateway 5 处参数校验 `assert(FALSE)`
+  （NULL pos / 未知字体 id）改为 `OutputDebugString` 日志 + 返回 FALSE——宿主传错参数是环境错误，不断言。
+  结果：Debug 23/3（同样三条 keybd 用例），**26 个用例在 Debug 下零内部断言**。

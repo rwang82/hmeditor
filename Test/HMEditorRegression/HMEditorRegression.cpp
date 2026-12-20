@@ -21,6 +21,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <setjmp.h>
+#include <signal.h>
 #include <gdiplus.h>
 #pragma comment( lib, "gdiplus.lib" )
 
@@ -41,6 +43,23 @@ static HWND g_hWndMain = NULL;
 static unsigned int g_uFontId = 0;
 static int s_nPass = 0;
 static int s_nFail = 0;
+
+// Debug builds keep the DLL's assert() alive, and an assert calls abort(),
+// which would end the whole run at the first firing one (R2 deliberately
+// feeds a NULL pos to InsertJsonData). Catch SIGABRT and longjmp back into
+// the test loop instead: the case is reported by name and the remaining
+// cases still run. The aborted case's editors are leaked, which a test
+// process can afford. assert() itself goes to stderr (no modal dialog) via
+// _set_error_mode, so the gate behaves the same head-less and on the desktop.
+static jmp_buf g_jmpAssert;
+static BOOL g_bInCase = FALSE;
+
+static void __cdecl OnSigAbort( int ) {
+	if ( g_bInCase )
+		longjmp( g_jmpAssert, 1 );
+	signal( SIGABRT, SIG_DFL );
+	raise( SIGABRT );
+}
 
 #define REG_CHECK( cond, name ) \
 	do { \
@@ -2272,6 +2291,10 @@ static RegTestCase s_aryTestCases[] = {
 int main() {
 	Gdiplus::GdiplusStartupInput gdiplusStartupInput;
 	ULONG_PTR uGdiplusToken = 0;
+	volatile BOOL bCaseOK = FALSE;
+
+	_set_error_mode( _OUT_TO_STDERR );
+	signal( SIGABRT, OnSigAbort );
 	Gdiplus::GdiplusStartup( &uGdiplusToken, &gdiplusStartupInput, NULL );
 
 	HINSTANCE hInst = (HINSTANCE)::GetModuleHandle( NULL );
@@ -2288,8 +2311,17 @@ int main() {
 	g_uFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
 
 	int nCaseCount = sizeof( s_aryTestCases ) / sizeof( s_aryTestCases[0] );
-	for ( int i = 0; i < nCaseCount; ++i ) {
-		if ( s_aryTestCases[i].m_pfnTestCase() ) {
+	for ( volatile int i = 0; i < nCaseCount; ++i ) {
+		// volatile: both are read after a longjmp out of an assert
+		g_bInCase = TRUE;
+		if ( setjmp( g_jmpAssert ) == 0 ) {
+			bCaseOK = s_aryTestCases[i].m_pfnTestCase();
+		} else {
+			printf( "HMEditor: REGRESS %s FAIL (an assert() in the DLL aborted the case)\n", s_aryTestCases[i].m_szName );
+			bCaseOK = FALSE;
+		}
+		g_bInCase = FALSE;
+		if ( bCaseOK ) {
 			printf( "HMEditor: REGRESS %s PASS\n", s_aryTestCases[i].m_szName );
 			++s_nPass;
 		} else {
