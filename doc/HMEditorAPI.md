@@ -97,6 +97,7 @@ Gdiplus::GdiplusShutdown( token );
 **命令/剪贴板**
 
 - `DoUndoCmd / DoRedoCmd / GetCanUndoCmdCount / GetCanRedoCmdCount / ClearCmdCache`
+- 只读期间(`SetReadOnly(TRUE)`):命令照常执行但即用即弃,`GetCanUndoCmdCount()` 不增长;进入只读时清空既有撤销/重做缓存
 - `ClearAllContent()` — 运行期清空整篇文档:内部先弃撤销/重做命令(它们可能持有对象指针/所有权),再走事件化擦除,观察者(光标/GIF/布局)安全撤离
 - `DoCopy / DoPaste / DoCut / PickAll`
 - `ExportDataJson(begin, end, buf, size)` — 导出 §5 JSON

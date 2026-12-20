@@ -1,18 +1,53 @@
 #include "stdafx.h"
 #include "HMEditorController.h"
 #include "HMEditorCmdBase.h"
+#include "HMEditorEventDefs.h"
+#include <assert.h>
 
-HMEditorController::HMEditorController() {}
+HMEditorController::HMEditorController()
+: m_bCacheEnabled( TRUE ) {
+}
 
 HMEditorController::~HMEditorController() {
 	_ClearUndoCmds();
 	_ClearExecuteCmds();
 }
 
+void HMEditorController::Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
+	switch ( idEvent )
+	{
+	case HMEDITORCFGPARAM_EVENT_READONLY_CHANGE:
+		{
+			_On_HMEDITORCFGPARAM_EVENT_READONLY_CHANGE( pSubject, idEvent, pEventParam, pEventParam2, pbContinue );
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void HMEditorController::_On_HMEDITORCFGPARAM_EVENT_READONLY_CHANGE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue ) {
+	if ( idEvent != HMEDITORCFGPARAM_EVENT_READONLY_CHANGE ) {
+		assert( FALSE );
+		return;
+	}
+	// read-only: host-driven commands still execute (the append path) but are
+	// used and discarded - a disabled input box has nothing to undo - and
+	// whatever was cached before is dropped on entry
+	m_bCacheEnabled = pEventParam ? FALSE : TRUE;
+	if ( !m_bCacheEnabled )
+		ClearCmdCache();
+}
+
 BOOL HMEditorController::_ExecuteCmd( HMEditorCmdBase* pEditorCmd ) {
 	if ( !pEditorCmd->Execute() ) {
 		pEditorCmd->Rollback();
 		return FALSE;
+	}
+
+	if ( !m_bCacheEnabled ) {
+		delete pEditorCmd;   // used and discarded: not cached while read-only
+		return TRUE;
 	}
 
 	m_containerCmdsExecute.push_front( pEditorCmd );

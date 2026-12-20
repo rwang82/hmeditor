@@ -1,15 +1,20 @@
 #ifndef __HMEDITORCONTROLLER_H__
 #define __HMEDITORCONTROLLER_H__
 #include <deque>
+#include "PatternObserver.h"
 
 class HMEditorCmdBase;
-class HMEditorController {
+class HMEditorController : public HMObserver {
 public:
 	typedef std::deque< HMEditorCmdBase* > cmd_container_type;
 	static const unsigned int MAX_CMD_CACHE_COUNT = 200;
 public:
 	HMEditorController();
 	virtual ~HMEditorController();
+
+	// interface of HMObserver
+public:
+	virtual void Update( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 public:
 	template< class cls_cmd_derive >
@@ -34,10 +39,12 @@ protected:
 	BOOL _ExecuteCmd( HMEditorCmdBase* pEditorCmd );
 	void _ClearUndoCmds();
 	void _ClearExecuteCmds();
+	void _On_HMEDITORCFGPARAM_EVENT_READONLY_CHANGE( void* pSubject, UINT idEvent, LPARAM pEventParam, LPARAM pEventParam2, BOOL* pbContinue );
 
 protected:
 	cmd_container_type m_containerCmdsExecute;
 	cmd_container_type m_containerCmdsUndo;
+	BOOL m_bCacheEnabled;
 };
 
 

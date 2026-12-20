@@ -2216,7 +2216,8 @@ static BOOL TestCase_CaretFocusSwitch() {
 // through the Gateway (the "append" path the Demo uses for its display
 // area) keep working; clearing read-only makes typing work again. Slice 2:
 // read-only has no caret at all - entering it drops the current one at
-// once, a click raises none. Later slice: the undo count does not grow.
+// once, a click raises none. Slice 3: commands execute but are not cached
+// while read-only. Later slice: drops are refused.
 static BOOL TestCase_ReadOnlyGate() {
 	HMEditor* pEditor = NULL;
 	HMEditorGateway* pGateway = NULL;
@@ -2254,6 +2255,7 @@ static BOOL TestCase_ReadOnlyGate() {
 	CPosObjStone posEnd( uCount - 1, CPosObjStone::ESIDETYPE_RIGHT );   // the index is only known here
 	REG_CHECK( pGateway->InsertRawTxtData( &posEnd, g_uFontId, RGB( 0, 0, 0 ), _T("d") ), "ReadOnlyGate" );
 	REG_CHECK( CountTextChars( pGateway ) == 4, "ReadOnlyGate" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 0, "ReadOnlyGate" );   // slice 3: executed but not cached
 
 	// 3) selection + copy through the Gateway still work (copy, not cut)
 	pGateway->PickAll();
@@ -2270,6 +2272,7 @@ static BOOL TestCase_ReadOnlyGate() {
 	SendChar( pEditor, _T('z') );
 	PumpMessages();
 	REG_CHECK( CountTextChars( pGateway ) == 5, "ReadOnlyGate" );
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == 1, "ReadOnlyGate" );   // slice 3: cached again once writable
 
 	delete pEditor;
 	PumpMessages();

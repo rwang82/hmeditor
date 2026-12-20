@@ -199,5 +199,6 @@ void HMEditorRoot::_Initial() {
 	m_pEditorCfgParam->Register( m_pEditorLayoutEngine );
 	m_pEditorCfgParam->Register( m_pEditorDrawStuffObjTrigger );
 	m_pEditorCfgParam->Register( m_pEditorCaretEngine );
+	m_pEditorCfgParam->Register( m_pEditorController );
 
 }
