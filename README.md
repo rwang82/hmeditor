@@ -4,8 +4,9 @@
 
 **A Win32 C++ rich-text editor delivered as a DLL that attaches to *your*
 window** — it creates no window of its own, has no UI framework dependency,
-and renders every glyph, image and caret itself. Built for IM-style content
-editing: chat input boxes, message viewers, chat-history browsers.
+and renders every glyph, image and caret itself. Built for one scenario: the
+**chat input box** (message viewers and history lists are outside this DLL —
+hosts use a list control for those).
 
 | | Win32 RichEdit (common control) | HTML editors in an embedded browser | **HMEditor** |
 |---|---|---|---|
@@ -272,8 +273,7 @@ repository root: it fully rebuilds the DLL and the regression project
   watch the encoding when editing those files.
 - Open items are tracked in `doc/Design.md` §7 (background residue behind
   inserted/deleted objects still unverified, whether Dirty Areas should
-  become a single union rect, WM_SIZE full-repaint cost on deep
-  documents).
+  become a single union rect).
 - `Move()` width changes are debounced; call
   `GetGateway()->FlushPendingLayout()` if you need canvas metrics
   immediately after a resize.
