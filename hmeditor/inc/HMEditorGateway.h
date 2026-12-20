@@ -93,6 +93,13 @@ public:
 	unsigned int RegCOCCItem( fnCaretObjChangingCallbackType pfnCOCCProc, void* pCOCCParam );
 	void UnRegCOCCItem( unsigned int idCOCC );
 	//
+	// lets a custom object type take part in JSON import: the factory builds it
+	// from its "data" node, exactly the way the four built-in types are built.
+	// Pair it with the object's Accept override on the export side (and
+	// IsJsonExportable). The registry lives on the editor instance: register
+	// on every editor that may receive such JSON (paste, drop, InsertJsonData)
+	BOOL RegStuffObjCreator( const std::string& strDataType, fnCreateStuffObjType pfnStuffObjCreator );
+	//
 	BOOL IsViewOriginEngineInNeutralGear();
 	void SetViewOriginEngineNeutralGear( BOOL bSet );
 	//

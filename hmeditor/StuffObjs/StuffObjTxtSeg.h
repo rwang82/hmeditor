@@ -39,6 +39,7 @@ public:
 	virtual BOOL CloneForwardHalfPart( const PosObjBase* pPosObj, HMEditorRoot* pEditorRoot, StuffObjBase** ppStuffObjClone ) const;
 	virtual BOOL CloneBackwardHalfPart( const PosObjBase* pPosObj, HMEditorRoot* pEditorRoot, StuffObjBase** ppStuffObjClone ) const;
 	virtual void Accept( CDataExportJson* pDataExport ) const;
+	virtual BOOL IsJsonExportable() const { return TRUE; }
 	virtual void GetAttributes( stuffobjattri_container_type& containerAttri, const HMEditorRoot* pEditorRoot ) const;
 
 protected:

@@ -175,6 +175,10 @@ unsigned int HMEditorGateway::RegCOCCItem( fnCaretObjChangingCallbackType pfnCOC
 	return m_pCaretMonitor->RegCOCCItem( pfnCOCCProc, pCOCCParam );
 }
 
+BOOL HMEditorGateway::RegStuffObjCreator( const std::string& strDataType, fnCreateStuffObjType pfnStuffObjCreator ) {
+	return m_pEditorRoot->m_pEditorCfgParam->RegStuffObjCreator( strDataType, pfnStuffObjCreator );
+}
+
 void HMEditorGateway::UnRegCOCCItem( unsigned int idCOCC ) {
 	m_pCaretMonitor->UnRegCOCCItem( idCOCC );
 }

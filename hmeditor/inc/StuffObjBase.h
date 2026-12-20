@@ -51,6 +51,12 @@ public:
 	virtual unsigned int GetType() const { return STUFFOBJTYPE_UNKNOWN; }
 	virtual BOOL IsSupportClickPick() { return FALSE; }
 	virtual void Accept( CDataExportJson* pDataExport ) const {};
+	// TRUE for the types the JSON exchange carries: the built-ins, or a custom
+	// object that overrides Accept while its host registered an import factory
+	// for its type string (Gateway::RegStuffObjCreator). The drag-move guard
+	// asks this: an object that cannot travel through the drag data (the JSON
+	// export) must not be moved, it would be lost
+	virtual BOOL IsJsonExportable() const { return FALSE; };
 	virtual BOOL GetBeginPos( unsigned int& uCLIndex, unsigned int& uXPosInCanvas ) const;
 	virtual BOOL GetEndPos( unsigned int& uCLIndex, unsigned int& uXPosInCanvas ) const;
 	// after get containerAttri, the outside user need to clear all data in containerAttri.

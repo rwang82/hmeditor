@@ -31,6 +31,7 @@
 #include "HMEditorMisc.h"
 #include "DragDrop/HMEditorDropTarget.h"
 #include "HMEditorCanvas.h"
+#include "DataExportJson.h"
 #include "HMEditorView.h"
 #include "HMEditorCfgParam.h"
 #include "HMEditorWndMsgSink.h"
@@ -2574,8 +2575,11 @@ static BOOL TestCase_Kinsoku() {
 
 class CStuffObjProbeChip : public StuffObjBase {
 public:
-	CStuffObjProbeChip( unsigned int uWidth, unsigned int uHeight, unsigned int uZoomScale = ZOOMSCALE_RAW );
+	CStuffObjProbeChip( unsigned int uWidth, unsigned int uHeight, unsigned int uZoomScale = ZOOMSCALE_RAW, BOOL bExportable = FALSE );
 	virtual ~CStuffObjProbeChip();
+	// the JSON side of the contract (R31): an exportable chip writes its node
+	// through Accept and is rebuilt by the factory registered on the receiving editor
+	static BOOL CreateProbeChip( const Json::Value& valData, StuffObjBase** ppStuffObjNew, CDataImportJson* pDataImportJson );
 	static void ResetClickCount() { s_uClickCount = 0; }
 	static unsigned int GetClickCount() { return s_uClickCount; }
 	// interface
@@ -2586,6 +2590,8 @@ public:
 	virtual unsigned int GetType() const { return STUFFOBJTYPE_PROBECHIP; }
 	virtual unsigned int GetZoomScale() { return m_uZoomScaleCur; }
 	virtual BOOL IsSupportClickPick() { return TRUE; }
+	virtual BOOL IsJsonExportable() const { return m_bExportable; }
+	virtual void Accept( CDataExportJson* pDataExport ) const;
 	virtual BOOL CloneInRange( const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, HMEditorRoot* pEditorRoot, StuffObjBase** ppStuffObjClone ) const;
 	virtual void _ReleaseSpace();
 protected:
@@ -2607,18 +2613,20 @@ private:
 	unsigned int m_uZoomScaleCur;
 	BOOL m_bSelected;
 	BOOL m_bLBtnDown;
+	BOOL m_bExportable;
 	static unsigned int s_uClickCount;
 };
 
 unsigned int CStuffObjProbeChip::s_uClickCount = 0;
 
-CStuffObjProbeChip::CStuffObjProbeChip( unsigned int uWidth, unsigned int uHeight, unsigned int uZoomScale )
+CStuffObjProbeChip::CStuffObjProbeChip( unsigned int uWidth, unsigned int uHeight, unsigned int uZoomScale, BOOL bExportable )
 : m_uWidth( uWidth )
 , m_uHeight( uHeight )
 , m_uLengthCur( 0 )
 , m_uZoomScaleCur( uZoomScale )
 , m_bSelected( FALSE )
-, m_bLBtnDown( FALSE ) {
+, m_bLBtnDown( FALSE )
+, m_bExportable( bExportable ) {
 }
 
 CStuffObjProbeChip::~CStuffObjProbeChip() {}
@@ -2640,7 +2648,46 @@ BOOL CStuffObjProbeChip::CloneInRange( const PosObjBase* pPosObjBegin, const Pos
 	}
 	if ( !IsInRange( pPosObjBegin, pPosObjEnd, pEditorRoot ) )
 		return FALSE;
-	*ppStuffObjClone = new CStuffObjProbeChip( m_uWidth, m_uHeight, m_uZoomScaleCur );
+	*ppStuffObjClone = new CStuffObjProbeChip( m_uWidth, m_uHeight, m_uZoomScaleCur, m_bExportable );
+	return TRUE;
+}
+
+// the export side: only an exportable chip writes its node, and only when the
+// export range covers it (the built-ins check IsInRange the same way)
+void CStuffObjProbeChip::Accept( CDataExportJson* pDataExport ) const {
+	Json::Value nodeChip;
+	Json::Value nodeData;
+
+	if ( !m_bExportable || !pDataExport || !pDataExport->m_pPosObjForward || !pDataExport->m_pPosObjBackward )
+		return;
+	if ( !IsInRange( pDataExport->m_pPosObjForward, pDataExport->m_pPosObjBackward, pDataExport->m_pEditorRoot ) )
+		return;
+	nodeData[ "w" ] = m_uWidth;
+	nodeData[ "h" ] = m_uHeight;
+	nodeChip[ "type" ] = "probechip";
+	nodeChip[ "data" ] = nodeData;
+	pDataExport->GetDatasNode().append( nodeChip );
+}
+
+// the import side: the factory the receiving editor has registered for the
+// type string; it reads the data node the way the built-in factories do
+BOOL CStuffObjProbeChip::CreateProbeChip( const Json::Value& valData, StuffObjBase** ppStuffObjNew, CDataImportJson* pDataImportJson ) {
+	const Json::Value* pjsonData = NULL;
+	unsigned int uW = 0;
+	unsigned int uH = 0;
+
+	if ( !valData.isObject() || !ppStuffObjNew || !pDataImportJson )
+		return FALSE;
+	if ( !valData[ "type" ].isString() || ( valData[ "type" ].asString() != "probechip" ) )
+		return FALSE;
+	pjsonData = &valData[ "data" ];
+	if ( !pjsonData->isObject() || !( *pjsonData )[ "w" ].isInt() || !( *pjsonData )[ "h" ].isInt() )
+		return FALSE;
+	uW = ( unsigned int )( *pjsonData )[ "w" ].asInt();
+	uH = ( unsigned int )( *pjsonData )[ "h" ].asInt();
+	if ( ( uW == 0 ) || ( uH == 0 ) )
+		return FALSE;
+	*ppStuffObjNew = new CStuffObjProbeChip( uW, uH, ZOOMSCALE_RAW, TRUE );
 	return TRUE;
 }
 
@@ -2803,6 +2850,162 @@ static BOOL TestCase_AtomicObject() {
 	return TRUE;
 }
 
+// R30: dragging a selection that holds a custom object must not move it.
+// The drag data is the JSON export, which carries the built-in types only;
+// the move used to delete the picked objects first and re-insert nothing
+// for the chip at the drop - a selected @mention chip vanished as soon as
+// the mouse moved a pixel between press and release. Now such a range is
+// not movable at all: the drag gesture leaves the document and the undo
+// cache untouched and the selection in place.
+static BOOL TestCase_DragGuard() {
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	const PosObjBase* pPosObjFwd = NULL;
+	const PosObjBase* pPosObjBwd = NULL;
+	unsigned int uWabc = 0;
+	unsigned int uUndoBefore = 0;
+	BOOL bEat = FALSE;
+	LPARAM lParamDown = 0;
+	LPARAM lParamMove = 0;
+
+	uWabc = MeasureTxtWidth( _T("abc") );
+	REG_CHECK( uWabc > 0, "DragGuard" );
+	CStuffObjProbeChip::ResetClickCount();
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "DragGuard" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "DragGuard" );
+	REG_CHECK( pGateway->InsertStuffObj( pPosObj, new CStuffObjProbeChip( 40, 20 ) ), "DragGuard" );
+	pGateway->DestroyPosObj( pPosObj );
+	pGateway->FlushPendingLayout();
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "DragGuard" );
+
+	// the selection spans text + chip
+	pGateway->PickAll();
+	REG_CHECK( pGateway->GetPickRange( &pPosObjFwd, &pPosObjBwd ), "DragGuard" );
+	uUndoBefore = pGateway->GetCanUndoCmdCount();
+
+	// the drag gesture: press on the (selected) chip, move out of it, release
+	// (a press and release both inside the chip is a click by the chip's own
+	// definition, so the release point leaves the chip)
+	lParamDown = MAKELPARAM( 10 + (int)uWabc + 20, 10 + 10 );
+	lParamMove = MAKELPARAM( 10 + (int)uWabc + 60, 10 + 10 );
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONDOWN, MK_LBUTTON, lParamDown, &bEat );
+	PumpMessages();
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_MOUSEMOVE, MK_LBUTTON, lParamMove, &bEat );   // arms the move
+	PumpMessages();
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_MOUSEMOVE, MK_LBUTTON, lParamMove, &bEat );   // reaches the move state
+	PumpMessages();
+	pEditor->GetWndMsgSink()->OnWndMsg( g_hWndMain, WM_LBUTTONUP, 0, lParamMove, &bEat );
+	PumpMessages();
+
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "DragGuard" );               // nothing deleted
+	REG_CHECK( pGateway->GetCanUndoCmdCount() == uUndoBefore, "DragGuard" );   // no delete command ran
+	REG_CHECK( CollectText( pGateway ) == _T("abc"), "DragGuard" );
+	REG_CHECK( CStuffObjProbeChip::GetClickCount() == 0, "DragGuard" );        // a drag is not a click
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
+// scan callback: counts the probe chips and text segments of a document and
+// records the chip's exportability
+struct RoundTripScan {
+	unsigned int uChips;
+	unsigned int uTxtSegs;
+	BOOL bChipExportable;
+};
+
+static BOOL ScanRoundTrip( const StuffObjBase* pStuffObj, void* pParam ) {
+	RoundTripScan* pScan = ( RoundTripScan* )pParam;
+
+	if ( pStuffObj->GetType() == STUFFOBJTYPE_PROBECHIP ) {
+		pScan->uChips += 1;
+		pScan->bChipExportable = pStuffObj->IsJsonExportable();
+	} else if ( pStuffObj->GetType() == STUFFOBJTYPE_TXTSEG ) {
+		pScan->uTxtSegs += 1;
+	}
+	return TRUE;
+}
+
+// R31: a custom object can travel through the JSON exchange once both sides
+// are in place - the object's Accept override writes its node, and the
+// receiving editor has a factory registered for its type string through
+// Gateway::RegStuffObjCreator. Copy / paste / drop / InsertJsonData then
+// carry it natively and the drag-move guard (which asks IsJsonExportable)
+// lets it through. An editor without the factory skips the node: the
+// documented "an unregistered type is skipped" behaviour.
+static BOOL TestCase_CustomRoundTrip() {
+	HMEditor* pEditorA = NULL;
+	HMEditor* pEditorB = NULL;
+	HMEditor* pEditorC = NULL;
+	HMEditorGateway* pGwA = NULL;
+	HMEditorGateway* pGwB = NULL;
+	HMEditorGateway* pGwC = NULL;
+	PosObjBase* pPosObj = NULL;
+	std::string strJson;
+	unsigned int uWabc = 0;
+	RoundTripScan scan;
+	CPosObjBegin posBegin;
+
+	uWabc = MeasureTxtWidth( _T("abc") );
+	REG_CHECK( uWabc > 0, "CustomRoundTrip" );
+
+	// A: text + an exportable chip; the factory is registered here as well, so
+	//    a paste back into A would rebuild chips too
+	pEditorA = NewAttachedEditor( 10, 10, 300, 150 );
+	pGwA = pEditorA->GetGateway();
+	pGwA->HoldKeyboardInputFocus();
+	REG_CHECK( pGwA->RegStuffObjCreator( "probechip", CStuffObjProbeChip::CreateProbeChip ), "CustomRoundTrip" );
+	REG_CHECK( InsertTextAtCaret( pGwA, _T("abc") ), "CustomRoundTrip" );
+	REG_CHECK( pGwA->CreateCurCaretPosObj( &pPosObj ), "CustomRoundTrip" );
+	REG_CHECK( pGwA->InsertStuffObj( pPosObj, new CStuffObjProbeChip( 40, 20, ZOOMSCALE_RAW, TRUE ) ), "CustomRoundTrip" );
+	pGwA->DestroyPosObj( pPosObj );
+	REG_CHECK( ExportWholeDocument( pGwA, strJson ), "CustomRoundTrip" );
+	REG_CHECK( strstr( strJson.c_str(), "probechip" ) != NULL, "CustomRoundTrip" );   // the chip wrote its node
+	REG_CHECK( strstr( strJson.c_str(), "\"abc\"" ) != NULL, "CustomRoundTrip" );
+
+	// B: factory registered -> the text and the chip both come back
+	pEditorB = NewAttachedEditor( 10, 10, 300, 150 );
+	pGwB = pEditorB->GetGateway();
+		pGwB->HoldKeyboardInputFocus();
+	REG_CHECK( pGwB->RegStuffObjCreator( "probechip", CStuffObjProbeChip::CreateProbeChip ), "CustomRoundTrip" );
+	REG_CHECK( pGwB->InsertJsonData( &posBegin, strJson ), "CustomRoundTrip" );
+	REG_CHECK( pGwB->GetStuffObjCount() == 2, "CustomRoundTrip" );
+	scan.uChips = 0;
+	scan.uTxtSegs = 0;
+	scan.bChipExportable = FALSE;
+	pGwB->EnumStuffObjs( ScanRoundTrip, &scan );
+	REG_CHECK( ( scan.uTxtSegs == 1 ) && ( scan.uChips == 1 ) && scan.bChipExportable, "CustomRoundTrip" );
+	REG_CHECK( CollectText( pGwB ) == _T("abc"), "CustomRoundTrip" );
+	// the rebuilt chip behaves like the original: one BACKSPACE at its right removes it whole
+	ClickInView( pEditorB, 10 + (int)uWabc + 40 + 6, 10 + 10 );
+	SendKeyDown( pEditorB, VK_BACK );
+	PumpMessages();
+	REG_CHECK( pGwB->GetStuffObjCount() == 1, "CustomRoundTrip" );
+	REG_CHECK( CollectText( pGwB ) == _T("abc"), "CustomRoundTrip" );
+	delete pEditorB;
+	PumpMessages();
+
+	// C: no factory -> the chip node is skipped, the text still arrives
+	pEditorC = NewAttachedEditor( 10, 10, 300, 150 );
+	pGwC = pEditorC->GetGateway();
+	REG_CHECK( pGwC->InsertJsonData( &posBegin, strJson ), "CustomRoundTrip" );
+	scan.uChips = 0;
+	scan.uTxtSegs = 0;
+	pGwC->EnumStuffObjs( ScanRoundTrip, &scan );
+	REG_CHECK( ( scan.uTxtSegs == 1 ) && ( scan.uChips == 0 ), "CustomRoundTrip" );
+	delete pEditorC;
+	PumpMessages();
+
+	delete pEditorA;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2840,6 +3043,8 @@ static RegTestCase s_aryTestCases[] = {
 	{ "EraseResidue",      TestCase_EraseResidue },      // doc/Design.md open item: a vacated area is painted back to background
 	{ "Kinsoku",           TestCase_Kinsoku },           // CJK kinsoku: a closing punct never opens a line, an opening one never ends it
 	{ "AtomicObject",      TestCase_AtomicObject },      // a StuffObjBase-derived chip: click hook, whole pick, Stone caret, whole delete
+	{ "DragGuard",         TestCase_DragGuard },         // a selection holding a non-exportable custom object is not movable
+	{ "CustomRoundTrip",   TestCase_CustomRoundTrip },   // Accept override + registered factory: a custom object travels through JSON
 };
 
 int main() {

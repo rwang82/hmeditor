@@ -23,6 +23,24 @@
 #include "tchar.h"
 #include <assert.h>
 
+// the drag data is the JSON export: an object that cannot travel through it
+// (no Accept override, or no import factory for its type) would be deleted
+// at the start of the drag and nothing would be re-inserted at the drop, so
+// a range that holds one is not movable at all (R30 DragGuard)
+static BOOL _HasUnexportableStuffObj( HMEditorRoot* pEditorRoot, const std::deque< unsigned int >& containerStuffObjIds ) {
+	std::deque< unsigned int >::const_iterator itId, iendId;
+	StuffObjBase* pStuffObj = NULL;
+
+	iendId = containerStuffObjIds.end();
+	for ( itId = containerStuffObjIds.begin(); itId != iendId; ++itId ) {
+		if ( !pEditorRoot->m_pEditorData->GetStuffObjById( *itId, &pStuffObj ) )
+			continue;
+		if ( !pStuffObj->IsJsonExportable() )
+			return TRUE;
+	}
+	return FALSE;
+}
+
 CPickEngineStateMoveStuffObj::CPickEngineStateMoveStuffObj( HMEditorPickEngine* pEditorPickEngine )
 : PickEngineStateBase( pEditorPickEngine ) {}
 
@@ -297,7 +315,16 @@ void CPickEngineStateMoveStuffObj::_On_WM_MOUSEMOVE( HMEditorWndMsg* pWndMsg ) {
 	if ( pPosPickForward->IsEqual( pPosPickBackward, pEditorRoot ) ) {
 		return;
 	}
-	
+
+	// not movable: an object in the range would be lost by the move (see
+	// _HasUnexportableStuffObj) - leave the selection in place, delete nothing
+	if ( !GetPickedStuffObjIds( pEditorRoot, containerPickedStuffObjIdsBeforeDrag ) ) {
+		assert( FALSE );
+		return;
+	}
+	if ( _HasUnexportableStuffObj( pEditorRoot, containerPickedStuffObjIdsBeforeDrag ) )
+		return;
+
 	if ( !ExportDataJson( pEditorRoot, pPosPickForward, pPosPickBackward, strDataExportJson ) ) {
 		assert( FALSE );
 		return;

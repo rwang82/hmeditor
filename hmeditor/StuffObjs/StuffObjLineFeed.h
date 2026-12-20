@@ -18,6 +18,7 @@ public:
 	virtual unsigned int GetZoomScale() { return m_uZoomScaleCur; };
 	virtual BOOL CloneInRange( const PosObjBase* pPosObjBegin, const PosObjBase* pPosObjEnd, HMEditorRoot* pEditorRoot, StuffObjBase** ppStuffObjClone ) const;
 	virtual void Accept( CDataExportJson* pDataExport ) const;
+	virtual BOOL IsJsonExportable() const { return TRUE; }
 protected:
 	virtual void _DeleteLocationMetaData( void* pMetaData );
 	virtual BOOL _CreateLocationMetaData( unsigned int uLineNum, unsigned int uPosStart, unsigned int uSpaceOffer, unsigned int& uSpaceEat, void** ppMetaData );
