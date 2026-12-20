@@ -206,10 +206,11 @@ Ctrl+C/V/X → WMPClipboard 置 m_bEatWndMsg → HMEditorDoCopy/DoPaste/DoCut
   HMObserver 具体类，各认领一组消息；通用形态 = "校验焦点 → 置 m_bEatWndMsg →  
   调 Controller 命令或引擎 API"
 - 三条内部线程消息（GIF 定时器/光标闪烁；基址 `WM_USER+2026`，实际为 +2027..+2029）Post 回宿主 WndProc  
-  再进同一条广播链（Demo/Demo.cpp:539-541、:559-561 必须转发）：`WM_HMEDITOR_DRAWGIFTRIGGER /
+  再进同一条广播链（Demo/Demo.cpp:550-552、:570-572 必须转发）：`WM_HMEDITOR_DRAWGIFTRIGGER /
   WM_HMEDITOR_PHYCARET_BLINK1FRAME / WM_HMEDITOR_PHYCARET_DRAW2ORIGIN`
+- 光标闪烁规则（R32）：只为键盘焦点持有者闪烁（`_IsPhyCaretWanted`：FocusHive + 宿主覆盖位），每次光标移动/重建重新裁定；键盘焦点切换统一走 `FocusEngine::TakeKeyboardFocus()`（点击路径与 `Gateway::HoldKeyboardInputFocus` 共用），它重新裁定前一个持有者与本实例的两边光标
 - 修饰键（Shift / Ctrl）读取统一经 `GetAsyncKeyStateOverride`（HMEditorMisc.h：先查测试覆盖表，再回退 `::GetAsyncKeyState`）；回归 harness 用导出 `HMEditorSetKeyStateOverride` 注入按住/放开
-- 双编辑器路由策略见 Demo/Demo.cpp:514-569：键盘/IME 只发给 KEYBOARD 焦点拥有者，  
+- 双编辑器路由策略见 Demo/Demo.cpp:511-580：键盘/IME 只发给 KEYBOARD 焦点拥有者（输出框是只读显示区：它成为持有者时宿主自己应答 Ctrl+C / Ctrl+A，其余吞掉），  
   鼠标/焦点/GIF 广播给全部
 
 ### 3.7 排版（LayoutEngine 委托 LineLayoutUtil；TxtSeg 按 TxtBreaker 断段）
@@ -412,7 +413,7 @@ virtual unsigned int GetType() = 0;   // PICOBJTYPE_BMP/GIF/GDIPLUS
 
 ## 5. 宿主接线（指针）
 
-接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点（Demo/Demo.cpp）：实例 `g_editorOutput` :110 / `g_editorInput` :111（Scrollable 包装）；`AttachWindow` :446 / :450；`Move` :447 / :451；`SetEnterNeedCtrl(FALSE)` :452；键盘/IME 只路由给焦点持有者 :514-527（策略见 §3.6）；自定义原子对象 `CStuffObjMention`：插入按钮 :653-676、点击回调 :146-151、JSON 工厂注册在两个编辑器上 :472-474、发送时 `EnumStuffObjs` 只收集 id 做元数据 :235（芯片本身随 JSON 走）；`HMEditorShutdown()` 在 `GdiplusShutdown` 之前 :367-368。
+接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点（Demo/Demo.cpp）：实例 `g_editorOutput` :110 / `g_editorInput` :111（Scrollable 包装）；`AttachWindow` :444 / :451；`Move` :445 / :452；输出框设只读 :448；`SetEnterNeedCtrl(FALSE)` :453；键盘/IME 只路由给焦点持有者 :511-537（输出框为持有者时只应答 Ctrl+C / Ctrl+A，:523-533；策略见 §3.6）；自定义原子对象 `CStuffObjMention`：插入按钮 :664-687、点击回调 :146-151、JSON 工厂注册在两个编辑器上 :474-475、发送时 `EnumStuffObjs` 只收集 id 做元数据 :234（芯片本身随 JSON 走）；`HMEditorShutdown()` 在 `GdiplusShutdown` 之前 :365-366。
 
 ## 6. 事件总线速查（HMEditorEventDefs.h）
 

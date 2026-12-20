@@ -182,10 +182,9 @@ static void AppendMessage( const TCHAR* szText, unsigned int uFontId, COLORREF c
 		pGw->InsertRawTxtData( &posEnd, uFontId, clr, szText );
 	}
 	pGw->MoveViewLines( 999999, TRUE );
-	// the output editor is a display area: no caret of its own, and the
-	// input editor keeps the keyboard (without this, insertion brings the
-	// output caret back and typing leaks into the output document)
-	pGw->SetPhyCaretVisible( FALSE );
+	// the output editor is a display area and never holds the keyboard focus, so
+	// the engine never blinks a caret in it (no host call needed); the input
+	// editor keeps the keyboard (without this, typing leaks into the output)
 	g_editorInput.GetGateway()->HoldKeyboardInputFocus();
 }
 
@@ -251,7 +250,6 @@ static void DoSend() {
 	// clear input and scroll output to bottom
 	pInGw->ClearAllContent();
 	pOutGw->MoveViewLines( 999999, TRUE );
-	pOutGw->SetPhyCaretVisible( FALSE );   // the output editor shows no caret
 
 	// keep typing focus on the input editor
 	pInGw->HoldKeyboardInputFocus();
@@ -445,6 +443,9 @@ BOOL InitInstance( HINSTANCE hInstance, int nCmdShow ) {
 	g_editorOutput.SetScrollBarImageAdaptor( g_pImageAdaptor );
 	g_editorOutput.AttachWindow( hWnd );
 	g_editorOutput.Move( 0, TOOLBAR_HEIGHT, 600, 300 );
+	// the output box is a display area: read-only keeps the caret off, drops typing
+	// and refuses drops (select, copy, scroll and host inserts keep working)
+	g_editorOutput.GetGateway()->SetReadOnly( TRUE );
 
 	g_editorInput.SetScrollBarImageAdaptor( g_pImageAdaptor );
 	g_editorInput.AttachWindow( hWnd );
@@ -508,9 +509,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 	}
 
 	// keyboard input messages (typing, IME) route to the keyboard focus
-	// owner ONLY: the output editor has CaretObj machinery that would
-	// process typing if it received WM_CHAR, even though it doesn't own
-	// keyboard focus - a display area never receives keyboard input
+	// owner ONLY - a display area never receives typing
 	if ( ( message == WM_CHAR ) || ( message == WM_KEYDOWN )
 		|| ( message == WM_IME_STARTCOMPOSITION ) || ( message == WM_IME_COMPOSITION )
 		|| ( message == WM_IME_ENDCOMPOSITION ) || ( message == WM_IME_NOTIFY )
@@ -523,6 +522,18 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 				if ( bEatWndMsg )
 					return lRes;
 			}
+		}
+		// the display area as the keyboard focus owner (after a click in it): it is
+		// read-only, so its sink would drop the key anyway - the host answers the two
+		// keys a display area has, copy and select-all, and swallows the rest
+		if ( g_editorOutput.GetGateway()->IsFocusOwner( EFOCUSTYPE_KEYBOARD ) ) {
+			if ( ( message == WM_KEYDOWN ) && ( ::GetAsyncKeyState( VK_CONTROL ) & 0x8000 ) ) {
+				if ( wParam == 'C' )
+					g_editorOutput.GetGateway()->DoCopy();
+				else if ( wParam == 'A' )
+					g_editorOutput.GetGateway()->PickAll();
+			}
+			return 0;
 		}
 		return DefWindowProc( hWnd, message, wParam, lParam );
 	}

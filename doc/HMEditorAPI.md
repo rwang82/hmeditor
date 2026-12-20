@@ -88,9 +88,9 @@ Gdiplus::GdiplusShutdown( token );
 
 **焦点与光标显示**(2026-10 聊天骨架新增)
 
-- `HoldKeyboardInputFocus()` — 让本实例持有键盘焦点;同窗口多实例时,前一个持有者的闪烁光标会被隐藏(只有键盘焦点持有者的光标闪烁)。**注意它只切换编辑器内部的键盘焦点,不是 Windows 焦点**:从工具栏按钮等子窗口的处理函数里插入内容后,Windows 焦点还停在那个按钮上,按键到不了编辑器——宿主要自己 `::SetFocus(宿主窗口)`(鼠标点进编辑器视图时 DLL 会代做,按钮路径不会)
-- `IsPhyCaretVisible()` / `SetPhyCaretVisible(b)` — 物理(闪烁)光标的显示开关;只读显示区用它藏光标,不影响选取与滚动。小瑕疵:光标对象因结构性变化重建后恢复默认可见(状态存在光标对象上),需要宿主再调一次——Demo 每次 append 后都重新藏;已登记为待办
-- `SetReadOnly(b)` / `IsReadOnly()` — 禁用输入(被禁言等):消息汇入口直接丢弃键盘、IME 与粘贴/剪切类消息(白名单只放行鼠标移动/左右键、滚轮、光标、焦点与三条私有消息;不广播也不吃掉,宿主仍可处理);只读期间没有文字光标(进入即清掉,点击不产生);拖放目标拒绝(`DragEnter/DragOver/Drop` 直接 `DROPEFFECT_NONE`);选取与 `DoCopy` 照常;宿主经 Gateway 插入内容照常(撤销栈的即用即弃见 §3 命令/剪贴板)
+- `HoldKeyboardInputFocus()` — 让本实例持有键盘焦点(策略决定权在宿主:工具栏按钮明确要操作哪个编辑器)。光标闪烁由引擎规则自动跟随(见下一条),宿主不用再藏谁的光标。**注意它只切换编辑器内部的键盘焦点,不是 Windows 焦点**:从工具栏按钮等子窗口的处理函数里插入内容后,Windows 焦点还停在那个按钮上,按键到不了编辑器——宿主要自己 `::SetFocus(宿主窗口)`(鼠标点进编辑器视图时 DLL 会代做,按钮路径不会)
+- `IsPhyCaretVisible()` / `SetPhyCaretVisible(b)` — **闪烁规则在引擎里(2026-12-20,R32 锁定):光标只为持有键盘焦点的实例闪烁**——只读显示区不持有键盘焦点,所以从不闪,宿主零参与;焦点切换(点击路径与 `HoldKeyboardInputFocus` 路径)由引擎重新裁定两边光标;光标对象因结构性变化重建后仍服从规则。`SetPhyCaretVisible(FALSE)` 降级为显式覆盖:"即使持有焦点也别闪"(重建后仍保持),`TRUE` 清除。只影响闪烁,不影响选取与滚动
+- `SetReadOnly(b)` / `IsReadOnly()` — 禁用输入(被禁言等):消息汇入口直接丢弃键盘、IME 与粘贴/剪切类消息(白名单只放行鼠标移动/左右键、滚轮、光标、焦点与三条私有消息;不广播也不吃掉,宿主仍可处理);只读期间没有文字光标(进入即清掉,点击不产生);拖放目标拒绝(`DragEnter/DragOver/Drop` 直接 `DROPEFFECT_NONE`);选取与 `DoCopy` 照常;宿主经 Gateway 插入内容照常(撤销栈的即用即弃见 §3 命令/剪贴板)。**只读显示区的 Ctrl+C 要宿主自己接**:键盘消息在入口就被丢弃,到不了 `WMPClipBoard`——在 WndProc 里判断"该实例是键盘焦点持有者 && Ctrl+C"就调它的 `DoCopy()`(Demo 的输出框就是这么做的,顺便接了 Ctrl+A→`PickAll()`;芯片随 JSON 复制,R33 锁定)
 
 > **选区模式语义**:`GetCurCaretHitTestStuffObj` 在选区活跃时返回 FALSE——选区模式下编辑器**没有文字光标**(光标引擎处于空挡),键盘操作作用于选区本身(退格/删除=删选区)。撤销"删除选区"命令会**恢复选区**(回到选区模式),此时同样无光标,属预期行为而非缺陷(回归用例 **R18 的 A5 子项**锁定:撤销删除选区后恢复选区、无光标,坐标 `SetAttributes` 不依赖光标;R19 覆盖选区删除命令行为。R10 锁的是另一件事——撤销 DELETE 后对象恢复、光标回到对象上)。
 
@@ -99,7 +99,7 @@ Gdiplus::GdiplusShutdown( token );
 - `DoUndoCmd / DoRedoCmd / GetCanUndoCmdCount / GetCanRedoCmdCount / ClearCmdCache`
 - 只读期间(`SetReadOnly(TRUE)`):命令照常执行但即用即弃,`GetCanUndoCmdCount()` 不增长;进入只读时清空既有撤销/重做缓存
 - `ClearAllContent()` — 运行期清空整篇文档:内部先弃撤销/重做命令(它们可能持有对象指针/所有权),再走事件化擦除,观察者(光标/GIF/布局)安全撤离
-- `DoCopy / DoPaste / DoCut / PickAll`
+- `DoCopy / DoPaste / DoCut / PickAll`——`DoPaste` 需要当前光标作为插入点(刚 `ClearAllContent` 还没点击时没有光标:日志 + 不动作,R33)
 - `ExportDataJson(begin, end, buf, size)` — 导出 §5 JSON
 - `SetAttributes(begin, end, attrs, bSetPickState)` — 批量设置字体/颜色
 

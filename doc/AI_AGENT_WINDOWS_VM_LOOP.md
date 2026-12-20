@@ -156,6 +156,7 @@ echo exit %errorlevel%
 | 构建报 C3859 / C1076（PCH 虚拟内存不够） | 并行 / 残留的 cl.exe 和 MSBuild 节点 | `/nr:false`、`/t:` 只编需要的工程、串行；先清残留 |
 | 日志中文乱码 / grep 不到 error | GBK | `iconv -f GBK -t UTF-8`，或 `grep -a` 只找 ASCII |
 | exe 跑了但「全绿」可疑 | 构建失败后跑的是旧 exe | 先 `grep -a "error" build.log`，再信 exe |
+| `LNK1104 无法打开 hmeditor.dll` | 桌面上还跑着 Demo.exe，它占着 DLL，链接器写不了（门禁脚本只杀回归 exe，不杀 Demo） | 构建前 `taskkill /IM Demo.exe /F`——给人看的 Demo 要先关掉再重建 |
 | 刚构建完的 exe 第一跑很慢、时序测试失败 | Defender 扫描新 exe（`Sleep(15)` 实际 ~50ms） | 时序敏感的测试给慢机器留余量；单独重跑一次确认是不是偶发 |
 | `cd` 之后文件建到了别处 | Claude Code 的 Bash 工具 cwd 跨命令保持 | **所有路径用绝对路径**，或每条命令先 `cd` 到仓库根 |
 | 多行 Edit 老匹配不上 | 源文件里 tab / 空格混用 | 用 Python 按锚点切（`s.index` + 断言 count==1） |

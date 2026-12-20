@@ -60,7 +60,11 @@ BOOL ClipBoardPasteEngine::DoPaste( HMEditorRoot* pEditorRoot ) {
 		if ( !pCaretObjCur ) {
 			pCaretObjCur = pEditorRoot->m_pEditorCaretEngine->GetCurCaretObj();
 			if ( !pCaretObjCur ) {
-				assert( FALSE );
+				// a host state error, not an internal invariant: paste with no caret
+				// (e.g. right after ClearAllContent, before any click) - log and refuse
+				TCHAR szMsg[ 160 ];
+				_sntprintf_s( szMsg, _countof( szMsg ), _TRUNCATE, _T("HMEditor: DoPaste refused - no current caret\n") );
+				::OutputDebugString( szMsg );
 				return FALSE;
 			}
 		}
