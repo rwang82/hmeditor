@@ -74,11 +74,14 @@ HMEditor 对内持 `HMEditorRoot*`(内部资源),对外持 `HMEditorGateway*`(�
 
 ## 7. 已知问题与待办
 
+> 截至 2026-12-20 收工:范围内功能(禁用/只读状态、@mention 芯片含 JSON 往返)与编辑器欠账(残影验证、禁则、光标规则、只读显示区)已全部落地并推送;回归 R1–R33,门禁 Release/Debug 全绿。未关闭的只有下表两行。
+
 | 状态 | 问题 | 备注 |
 |---|---|---|
 | 设计语义(2026-10-26 查明) | 撤销"删除选区"后无文字光标 | 非缺陷:Rollback 恢复选区范围 → 选取态 PICK_SUCCESS → 光标引擎空挡(EnterNeutralGear 销毁光标)——选区模式下键盘作用于选区。已回归锁定(R18 的 A5 子项:撤销删除选区后恢复选区、无光标,坐标 SetAttributes 不依赖光标;R19 覆盖选区删除命令行为),API 文档已注明 |
 | 已修(审阅验证) | RECT(0,0,0,0) 在 Dirty Area 列表中未被清除 | 2026-10-26 审阅确认:零矩形入表被拒(`_AddDirtyArea` → `IsAvaliableRect`,HMEditorCanvas.cpp:256),残留的不可用矩形在 `_UpdateDirtyAreaRecords` 中删除清除(:614-617);Dirty Area 无对外可观察接口,不建回归用例 |
-| 考虑中 | Dirty Area 是否改用单个 Union Rect 表示 | |
+| 暂不做(用户 2026-12-20 定) | 行尾空格悬挂:换行处的空格段整段去下一行,把下一行缩进一格 | 修法已想好:放不下的 SPACE 段悬挂在本行(空格无墨迹,溢出被视口裁掉),`_CreateLocationMetaData` 约 5 行 + 像素探针用例;等实际输入里碰到再做 |
+| 考虑中 | Dirty Area 是否改用单个 Union Rect 表示 | 建议不做(输入框文档短,收益低) |
 | 已有对策 | WM_SIZE 时把所有对象画到 memory bitmap,对象多时拉伸卡 | 宽度变化自动防抖合并 + 位图按 64px 带增长,重排频率大幅降低;输入框场景文档短,"只画可视区"不再作为方向(2026-12-20) |
 | 已修(回归锁定) | 首行放 LineFeed 后加字符,改字符字体高度再拉伸窗口,首行高度会意外变化 | 2026-10-26 行为验证:[LF][abc] 布局 + SetAttributes 加高字体 + 两次宽度拉伸,总高度稳定;回归用例 R14 FirstLineHeight(`TestCase_FirstLineHeightStability`) |
 | 已验证(回归锁定 R27) | 插入/删除/擦除对象时后方对象的背景残影 | 2026-12-20 像素探针(`CountInkPixels`:内存 DC 走 `UpdateView` 贴图,数与画布底色不同的像素):行内删字符、删行首图片、`ClearAllContent` 整篇清空三个场景,腾出的区域**零残留**。探针期间必须藏光标——`UPDATERECT2VIEW_END` 钩子会把可见光标画到任何传入 `UpdateView` 的 DC 上 |
