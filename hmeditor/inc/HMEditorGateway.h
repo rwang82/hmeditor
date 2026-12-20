@@ -123,6 +123,9 @@ public:
 	//
 	void SetEnterNeedCtrl( BOOL bNeedCtrl );
 	//
+	void SetReadOnly( BOOL bReadOnly );
+	BOOL IsReadOnly();
+	//
 	BOOL GetCurCaretHitTestStuffObj( const StuffObjBase** ppStuffObjHitTest );
 	//
 	BOOL GetCurCursorHitTestStuffObj( const StuffObjBase** ppStuffObjHitTest );

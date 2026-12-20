@@ -29,6 +29,8 @@ public:
 	unsigned int GetZoomScale() const { return m_uZoomScale; };
 	BOOL IsEnterNeedCtrl() const { return m_bEnterNeedCtrl; }
 	void SetEnterNeedCtrl( BOOL bNeedCtrl ) { m_bEnterNeedCtrl = bNeedCtrl; }
+	BOOL IsReadOnly() const { return m_bReadOnly; }
+	void SetReadOnly( BOOL bReadOnly ) { m_bReadOnly = bReadOnly; }
 	unsigned int GetTabStop() const { return m_uTabStop; }
 	void GetCacheTmpDirPath( string_type& tstrCacheTmpDirPath );
 	void SetCacheTmpDirPath( const string_type& tstrCacheTmpDirPath );
@@ -47,6 +49,7 @@ private:
 	COLORREF m_clrLineFeedSelBk;
 	unsigned int m_uZoomScale;
 	BOOL m_bEnterNeedCtrl;
+	BOOL m_bReadOnly;
 	unsigned int m_uTabStop;
 	string_type m_tstrCacheTmpDirPath;
 	stuffobjcreator_map_type m_mapType2Creator;

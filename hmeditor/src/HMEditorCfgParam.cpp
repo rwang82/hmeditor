@@ -9,6 +9,7 @@
 HMEditorCfgParam::HMEditorCfgParam()
 : m_uZoomScale( ZOOMSCALE_RAW )
 , m_bEnterNeedCtrl( FALSE )
+, m_bReadOnly( FALSE )
 , m_uTabStop( 4 )
 , m_tstrCacheTmpDirPath( _T("") ) {
 	m_clrTextSel = RGB( 255, 255, 255 );

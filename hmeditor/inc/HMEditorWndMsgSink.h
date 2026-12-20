@@ -4,6 +4,8 @@
 #include "PatternObserver.h"
 #include "HMEditorDefs.h"
 //
+class HMEditorRoot;
+//
 struct HMEDITOR_API HMEditorWndMsg
 {
 	HMEditorWndMsg( HWND hWnd = 0, UINT message = 0, WPARAM wParam = 0, LPARAM lParam = 0 );
@@ -18,13 +20,15 @@ struct HMEDITOR_API HMEditorWndMsg
 //
 class HMEditorWndMsgSink : public WndMsgSinkBase, public HMSubject{
 public:
-	HMEditorWndMsgSink();
+	HMEditorWndMsgSink( HMEditorRoot* pEditorRoot );
 	virtual ~HMEditorWndMsgSink();
 
 	// interface of WndMsgSinkBase
 public:
 	virtual LRESULT OnWndMsg( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam, BOOL* pbEatWndMsg );
-	
+
+private:
+	HMEditorRoot* m_pEditorRoot;
 };
 
 

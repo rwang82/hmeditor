@@ -433,6 +433,14 @@ void HMEditorGateway::SetEnterNeedCtrl( BOOL bNeedCtrl ) {
 	m_pEditorRoot->m_pEditorCfgParam->SetEnterNeedCtrl( bNeedCtrl );
 }
 
+void HMEditorGateway::SetReadOnly( BOOL bReadOnly ) {
+	m_pEditorRoot->m_pEditorCfgParam->SetReadOnly( bReadOnly );
+}
+
+BOOL HMEditorGateway::IsReadOnly() {
+	return m_pEditorRoot->m_pEditorCfgParam->IsReadOnly();
+}
+
 void HMEditorGateway::HoldKeyboardInputFocus() {
 	const HMEditorRoot* pPrevOwner = FOCUSHIVE_INSTANCE->GetFocusOwner( EFOCUSTYPE_KEYBOARD );
 	if ( pPrevOwner && ( pPrevOwner != m_pEditorRoot ) ) {

@@ -2178,6 +2178,61 @@ static BOOL TestCase_CaretFocusSwitch() {
 	return TRUE;
 }
 
+// R26: read-only gate (Gateway::SetReadOnly). While read-only, keyboard
+// input stops at the message sink - WM_CHAR and WM_KEYDOWN never reach the
+// WMPs, so typing, BACKSPACE and the Ctrl+V / Ctrl+X key paths cannot
+// change the document - while selection + copy and host-side inserts
+// through the Gateway (the "append" path the Demo uses for its display
+// area) keep working; clearing read-only makes typing work again. Later
+// slices add: a click raises no caret, the undo count does not grow.
+static BOOL TestCase_ReadOnlyGate() {
+	HMEditor* pEditor = NULL;
+	HMEditorGateway* pGateway = NULL;
+	unsigned int uCount = 0;
+	std::basic_string< TCHAR > tstrText;
+
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	pGateway->HoldKeyboardInputFocus();
+	REG_CHECK( !pGateway->IsReadOnly(), "ReadOnlyGate" );
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("abc") ), "ReadOnlyGate" );
+	REG_CHECK( CountTextChars( pGateway ) == 3, "ReadOnlyGate" );
+
+	// 1) read-only on: a char and a BACKSPACE are dropped at the sink
+	pGateway->SetReadOnly( TRUE );
+	REG_CHECK( pGateway->IsReadOnly(), "ReadOnlyGate" );
+	SendChar( pEditor, _T('x') );
+	SendKeyDown( pEditor, VK_BACK );
+	PumpMessages();
+	REG_CHECK( CountTextChars( pGateway ) == 3, "ReadOnlyGate" );
+
+	// 2) host-side append without a caret (the Demo's message path) works
+	uCount = pGateway->GetStuffObjCount();
+	CPosObjStone posEnd( uCount - 1, CPosObjStone::ESIDETYPE_RIGHT );   // the index is only known here
+	REG_CHECK( pGateway->InsertRawTxtData( &posEnd, g_uFontId, RGB( 0, 0, 0 ), _T("d") ), "ReadOnlyGate" );
+	REG_CHECK( CountTextChars( pGateway ) == 4, "ReadOnlyGate" );
+
+	// 3) selection + copy through the Gateway still work (copy, not cut)
+	pGateway->PickAll();
+	pGateway->DoCopy();
+	REG_CHECK( ReadClipboardText( tstrText ), "ReadOnlyGate" );
+	REG_CHECK( tstrText == _T("abcd"), "ReadOnlyGate" );
+	REG_CHECK( CountTextChars( pGateway ) == 4, "ReadOnlyGate" );
+
+	// 4) read-only off: a click places the caret at the document start and
+	//    typing works again
+	pGateway->SetReadOnly( FALSE );
+	REG_CHECK( !pGateway->IsReadOnly(), "ReadOnlyGate" );
+	ClickInView( pEditor, 10 + 1, 10 + 4 );
+	SendChar( pEditor, _T('z') );
+	PumpMessages();
+	REG_CHECK( CountTextChars( pGateway ) == 5, "ReadOnlyGate" );
+
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 // --------------------------------------------------------------------- main
 
 struct RegTestCase {
@@ -2211,6 +2266,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "PicClamp",          TestCase_PicClamp },          // picture display cap: proportional fit, raw size survives
 	{ "InlinePic",         TestCase_InlinePic },         // pictures flow inline; no room means their own line
 	{ "CaretFocusSwitch",  TestCase_CaretFocusSwitch },  // focus switch hides previous holder's caret
+	{ "ReadOnlyGate",      TestCase_ReadOnlyGate },      // SetReadOnly: typing blocked at the sink, copy/append work
 };
 
 int main() {
