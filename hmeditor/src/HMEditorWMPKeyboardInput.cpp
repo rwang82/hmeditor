@@ -255,11 +255,14 @@ void HMEditorWMPKeyboardInput::_On_VK_TAB( HMEditorWndMsg* pWndMsg ) {
 	CFuncPack fpkDelCurPosObj( gfnDelAnyObj< PosObjBase >, pCurPosObj );
 	//
 	if ( !GetCurCaretHitTestFont( m_pEditorRoot, uFontIdHit ) ) {
+		// same recipe as the canvas default font (HMEditorCanvas): ASCII
+		// face name GDI can realize, explicit ClearType quality
 		LOGFONT lFont;
 		memset( &lFont, 0, sizeof(LOGFONT) );
-		lFont.lfCharSet = ANSI_CHARSET;
-		_tcscpy_s( lFont.lfFaceName, _T("΢���ź�") );
+		lFont.lfCharSet = DEFAULT_CHARSET;
 		lFont.lfHeight = 22;
+		lFont.lfQuality = CLEARTYPE_QUALITY;
+		_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
 
 		uFontIdHit = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
 	}

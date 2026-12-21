@@ -8,7 +8,9 @@
 //
 // This file intentionally contains ASCII only: the toolchain assumes the
 // local codepage for sources, and a UTF-8 source with non-ASCII characters
-// would trip it (a few sources still carry GBK string literals).
+// would trip it (a GBK font-name literal elsewhere once decayed into an
+// unusable face name the same way - R34). CJK samples are built from
+// (TCHAR)0xXXXX code points.
 //
 // Regression trigger convention: run run_regression.cmd from the repository
 // root after every bug fix / feature lands, and before & after large
@@ -2300,12 +2302,15 @@ static BOOL TestCase_ReadOnlyGate() {
 // differ from the canvas background colour inside rcProbe (window-client
 // coordinates). Pins that an area an object vacated is really painted back
 // to the background. prcInk (optional) receives the bounding box of the ink
-// found. The phy caret is hidden while rendering - the UPDATERECT2VIEW_END
-// hook paints a visible caret onto whatever DC is passed to UpdateView, and
-// a caret object recreated by a structural change comes back visible even
-// if the host had hidden it before (its visibility lives on the HMPhyCaret
+// found; puSoft (optional) the number of ink pixels that are neither the
+// background nor exactly the text colour clrTxt - the antialiased fringe a
+// 1-bit (raster font / no-smoothing) rendering does not have at all. The
+// phy caret is hidden while rendering - the UPDATERECT2VIEW_END hook paints
+// a visible caret onto whatever DC is passed to UpdateView, and a caret
+// object recreated by a structural change comes back visible even if the
+// host had hidden it before (its visibility lives on the HMPhyCaret
 // object) - and restored afterwards.
-static unsigned int CountInkPixels( HMEditor* pEditor, const RECT& rcView, const RECT& rcProbe, RECT* prcInk = NULL ) {
+static unsigned int CountInkPixels( HMEditor* pEditor, const RECT& rcView, const RECT& rcProbe, RECT* prcInk = NULL, unsigned int* puSoft = NULL, COLORREF clrTxt = RGB(0,0,0) ) {
 	HMEditorGateway* pGateway = NULL;
 	HDC hScreenDC = NULL;
 	HDC hMemDC = NULL;
@@ -2314,10 +2319,12 @@ static unsigned int CountInkPixels( HMEditor* pEditor, const RECT& rcView, const
 	HBRUSH hBrush = NULL;
 	RECT rcClient = { 0, 0, 640, 480 };
 	COLORREF clrBK = 0;
+	COLORREF clr = 0;
 	BOOL bCaretVisible = FALSE;
 	int x = 0;
 	int y = 0;
 	unsigned int uInk = 0;
+	unsigned int uSoft = 0;
 
 	if ( prcInk ) {
 		prcInk->left = rcProbe.right;
@@ -2325,6 +2332,8 @@ static unsigned int CountInkPixels( HMEditor* pEditor, const RECT& rcView, const
 		prcInk->right = rcProbe.left;
 		prcInk->bottom = rcProbe.top;
 	}
+	if ( puSoft )
+		*puSoft = 0;
 	pGateway = pEditor->GetGateway();
 	bCaretVisible = pGateway->IsPhyCaretVisible();
 	pGateway->SetPhyCaretVisible( FALSE );
@@ -2339,8 +2348,11 @@ static unsigned int CountInkPixels( HMEditor* pEditor, const RECT& rcView, const
 	pGateway->SetPhyCaretVisible( bCaretVisible );
 	for ( y = rcProbe.top; y < rcProbe.bottom; ++y ) {
 		for ( x = rcProbe.left; x < rcProbe.right; ++x ) {
-			if ( ::GetPixel( hMemDC, x, y ) != clrBK ) {
+			clr = ::GetPixel( hMemDC, x, y );
+			if ( clr != clrBK ) {
 				++uInk;
+				if ( clr != clrTxt )
+					++uSoft;
 				if ( prcInk ) {
 					if ( x < prcInk->left ) prcInk->left = x;
 					if ( y < prcInk->top ) prcInk->top = y;
@@ -2350,12 +2362,98 @@ static unsigned int CountInkPixels( HMEditor* pEditor, const RECT& rcView, const
 			}
 		}
 	}
+	if ( puSoft )
+		*puSoft = uSoft;
 	::SelectObject( hMemDC, hBmpOld );
 	::DeleteObject( hBmp );
 	::DeleteObject( hBrush );
 	::DeleteDC( hMemDC );
 	::ReleaseDC( g_hWndMain, hScreenDC );
 	return uInk;
+}
+
+// visual evidence for the pixel cases (doc/AI_AGENT_WINDOWS_VM_LOOP.md
+// section 8): renders rcView of an editor the way CountInkPixels does and
+// writes it as a 32-bpp BMP when the environment variable
+// HMEDITOR_REGRESS_DUMP names an output directory; inert otherwise, so a
+// normal gate run writes nothing. The BMPs are meant for eyes (zoom them on
+// the Mac side), never for assertions.
+static void SaveProbeBmp( const char* szName, HMEditor* pEditor, const RECT& rcView ) {
+	char szDir[ MAX_PATH ];
+	char szPath[ MAX_PATH ];
+	HMEditorGateway* pGateway = NULL;
+	HDC hScreenDC = NULL;
+	HDC hMemDC = NULL;
+	HDC hDibDC = NULL;
+	HBITMAP hBmp = NULL;
+	HBITMAP hBmpOld = NULL;
+	HBITMAP hDib = NULL;
+	HBITMAP hDibOld = NULL;
+	HBRUSH hBrush = NULL;
+	BITMAPINFO bi;
+	BITMAPFILEHEADER bfh;
+	BITMAPINFOHEADER bih;
+	void* pBits = NULL;
+	FILE* f = NULL;
+	RECT rcClient = { 0, 0, 640, 480 };
+	BOOL bCaretVisible = FALSE;
+	int nW = 0;
+	int nH = 0;
+
+	if ( ::GetEnvironmentVariableA( "HMEDITOR_REGRESS_DUMP", szDir, MAX_PATH ) == 0 )
+		return;
+	nW = rcView.right - rcView.left;
+	nH = rcView.bottom - rcView.top;
+	memset( &bi, 0, sizeof( bi ) );
+	bi.bmiHeader.biSize = sizeof( BITMAPINFOHEADER );
+	bi.bmiHeader.biWidth = nW;
+	bi.bmiHeader.biHeight = -nH;   // top-down
+	bi.bmiHeader.biPlanes = 1;
+	bi.bmiHeader.biBitCount = 32;
+	hScreenDC = ::GetDC( g_hWndMain );
+	hMemDC = ::CreateCompatibleDC( hScreenDC );
+	hBmp = ::CreateCompatibleBitmap( hScreenDC, rcClient.right, rcClient.bottom );
+	hBmpOld = (HBITMAP)::SelectObject( hMemDC, hBmp );
+	hDib = ::CreateDIBSection( hScreenDC, &bi, DIB_RGB_COLORS, &pBits, NULL, 0 );
+	hDibDC = ::CreateCompatibleDC( hScreenDC );
+	hDibOld = (HBITMAP)::SelectObject( hDibDC, hDib );
+	pGateway = pEditor->GetGateway();
+	hBrush = ::CreateSolidBrush( pGateway->GetCanvas()->GetBkColor() );
+	::FillRect( hMemDC, &rcClient, hBrush );
+	bCaretVisible = pGateway->IsPhyCaretVisible();
+	pGateway->SetPhyCaretVisible( FALSE );
+	pEditor->UpdateView( hMemDC, rcView );
+	pGateway->SetPhyCaretVisible( bCaretVisible );
+	::BitBlt( hDibDC, 0, 0, nW, nH, hMemDC, rcView.left, rcView.top, SRCCOPY );
+	GdiFlush();
+	sprintf_s( szPath, MAX_PATH, "%s\\%s.bmp", szDir, szName );
+	f = fopen( szPath, "wb" );
+	if ( f && pBits ) {
+		memset( &bfh, 0, sizeof( bfh ) );
+		memset( &bih, 0, sizeof( bih ) );
+		bfh.bfType = 0x4D42;
+		bfh.bfOffBits = sizeof( bfh ) + sizeof( bih );
+		bfh.bfSize = bfh.bfOffBits + (DWORD)( nW * nH * 4 );
+		bih.biSize = sizeof( bih );
+		bih.biWidth = nW;
+		bih.biHeight = -nH;
+		bih.biPlanes = 1;
+		bih.biBitCount = 32;
+		bih.biSizeImage = (DWORD)( nW * nH * 4 );
+		fwrite( &bfh, sizeof( bfh ), 1, f );
+		fwrite( &bih, sizeof( bih ), 1, f );
+		fwrite( pBits, (size_t)( nW * nH * 4 ), 1, f );
+	}
+	if ( f )
+		fclose( f );
+	::SelectObject( hDibDC, hDibOld );
+	::DeleteObject( hDib );
+	::DeleteDC( hDibDC );
+	::SelectObject( hMemDC, hBmpOld );
+	::DeleteObject( hBmp );
+	::DeleteObject( hBrush );
+	::DeleteDC( hMemDC );
+	::ReleaseDC( g_hWndMain, hScreenDC );
 }
 
 // R27: background residue (the one doc/Design.md open item marked
@@ -3124,7 +3222,127 @@ static BOOL TestCase_CopyPasteChips() {
 	return TRUE;
 }
 
-// --------------------------------------------------------------------- main
+// R34: typed text renders antialiased (the "jagged while typing" report).
+// WM_CHAR gives every character the canvas default font - the LOGFONT the
+// HMEditorCanvas constructor builds. That LOGFONT asked for ANSI_CHARSET
+// with a face name that had decayed into U+FFFD garbage, so GDI realized
+// the raster "MS Sans Serif": a bitmap font GDI cannot antialias at any
+// lfQuality, and taller than requested (a 24 px cell for -18). Typed text
+// came out 1-bit jagged while text carrying the host's own ClearType fonts
+// (the Demo's output box) was smooth. Three pins: the default font asks for
+// CLEARTYPE_QUALITY; GDI realizes it as the same TrueType face as an
+// explicit "Microsoft YaHei" (a raster fallback has no TMPF_TRUETYPE and a
+// different face); and the pixels - text typed character by character
+// carries as many antialiased pixels as the same text inserted with the
+// Demo's explicit ClearType font (relative to that reference, so the pin
+// holds on grayscale-antialiased machines too). Latin and CJK samples.
+static BOOL TestCase_TypedTextQuality() {
+	HMEditor* pEditorTyped = NULL;
+	HMEditor* pEditorRef = NULL;
+	HMEditorGateway* pGateway = NULL;
+	PosObjBase* pPosObj = NULL;
+	const FontObject* pFontObjDefault = NULL;
+	const FontObject* pFontObjRef = NULL;
+	LOGFONT lFont;
+	TEXTMETRIC tm;
+	HDC hDC = NULL;
+	HFONT hFontOld = NULL;
+	TCHAR szFaceDefault[ LF_FACESIZE ];
+	TCHAR szFaceRef[ LF_FACESIZE ];
+	std::basic_string< TCHAR > tstrSample;
+	const TCHAR* szLatin = _T("Hamburgefonstivy 0123 WAVaway");
+	static const unsigned short s_aryCjk[] = { 0x5FAE, 0x8F6F, 0x96C5, 0x9ED1, 0x6D4B, 0x8BD5, 0x8F93, 0x5165 };   // by code point: the source stays ASCII
+	unsigned int uFontIdRef = 0;
+	unsigned int uInkTyped = 0;
+	unsigned int uSoftTyped = 0;
+	unsigned int uInkRef = 0;
+	unsigned int uSoftRef = 0;
+	size_t i = 0;
+	int nSample = 0;
+	BOOL bPass = TRUE;
+	RECT rcViewTyped = { 10, 10, 310, 160 };
+	RECT rcViewRef = { 10, 200, 310, 350 };
+
+	// the reference font: the Demo's own recipe for its output box
+	memset( &lFont, 0, sizeof( lFont ) );
+	lFont.lfCharSet = DEFAULT_CHARSET;
+	lFont.lfHeight = -18;
+	lFont.lfQuality = CLEARTYPE_QUALITY;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
+	uFontIdRef = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
+	pFontObjRef = FONTDEPOSITORY_INSTANCE->GetFontObj( uFontIdRef );   // one more reference for the DC work below
+
+	for ( nSample = 0; nSample < 2; ++nSample ) {
+		tstrSample = szLatin;
+		if ( nSample == 1 ) {
+			tstrSample.clear();
+			for ( i = 0; i < sizeof( s_aryCjk ) / sizeof( s_aryCjk[0] ); ++i )
+				tstrSample += (TCHAR)s_aryCjk[ i ];
+		}
+		// typed: one WM_CHAR per character, the input box path
+		pEditorTyped = NewAttachedEditor( 10, 10, 300, 150 );
+		pGateway = pEditorTyped->GetGateway();
+		pGateway->HoldKeyboardInputFocus();
+		for ( i = 0; i < tstrSample.length(); ++i )
+			SendChar( pEditorTyped, tstrSample[ i ] );
+		REG_CHECK( CountTextChars( pGateway ) == tstrSample.length(), "TypedTextQuality" );
+		// the reference: the same text in one go, carrying the explicit font
+		pEditorRef = NewAttachedEditor( 10, 200, 300, 150 );
+		pGateway = pEditorRef->GetGateway();
+		REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "TypedTextQuality" );
+		REG_CHECK( pGateway->InsertRawTxtData( pPosObj, uFontIdRef, RGB(0,0,0), tstrSample.c_str() ), "TypedTextQuality" );
+		pGateway->DestroyPosObj( pPosObj );
+		pPosObj = NULL;
+
+		uInkTyped = CountInkPixels( pEditorTyped, rcViewTyped, rcViewTyped, NULL, &uSoftTyped );
+		uInkRef = CountInkPixels( pEditorRef, rcViewRef, rcViewRef, NULL, &uSoftRef );
+		printf( "HMEditor: REGRESS detail TypedTextQuality %s: typed ink %u antialiased %u | explicit ClearType font ink %u antialiased %u\n",
+			( nSample == 0 ) ? "latin" : "cjk", uInkTyped, uSoftTyped, uInkRef, uSoftRef );
+		// the evidence before the pins: a failing run still leaves its picture
+		SaveProbeBmp( ( nSample == 0 ) ? "r34_typed_latin" : "r34_typed_cjk", pEditorTyped, rcViewTyped );
+		SaveProbeBmp( ( nSample == 0 ) ? "r34_ref_latin" : "r34_ref_cjk", pEditorRef, rcViewRef );
+		bPass = ( bPass && ( uInkTyped > 0 ) && ( ( uSoftRef == 0 ) || ( uSoftTyped * 2 >= uSoftRef ) ) );
+
+		if ( nSample == 0 ) {
+			// the default font itself, as the typed characters carry it
+			pFontObjDefault = FONTDEPOSITORY_INSTANCE->GetFontObj( pEditorTyped->GetGateway()->GetCanvas()->GetCurFontId() );
+			if ( pFontObjDefault ) {
+				pFontObjDefault->GetLOGFONT( lFont );
+				hDC = ::CreateCompatibleDC( NULL );
+				hFontOld = (HFONT)::SelectObject( hDC, pFontObjDefault->GetHFONT() );
+				::GetTextFace( hDC, LF_FACESIZE, szFaceDefault );
+				memset( &tm, 0, sizeof( tm ) );
+				::GetTextMetrics( hDC, &tm );
+				::SelectObject( hDC, pFontObjRef->GetHFONT() );
+				::GetTextFace( hDC, LF_FACESIZE, szFaceRef );
+				::SelectObject( hDC, hFontOld );
+				::DeleteDC( hDC );
+				hDC = NULL;
+				printf( "HMEditor: REGRESS detail TypedTextQuality default font: lfQuality %d, TrueType %d, realized face %s the reference font\n",
+					(int)lFont.lfQuality, (int)( ( tm.tmPitchAndFamily & TMPF_TRUETYPE ) != 0 ),
+					( _tcscmp( szFaceDefault, szFaceRef ) == 0 ) ? "==" : "!=" );
+				bPass = ( bPass && ( lFont.lfQuality == CLEARTYPE_QUALITY )
+					&& ( ( tm.tmPitchAndFamily & TMPF_TRUETYPE ) != 0 )
+					&& ( _tcscmp( szFaceDefault, szFaceRef ) == 0 ) );
+				FONTDEPOSITORY_INSTANCE->ReleaseFontRef( pEditorTyped->GetGateway()->GetCanvas()->GetCurFontId() );
+			} else {
+				bPass = FALSE;
+			}
+		}
+
+		delete pEditorTyped;
+		delete pEditorRef;
+		pEditorTyped = NULL;
+		pEditorRef = NULL;
+		PumpMessages();
+	}
+	// both samples measured (and dumped) above; the pixel pin comes last so a
+	// failing latin sample does not hide the cjk numbers
+	REG_CHECK( bPass, "TypedTextQuality" );
+	FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uFontIdRef );
+	FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uFontIdRef );
+	return TRUE;
+}
 
 struct RegTestCase {
 	const char* m_szName;
@@ -3165,6 +3383,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "CustomRoundTrip",   TestCase_CustomRoundTrip },   // Accept override + registered factory: a custom object travels through JSON
 	{ "CaretVisibilityRule", TestCase_CaretVisibilityRule }, // the caret blinks for the keyboard focus holder only; override survives rebuilds
 	{ "CopyPasteChips",    TestCase_CopyPasteChips },    // clipboard round trip with chips in the range: paste at end, paste over selection
+	{ "TypedTextQuality",  TestCase_TypedTextQuality },  // typed text antialiased: the canvas default font realizes as a TrueType face, not a raster fallback
 };
 
 int main() {

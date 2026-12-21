@@ -48,10 +48,13 @@ BOOL ClipBoardDataImportBuilderUnicodeText::CreateDataImportObj( HMEditorRoot* p
 	
 	// get uCurFontId.
 	if ( !GetCurCaretHitTestFont( pEditorRoot, uCurFontId ) ) {
+		// same recipe as the canvas default font (HMEditorCanvas): ASCII
+		// face name GDI can realize on any code page, explicit ClearType quality
 		memset( &lFontCur, 0, sizeof(LOGFONT) );
-		lFontCur.lfCharSet = ANSI_CHARSET;
-		_tcscpy_s( lFontCur.lfFaceName, _T("Î¢ÈíÑÅºÚ") );
+		lFontCur.lfCharSet = DEFAULT_CHARSET;
 		lFontCur.lfHeight = 22;
+		lFontCur.lfQuality = CLEARTYPE_QUALITY;
+		_tcscpy_s( lFontCur.lfFaceName, _T("Microsoft YaHei") );
 		uCurFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFontCur );
 	}
 	CMemFuncPack mfpkReleaseFontRef( FONTDEPOSITORY_INSTANCE, &FontDepository::ReleaseFontRef, uCurFontId );

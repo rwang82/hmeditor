@@ -172,7 +172,7 @@ echo exit %errorlevel%
 
 ## 12. hmeditor 实测补记（2026-12-20）
 
-- **当前基线（2026-12-20 收工）**：harness 共 33 个用例（R1–R33），ssh 会话 Release / Debug 均 33/33；`regression.log` 只保留最近一次运行，本节其余数字是当天各阶段的记录（用例数当天从 22 → 33）。
+- **当前基线（2026-12-21）**：harness 共 34 个用例（R1–R34，2026-12-21 加 `TypedTextQuality`），ssh 会话 ARM64 Release / Debug 与 x64 Release 均 34/34；`regression.log` 只保留最近一次运行，本节其余数字是 2026-12-20 各阶段的记录（用例数当天从 22 → 33）。
 - 整轮门禁（增量构建 + 当时 25 个用例）约 **75 秒 ~ 2 分钟**（ssh 会话与桌面会话一样）。
 - **ssh 包装后的 exit code 永远是 0**（§3 那一行的末尾是 `popd`），拿不到门禁自己的退出码——结果只认
   `regression.log` 里的 `HMEditor: REGRESS summary N pass, M fail` / `REGRESS FAILED` 行；构建错误先
@@ -200,7 +200,9 @@ echo exit %errorlevel%
   2026-12-20 实测：桌面会话 26/26（当时用例数）；去桌面化之后 ssh 会话同样全绿，此配方只在上述备用场景才需要。
 - 复跑不重编：`pushd … && ARM64\Release\HMEditorRegression.exe > tmp_run.txt 2>&1 & popd`，Mac 侧直接读 `tmp_run.txt`，用完删。
 - **x64 门禁**（`run_regression.cmd x64`）：2026-12-20 首跑全绿（当时 26/26；首次全量编译约 2 分钟，产物在 `x64\Release\`）。Win32 平台不跑门禁。
-- **像素探针**（§8 的无头视觉验证）：harness 里已有 `CountInkPixels( pEditor, rcView, rcProbe, &rcInk )`（R27 EraseResidue）——内存 DC 走 `UpdateView` 贴图,数与画布底色不同的像素并给出墨迹包围盒,渲染期间自动藏光标。要看外观(芯片、底色、残留)直接复用它,别再自己搭。
+- **像素探针**（§8 的无头视觉验证）：harness 里已有 `CountInkPixels( pEditor, rcView, rcProbe, &rcInk )`（R27 EraseResidue）——内存 DC 走 `UpdateView` 贴图,数与画布底色不同的像素并给出墨迹包围盒,渲染期间自动藏光标。要看外观(芯片、底色、残留)直接复用它,别再自己搭。可选尾参 `unsigned int* puSoft`（R34）再数"既非底色也非文字色"的**抗锯齿像素**——位图字体/无平滑渲染下为 0,用它判断文字是否平滑。
+- **留图取证**：`SaveProbeBmp( 名字, 编辑器, 视口矩形 )` 在设了环境变量 `HMEDITOR_REGRESS_DUMP=<输出目录>` 时把编辑器渲染成 32bpp BMP（`.cmd` 里 `set HMEDITOR_REGRESS_DUMP=%~dp0tmp_dump`），不设则什么都不写；Mac 侧 `sips -s format png x.bmp --out x.png`、`sips -c 高 宽 --cropOffset y x` 裁剪、`sips -z` 放大后用 Read 看。2026-12-21 打字锯齿（R34）的修前/修后图就是这么取的：先 `git stash` 掉 DLL 修复跑一遍（用例红 + 存图），`stash pop` 再跑一遍（绿 + 存图）。
+- **Demo 桌面截图配方（备用，给用户看的"人眼证据"）**：交互式计划任务里跑 PowerShell——`Start-Process` UNC 路径的 `ARM64\Release\Demo.exe`（Demo.exe 与 hmeditor.dll 同在 `$(SolutionDir)ARM64\Release\`，门禁重建 DLL 后 Demo 直接用新 DLL，不必重编 Demo）→ `SetForegroundWindow` → `GetWindowRect` 算输入框位置（窗口底边上 60px）→ **`mouse_event` 真点一下**（输入框拿到键盘焦点）→ `SendKeys.SendWait` 打字 → `Graphics.CopyFromScreen` 存 PNG 到共享盘 → `CloseMainWindow`。注意 VM 的中文 IME 开着时 `SendKeys` 的拉丁字母会被 IME 吃成汉字（2026-12-21 的截图里就混进了汉字，正好当 CJK 样本）；要纯英文先切输入法。
 - **Debug 门禁**（`run_regression.cmd ARM64 Debug`，2026-12-20 跑通）：产物在 `ARM64\Debug\`，全量重编+运行约 2 分钟。
   第一次跑发现它根本跑不完：harness 的 R2 故意传 NULL 给 `InsertJsonData`，DLL 里的 `assert(FALSE)` 在 Debug 下触发 →
   CRT `abort()` → 进程 exit code 3，脚本把 3 误读成"3 个用例失败"，后面的用例全没跑。修法：① harness `main` 装 `SIGABRT`

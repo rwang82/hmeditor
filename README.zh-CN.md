@@ -192,7 +192,7 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 
 ## 备注
 
-- 源码注释基本为 ASCII 英文;个别文件残留 GBK 编码的中文**注释**与**字符串字面量**(如 PatternObserver.h 的注释、字体名"微软雅黑"),编辑这些文件时注意编码。
+- 源码注释基本为 ASCII 英文;个别文件残留 GBK 编码的中文**注释**(如 PatternObserver.h),编辑这些文件时注意编码。**字符串字面量一律 ASCII**:字体名用英文族名(`"Microsoft YaHei"`)——GBK 字面量"微软雅黑"曾被错误转码成无效字体名,让打字文字落到位图回退字体上(2026-12-21,R34)。
 - 尚未关闭的条目记录在 `doc/Design.md` §7(行尾空格悬挂——暂不做;Dirty Area 是否改用单个 Union Rect)。
 - `Move()` 的宽度变化带防抖;若在 resize 后需要立即读画布尺寸,调用 `GetGateway()->FlushPendingLayout()`。
 - 编辑器定义了三个私有窗口消息(基址 `WM_USER + 2026`)用于 GIF 帧推进与光标闪烁——清单见 `doc/HMEditorAPI.md` §1/§6,原样转发即可。

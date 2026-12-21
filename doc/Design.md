@@ -74,7 +74,7 @@ HMEditor 对内持 `HMEditorRoot*`(内部资源),对外持 `HMEditorGateway*`(�
 
 ## 7. 已知问题与待办
 
-> 截至 2026-12-20 收工:范围内功能(禁用/只读状态、@mention 芯片含 JSON 往返)与编辑器欠账(残影验证、禁则、光标规则、只读显示区)已全部落地并推送;回归 R1–R33,门禁 Release/Debug 全绿。未关闭的只有下表两行。
+> 截至 2026-12-20 收工:范围内功能(禁用/只读状态、@mention 芯片含 JSON 往返)与编辑器欠账(残影验证、禁则、光标规则、只读显示区)已全部落地并推送。2026-12-21 补修打字锯齿(R34);回归 R1–R34,门禁 ARM64 Release/Debug 与 x64 Release 全绿。未关闭的只有下表两行。
 
 | 状态 | 问题 | 备注 |
 |---|---|---|
@@ -95,8 +95,9 @@ HMEditor 对内持 `HMEditorRoot*`(内部资源),对外持 `HMEditorGateway*`(�
 | 已修(回归锁定) | Shift+Up 跨大图片场景无法继续向上选取 | 2026-10-26 行为验证:三行布局(文本/大图/文本),Shift+Up×2 选区起点行号持续上爬跨过图行;回归用例 R13 ShiftUpAcrossPic(harness 经 DLL 测试缝 `HMEditorSetKeyStateOverride` 按住 Shift——`HoldModifier` helper;原先的 keybd_event 在 ssh 会话里推不动键状态,2026-12-20 改) |
 | 已修(2026-12-20) | Debug 版门禁跑不完:第一个 assert 就让整个 run 以 exit code 3 退出,脚本误读为"3 个用例失败" | harness 装 SIGABRT + setjmp/longjmp 兜住断言并点名用例;Gateway 5 处参数校验 assert 改为日志 + 返回 FALSE;Debug 门禁当时 23/3(同样三条 keybd 用例)——随后修饰键改走测试缝去桌面化,现在 Release/Debug 均 33/33,零内部断言 |
 | 已修(回归锁定 R30) | 拖动移动含自定义对象的选区会丢掉自定义对象:拖放数据是 JSON 导出(只有内置类型),而移动是"先删源、落点再插 JSON" | 2026-12-20 Demo 里拖动 @mention 芯片复现(间歇性 = 取决于按下后手有没有动)。修法:`PickEngineStateMoveStuffObj` 在导出/删除之前检查选区,含 `IsJsonExportable()` 为 FALSE 的对象就整次拒绝拖动,什么都不动;做了 Accept + 工厂的自定义对象可正常拖动 |
+| 已修(回归锁定 R34) | 打字出来的文字锯齿明显、很粗糙,输出框里的消息却平滑 | 2026-12-21 根因(VM 上 ssh 与桌面会话实测一致):WM_CHAR 给每个字符的是**画布默认字体**,那份 LOGFONT 是 `ANSI_CHARSET` + 一个早已损坏成 U+FFFD 的字体名(原 GBK"微软雅黑"被错误转码),GDI 找不到字体就按 ANSI 回退到位图字体 **MS Sans Serif**(请求 18px 得到 24px 格)——位图字体在任何 `lfQuality` 下都无法抗锯齿:拉丁字全是 1-bit 硬边,汉字无头会话里干脆空白、桌面会话里靠字体链接硬边渲染;Demo 输出框用宿主自建的 ClearType 字体,所以平滑。另 `lfQuality=0`(DEFAULT)把平滑与否交给系统"屏幕字体平滑"开关。修法:三处默认 LOGFONT(画布构造、Tab 兜底、CF_UNICODETEXT 粘贴兜底)统一为 ASCII 字面量 `"Microsoft YaHei"` + `DEFAULT_CHARSET` + `CLEARTYPE_QUALITY`(不是改成灰度抗锯齿)。像素探针:逐字输入修前 1404 墨迹/0 抗锯齿像素,修后 1942/1610,与显式 ClearType 字体整串插入的结果一致。**未改**逐字绘制模型:每字单独 `DrawText`(OPAQUE + 裁剪到字格)相对整串绘制只丢 16/2431 个边缘像素(43 个拉丁字符;汉字 3/1592),1 倍下不可见;改 TRANSPARENT+`DT_NOCLIP` 须同时把选区高亮改成显式 `FillRect`,等真有必要再做 |
 
-## 8. 手工回归清单(自动回归 R1–R33 之外)
+## 8. 手工回归清单(自动回归 R1–R34 之外)
 
 `run_regression.cmd` 覆盖了数据/命令/布局/剪贴板/滚动等可断言的行为;以下靠人眼在 Demo 上看:
 

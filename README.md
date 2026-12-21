@@ -286,8 +286,10 @@ reports an assert-aborted case by name).
 ## Notes
 
 - Source comments are mostly ASCII English; a few GBK Chinese **comments**
-  (e.g. PatternObserver.h) and **string literals** (font names) remain —
-  watch the encoding when editing those files.
+  remain (PatternObserver.h) — watch the encoding when editing that file.
+  String literals are ASCII: the font names are the English face names
+  (`"Microsoft YaHei"`), after a GBK literal decayed into an unusable face
+  name and left typed text on a raster fallback font (2026-12-21, R34).
 - Open items are tracked in `doc/Design.md` §7 (line-end space hanging — deferred
   by decision; whether Dirty Areas should become a single union rect).
 - `Move()` width changes are debounced; call

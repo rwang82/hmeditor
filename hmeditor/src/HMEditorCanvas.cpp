@@ -47,11 +47,19 @@ HMEditorCanvas::HMEditorCanvas( HMEditorView* pEditorView )
 	_UpdateMemBitmap( m_sizeCanvas );
 		
 	// create m_uCurFontId
+	// the font every typed character inherits (WM_CHAR takes the canvas
+	// font). the face name must be ASCII and real: the former GBK literal
+	// decayed into U+FFFD garbage, GDI did not know the face and - with
+	// ANSI_CHARSET - realized the raster "MS Sans Serif", which cannot be
+	// antialiased at any lfQuality. CLEARTYPE_QUALITY is asked for
+	// explicitly so the result does not depend on the system's font
+	// smoothing switch (DEFAULT_QUALITY renders aliased when it is off).
 	LOGFONT lFont;
 	memset( &lFont, 0, sizeof(LOGFONT) );
-	lFont.lfCharSet = ANSI_CHARSET;
-	_tcscpy_s( lFont.lfFaceName, _T("΢���ź�") );
+	lFont.lfCharSet = DEFAULT_CHARSET;
 	lFont.lfHeight = -18;
+	lFont.lfQuality = CLEARTYPE_QUALITY;
+	_tcscpy_s( lFont.lfFaceName, _T("Microsoft YaHei") );
 
 	
 	uFontId = FONTDEPOSITORY_INSTANCE->CreateFontObj( lFont );
