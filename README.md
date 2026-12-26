@@ -238,6 +238,8 @@ Demo's `CStuffObjMention` is the complete example (wiring in
 
 ## Documentation Guide
 
+Online: **[rwang82.github.io/hmeditor](https://rwang82.github.io/hmeditor/)** (searchable, dark mode).
+
 | Document | Reader | Answers |
 |---|---|---|
 | This README | everyone | what it is, why choose it, how to get it running |

@@ -156,6 +156,8 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 
 ## 文档导航
 
+在线版:**[rwang82.github.io/hmeditor](https://rwang82.github.io/hmeditor/)**(可搜索、深色模式)。
+
 | 文档 | 读者 | 回答什么 |
 |---|---|---|
 | 本文(README) | 所有人 | 是什么、为什么选它、怎么跑起来 |
