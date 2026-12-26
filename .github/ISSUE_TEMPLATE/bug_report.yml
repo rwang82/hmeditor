@@ -1,0 +1,71 @@
+name: Bug report
+description: Something does not behave as documented - build, runtime, rendering, input, JSON exchange.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The regression gate (`run_regression.cmd`) is the fastest way to tell a regression from an integration issue - if it is red on your build, say so.
+  - type: input
+    id: os
+    attributes:
+      label: Windows version and build
+      placeholder: "Windows 11 24H2 (26100.xxxx)"
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: Architecture
+      options: ["x64", "ARM64", "Win32"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HMEditor version
+      description: Tag, commit hash, or "master at <date>"
+      placeholder: "v0.1.0 / 1a2b3c4"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Behaviour, and how it differs from the documentation
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. attach + move the editor in a plain Win32 window
+        2. insert ...
+        3. type / paste ...
+    validations:
+      required: true
+  - type: textarea
+    id: host
+    attributes:
+      label: Minimal host code
+      description: Attach, Move, message forwarding and the Gateway calls involved. A zip is fine for anything longer.
+      render: cpp
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug output
+      description: Lines starting with `HMEditor:` from DebugView / the debugger output window
+      render: text
+  - type: textarea
+    id: gate
+    attributes:
+      label: Regression gate
+      description: Output of `run_regression.cmd` on your build, or "not run"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked that this is not already reported.
+          required: true

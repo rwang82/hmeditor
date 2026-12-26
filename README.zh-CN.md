@@ -159,7 +159,7 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 | 文档 | 读者 | 回答什么 |
 |---|---|---|
 | 本文(README) | 所有人 | 是什么、为什么选它、怎么跑起来 |
-| [`doc/HMEditorAPI.md`](doc/HMEditorAPI.md) | 集成者 | 宿主要调什么、转发哪些消息、JSON / 剪贴板 / 拖放格式长什么样 |
+| [`doc/HMEditorAPI.md`](doc/HMEditorAPI.md) — [English](doc/HMEditorAPI.en.md) | 集成者 | 宿主要调什么、转发哪些消息、JSON / 剪贴板 / 拖放格式长什么样(中英两版,章节编号一致) |
 | [`doc/Architecture.md`](doc/Architecture.md) | 扩展开发者、贡献者 | 内部怎么转:分层、装配、运行时流程、派生类的虚函数契约 |
 | [`doc/Design.md`](doc/Design.md) | 贡献者 | 为什么这样设计、还欠什么(已知问题/待办)、手工回归清单 |
 | [`doc/AI_AGENT_WINDOWS_VM_LOOP.md`](doc/AI_AGENT_WINDOWS_VM_LOOP.md) | AI 智能体、维护者 | 怎么从 Mac 连 Windows 虚拟机编译、跑门禁、无头看图(本机实际值放不入库的同名 `.local.md`) |
@@ -192,7 +192,7 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 | `Test/Sample/` | 最小宿主程序 |
 | `Test/TestHMEditorPhyCaret/`、`Test/TestHMScrollBar/` | 组件测试 |
 | `Test/HMEditorRegression/` | 自动回归测试工程 |
-| `doc/` | 四份文档(中文),分工见[文档导航](#文档导航) |
+| `doc/` | 文档(API 中英两版,其余中文),分工见[文档导航](#文档导航) |
 | `Debug/Image/`、`Release/Image/` | Demo 宿主的运行时皮肤资源 |
 
 ## 平台与依赖
@@ -208,6 +208,10 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 - 尚未关闭的条目记录在 `doc/Design.md` §7(行尾空格悬挂——暂不做;Dirty Area 是否改用单个 Union Rect)。
 - `Move()` 的宽度变化带防抖;若在 resize 后需要立即读画布尺寸,调用 `GetGateway()->FlushPendingLayout()`。
 - 编辑器定义了三个私有窗口消息(基址 `WM_USER + 2026`)用于 GIF 帧推进与光标闪烁——清单见 `doc/HMEditorAPI.md` §1/§6,原样转发即可。
+
+## 更新日志
+
+面向用户的变更见 [CHANGELOG.md](CHANGELOG.md)(英文);引擎行为变更连同回归用例编号记在 `doc/Design.md`。
 
 ## 许可证
 

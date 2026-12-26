@@ -1,0 +1,74 @@
+# Documentation site: https://rwang82.github.io/hmeditor/
+# Material for MkDocs 9.x reaches end of life on 2027-05-05; its successor is
+# Zensical (same team, reads this mkdocs.yml) - migrate when 9.x stops building.
+# The documents stay where they are (doc/) - nothing is copied or generated.
+site_name: HMEditor
+site_description: A Win32 C++ rich-text editor delivered as a DLL that attaches to your window - built for the chat input box.
+site_url: https://rwang82.github.io/hmeditor/
+repo_url: https://github.com/rwang82/hmeditor
+repo_name: rwang82/hmeditor
+edit_uri: edit/master/doc/
+copyright: Copyright &copy; 2026 Yufeng Wang - MIT
+
+theme:
+  name: material
+  language: en
+  logo:
+    icon: material/pencil-box-outline
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: green
+      accent: green
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: green
+      accent: green
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  font: false
+  features:
+    - navigation.top
+    - navigation.sections
+    - navigation.footer
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - toc:
+      permalink: true
+
+docs_dir: doc
+
+# never publish the machine-specific twin of the VM-loop notes
+exclude_docs: |
+  AI_AGENT_WINDOWS_VM_LOOP.local.md
+
+validation:
+  nav:
+    omitted_files: ignore
+  links:
+    not_found: warn
+
+nav:
+  - Home: index.md
+  - API - English: HMEditorAPI.en.md
+  - API - 中文: HMEditorAPI.md
+  - Architecture - 中文: Architecture.md
+  - Design notes - 中文: Design.md
+  - AI-agent VM loop: AI_AGENT_WINDOWS_VM_LOOP.md

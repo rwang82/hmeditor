@@ -1,0 +1,26 @@
+name: Feature request
+description: A capability a host needs - API, object type, JSON, input behaviour, platform.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The use case
+      description: What the host is trying to do (a chat client, a comment box, a form field ...) and where the current API stops you
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: An API shape, a behaviour, a JSON node - or just the outcome if you are not sure about the shape
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What you do today instead (a custom object, host-side work, another library)
+  - type: input
+    id: host
+    attributes:
+      label: Host scenario
+      placeholder: "IM client, Win32, x64, Chinese + English input"

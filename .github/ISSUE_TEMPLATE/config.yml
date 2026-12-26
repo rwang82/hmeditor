@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Integration questions
+    url: https://github.com/rwang82/hmeditor/blob/master/doc/HMEditorAPI.en.md
+    about: The API reference (English edition) covers attach, message forwarding, the Gateway, JSON and custom objects.
+  - name: Documentation guide
+    url: https://github.com/rwang82/hmeditor#documentation-guide
+    about: Which document answers which question (architecture, design notes, the VM loop).

@@ -241,12 +241,12 @@ Demo's `CStuffObjMention` is the complete example (wiring in
 | Document | Reader | Answers |
 |---|---|---|
 | This README | everyone | what it is, why choose it, how to get it running |
-| [`doc/HMEditorAPI.md`](doc/HMEditorAPI.md) | integrators | what the host calls, which messages to forward, what the JSON / clipboard / drag-drop formats look like |
+| [`doc/HMEditorAPI.en.md`](doc/HMEditorAPI.en.md) — [`中文版`](doc/HMEditorAPI.md) | integrators | what the host calls, which messages to forward, what the JSON / clipboard / drag-drop formats look like (English and Chinese editions, same section numbers) |
 | [`doc/Architecture.md`](doc/Architecture.md) | extension developers, contributors | how it works inside: layers, assembly, runtime flows, the virtual contracts a derived class must fulfil |
 | [`doc/Design.md`](doc/Design.md) | contributors | why it is designed this way, what is still owed (known issues / to-dos), the manual regression checklist |
 | [`doc/AI_AGENT_WINDOWS_VM_LOOP.md`](doc/AI_AGENT_WINDOWS_VM_LOOP.md) | AI agents, maintainers | how to reach the Windows VM from the Mac to build, run the gate and verify visually head-less (machine-specific values live in an uncommitted `.local.md` twin) |
 
-(The four `doc/` files are in Chinese.)
+(The API reference is available in English and Chinese; Architecture, Design and the VM-loop notes are in Chinese.)
 
 ## Building
 
@@ -315,6 +315,10 @@ reports an assert-aborted case by name).
 - The editor defines three private window messages (base `WM_USER + 2026`)
   for GIF frames and caret blinking — the list is in `doc/HMEditorAPI.md`
   §1/§6; forward them unchanged.
+
+## Changelog
+
+User-visible changes are listed in [CHANGELOG.md](CHANGELOG.md); engine-level behaviour changes with their regression case numbers are in `doc/Design.md`.
 
 ## License
 
