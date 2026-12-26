@@ -595,29 +595,31 @@ void CChatList::OnPaint( HDC hdc, const RECT& rcPaint ) {
 	if ( m_rcView.right <= m_rcView.left || m_rcView.bottom <= m_rcView.top )
 		return;
 
-	// clip to the view, fill the chat surface
+	// the row clip is the view intersected with what actually needs repainting
+	// ( GDI+ does not inherit the BeginPaint update region either ); only that
+	// part of the surface is filled and only rows inside it are drawn
+	RECT rcClip = m_rcView;
+	if ( !::IntersectRect( &rcClip, &m_rcView, &rcPaint ) )
+		::SetRect( &rcClip, 0, 0, 0, 0 );
+
 	int nSaved = ::SaveDC( hdc );
-	::IntersectClipRect( hdc, m_rcView.left, m_rcView.top, m_rcView.right, m_rcView.bottom );
+	::IntersectClipRect( hdc, rcClip.left, rcClip.top, rcClip.right, rcClip.bottom );
 	{
 		HBRUSH hBrush = ::CreateSolidBrush( CLR_BK );
-		::FillRect( hdc, &m_rcView, hBrush );
+		::FillRect( hdc, &rcClip, hBrush );
 		::DeleteObject( hBrush );
 	}
 
 	msg_container_type::iterator it, iend;
 	int nTop = m_rcView.top - m_nScrollTop;
-	RECT rcClip = m_rcView;
-
-	// GDI+ does not inherit the BeginPaint update region either, so the row
-	// clip is the view intersected with what actually needs repainting
-	if ( !::IntersectRect( &rcClip, &m_rcView, &rcPaint ) )
-		::SetRect( &rcClip, 0, 0, 0, 0 );
 
 	iend = m_containerMsgs.end();
 	for ( it = m_containerMsgs.begin(); it != iend; ++it ) {
 		const CMessage& msg = *( *it );
 		int nRowH = msg.nRowH;
-		if ( nTop + nRowH >= m_rcView.top && nTop <= m_rcView.bottom )
+		// only rows the repaint can show: a thumb-fade tick repaints a 6px strip,
+		// it must not tessellate every bubble on the screen
+		if ( nTop + nRowH >= rcClip.top && nTop <= rcClip.bottom )
 			_DrawRow( hdc, msg, nTop, rcClip );
 		nTop += nRowH + _Px( CL_MSG_GAP );
 	}

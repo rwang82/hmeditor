@@ -189,6 +189,19 @@ unsigned int g_uFontIdTimestamp = 0; // timestamps: gray small
 
 BOOL g_bSendHot = FALSE;             // the mouse is over the send button
 int g_nCardH = 0;                    // input card height in client px, follows the content
+BOOL g_bInputEmpty = TRUE;           // the empty state the card was last painted for
+// diagnostics: HMEDITOR_DEMO_PAINT_COUNT=1 puts the host WM_PAINT count in the
+// title bar, so a screenshot can show what does and does not repaint the host
+BOOL g_bCountPaints = FALSE;
+unsigned int g_uPaintCount = 0;
+
+// off-screen composition buffer for WM_PAINT: everything is drawn here, then
+// copied to the screen in one BitBlt, so no intermediate state is ever seen
+static HDC g_hdcPaintBuf = NULL;
+static HBITMAP g_hbmPaintBuf = NULL;
+static HGDIOBJ g_hbmPaintBufOld = NULL;
+static int g_nPaintBufW = 0;
+static int g_nPaintBufH = 0;
 
 // the mention chips found in the input by the last send ( the send path walks
 // the document: custom objects never travel in the plain text )
@@ -211,8 +224,12 @@ static RECT GetSendBtnRect();
 static BOOL IsInputEmpty();
 static std::basic_string< TCHAR > ExeDirFile( const TCHAR* szName );
 static void OnCaretObjChanging( const PosObjBase* pOld, const PosObjBase* pNew, void* pParam );
+static void CheckInputEmptyFlip();
+static HMEditorGateway* EnsureCaretGw();
 static void UpdateInputCardHeight();
 static void Layout();
+static HDC GetPaintBuffer( HDC hdcRef, int nW, int nH );
+static void FreePaintBuffer();
 static LRESULT CALLBACK ToolbarBtnProc( HWND, UINT, WPARAM, LPARAM );
 static void PaintToolbarButton( HDC hdc, int nIndex, BOOL bHot, BOOL bPushed );
 static void CreateToolbar( HWND hWnd, HINSTANCE hInstance );
@@ -268,6 +285,7 @@ static void UpdateInputCardHeight() {
 	int nEditorH = (int)uContentH + Px( 8 );
 	int nCardH;
 
+	CheckInputEmptyFlip();   // the tick is the safety net for the caret callback
 	if ( nEditorH < Px( INPUT_CARD_MIN_H - 2 * INPUT_EDITOR_INSET ) )
 		nEditorH = Px( INPUT_CARD_MIN_H - 2 * INPUT_EDITOR_INSET );
 	if ( nEditorH > Px( INPUT_CARD_MAX_H - 2 * INPUT_EDITOR_INSET ) )
@@ -310,18 +328,52 @@ static std::basic_string< TCHAR > ExeDirFile( const TCHAR* szName ) {
 	return std::basic_string< TCHAR >( szPath );
 }
 
-// The engine reports every caret-object change, and that is exactly where the
-// input flips between empty and non-empty: first char, last delete, clear,
-// paste into an empty box. The send button colour and the placeholder follow
-// that flip, so the input card is invalidated and re-read on the next paint.
-// The callback runs while the document is still changing, hence the deferred
-// re-read instead of a decision made here.
+// The insert buttons need a caret to insert at. A fresh launch has none until
+// the first click into the editor, so "Image" / "GIF" / "Link" / "@" did nothing
+// on a cold start; this parks the caret at the top of the ( empty ) document
+// first, and the buttons work from the first click.
+static HMEditorGateway* EnsureCaretGw() {
+	HMEditorGateway* pGw = g_editorInput.GetGateway();
+	PosObjBase* pProbe = NULL;
+	RECT rcView;
+	POINT pt;
+
+	if ( pGw->CreateCurCaretPosObj( &pProbe ) ) {
+		pGw->DestroyPosObj( pProbe );
+		return pGw;
+	}
+	pGw->HoldKeyboardInputFocus();
+	g_editorInput.GetRect( rcView );
+	pt.x = rcView.left + Px( 2 );
+	pt.y = rcView.top + Px( 12 );
+	pGw->SetNewCaretPos( pt );
+	return pGw;
+}
+
+// The send button colour and the placeholder follow the empty / non-empty flip
+// of the editor ( first char, last delete, clear, paste into an empty box ).
+// Only that flip repaints the card: the caret-object callback fires on every
+// keystroke, and repainting the card per keystroke is what made typing flicker.
+static void CheckInputEmptyFlip() {
+	BOOL bEmpty = IsInputEmpty();
+	RECT rcCard;
+
+	if ( bEmpty == g_bInputEmpty )
+		return;
+	g_bInputEmpty = bEmpty;
+	rcCard = GetInputCardRect();
+	::InvalidateRect( hMainWnd, &rcCard, FALSE );
+}
+
+// The engine reports every caret position change here, which is where the flip
+// can happen. The document is already changed at this point ( the caret moves
+// after the edit ), so the count read here is the post-edit one; the 120ms
+// layout tick re-checks as a safety net in case a path misses the callback.
 static void OnCaretObjChanging( const PosObjBase* pOld, const PosObjBase* pNew, void* pParam ) {
 	UNREFERENCED_PARAMETER( pOld );
 	UNREFERENCED_PARAMETER( pNew );
 	UNREFERENCED_PARAMETER( pParam );
-	RECT rcCard = GetInputCardRect();
-	::InvalidateRect( hMainWnd, &rcCard, FALSE );
+	CheckInputEmptyFlip();
 }
 
 // ------------------------------------------------------------------ json -> message
@@ -814,6 +866,7 @@ BOOL InitInstance( HINSTANCE hInstance, int nCmdShow ) {
 	int nH = Px( 700 );
 
 	hInst = hInstance;
+	g_bCountPaints = ( ::GetEnvironmentVariable( _T("HMEDITOR_DEMO_PAINT_COUNT"), NULL, 0 ) > 0 );
 	hWnd = CreateWindow( szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
 		CW_USEDEFAULT, CW_USEDEFAULT, nW, nH, NULL, NULL, hInstance, NULL );
 	if ( !hWnd )
@@ -893,17 +946,6 @@ BOOL InitInstance( HINSTANCE hInstance, int nCmdShow ) {
 
 // ------------------------------------------------------------------ WndProc
 
-// the window surface, under everything
-static void PaintBackground( HDC hdc ) {
-	RECT rcClient;
-	HBRUSH hBrushBg;
-
-	::GetClientRect( hMainWnd, &rcClient );
-	hBrushBg = ::CreateSolidBrush( CLR_WINDOW_BG );
-	::FillRect( hdc, &rcClient, hBrushBg );
-	::DeleteObject( hBrushBg );
-}
-
 // the toolbar band and the input card. Painted AFTER the transcript: the
 // transcript is clipped to its own rect, and should it ever bleed, the chrome
 // still ends up on top.
@@ -971,16 +1013,21 @@ static void PaintSendButton( HDC hdc ) {
 	g.FillPolygon( &brushArrow, aryPts, 3, Gdiplus::FillModeAlternate );
 }
 
-static void PaintPlaceholder( HDC hdc ) {
-	if ( !IsInputEmpty() )
-		return;
-
+static RECT GetPlaceholderRect() {
 	RECT rcCard = GetInputCardRect();
 	RECT rc = rcCard;
+
 	rc.left += Px( INPUT_EDITOR_INSET ) + Px( 2 );
 	rc.top += Px( INPUT_EDITOR_INSET );
 	rc.right -= Px( 2 * INPUT_EDITOR_INSET + SEND_BTN_LEN + SEND_BTN_GAP );
 	rc.bottom -= Px( INPUT_EDITOR_INSET );
+	return rc;
+}
+
+static void PaintPlaceholder( HDC hdc ) {
+	if ( !IsInputEmpty() )
+		return;
+	RECT rc = GetPlaceholderRect();
 
 	LOGFONT lf;
 	memset( &lf, 0, sizeof( LOGFONT ) );
@@ -1005,6 +1052,56 @@ static void Layout() {
 	g_editorInput.Move( rcCard.left + Px( INPUT_EDITOR_INSET ), rcCard.top + Px( INPUT_EDITOR_INSET ),
 		( rcCard.right - rcCard.left ) - Px( 2 * INPUT_EDITOR_INSET + SEND_BTN_LEN + SEND_BTN_GAP ),
 		( rcCard.bottom - rcCard.top ) - Px( 2 * INPUT_EDITOR_INSET ) );
+}
+
+// ------------------------------------------------------------------ paint buffer
+
+// WM_PAINT composes the whole frame off-screen and copies it in one BitBlt.
+// Drawing straight to the screen DC showed every step of the frame - the grey
+// background, then the white card over the editor, then the editor's canvas
+// blit - which read as a flicker on every repaint of the input card, and the
+// transcript showed a blank band between its background fill and its rows.
+// The buffer follows the client size and is freed with the window.
+static HDC GetPaintBuffer( HDC hdcRef, int nW, int nH ) {
+	HBITMAP hbm;
+
+	if ( nW < 1 )
+		nW = 1;
+	if ( nH < 1 )
+		nH = 1;
+	if ( g_hdcPaintBuf && ( g_nPaintBufW == nW ) && ( g_nPaintBufH == nH ) )
+		return g_hdcPaintBuf;
+	FreePaintBuffer();
+	g_hdcPaintBuf = ::CreateCompatibleDC( hdcRef );
+	if ( !g_hdcPaintBuf )
+		return NULL;
+	hbm = ::CreateCompatibleBitmap( hdcRef, nW, nH );
+	if ( !hbm ) {
+		::DeleteDC( g_hdcPaintBuf );
+		g_hdcPaintBuf = NULL;
+		return NULL;
+	}
+	g_hbmPaintBufOld = ::SelectObject( g_hdcPaintBuf, hbm );
+	g_hbmPaintBuf = hbm;
+	g_nPaintBufW = nW;
+	g_nPaintBufH = nH;
+	return g_hdcPaintBuf;
+}
+
+static void FreePaintBuffer() {
+	if ( g_hdcPaintBuf ) {
+		if ( g_hbmPaintBufOld )
+			::SelectObject( g_hdcPaintBuf, g_hbmPaintBufOld );
+		::DeleteDC( g_hdcPaintBuf );
+		g_hdcPaintBuf = NULL;
+	}
+	if ( g_hbmPaintBuf ) {
+		::DeleteObject( g_hbmPaintBuf );
+		g_hbmPaintBuf = NULL;
+	}
+	g_hbmPaintBufOld = NULL;
+	g_nPaintBufW = 0;
+	g_nPaintBufH = 0;
 }
 
 LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam ) {
@@ -1160,7 +1257,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 					// a real photo: the old reg_pic_big.bmp fixture is solid black
 					// and read as a rendering bug in every screenshot
 					_tcscpy_s( pSlash + 1, MAX_PATH - ( pSlash + 1 - szPath ), _T("Image\\_7cpt.bmp") );
-					HMEditorGateway* pGw = g_editorInput.GetGateway();
+					HMEditorGateway* pGw = EnsureCaretGw();
 					PosObjBase* pPosObj = NULL;
 					if ( pGw->CreateCurCaretPosObj( &pPosObj ) ) {
 						pGw->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPath ) );
@@ -1177,7 +1274,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 				if ( ::GetModuleFileName( NULL, szPath, MAX_PATH ) ) {
 					TCHAR* pSlash = _tcsrchr( szPath, _T('\\') );
 					_tcscpy_s( pSlash + 1, MAX_PATH - ( pSlash + 1 - szPath ), _T("Image\\baiqiu.gIf") );
-					HMEditorGateway* pGw = g_editorInput.GetGateway();
+					HMEditorGateway* pGw = EnsureCaretGw();
 					PosObjBase* pPosObj = NULL;
 					if ( pGw->CreateCurCaretPosObj( &pPosObj ) ) {
 						pGw->InsertStuffObj( pPosObj, new CStuffObjPicGif( szPath ) );
@@ -1207,7 +1304,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 			}
 		case CTRLID_BTN_LINK:
 			{
-				HMEditorGateway* pGw = g_editorInput.GetGateway();
+				HMEditorGateway* pGw = EnsureCaretGw();
 				unsigned int uFontIdLink = CreateLinkAddrFontId();
 				CStuffObjLinkAddr* pLink = new CStuffObjLinkAddr( _T("example.com"), uFontIdLink, pGw->GetCanvas() );
 				FONTDEPOSITORY_INSTANCE->ReleaseFontRef( uFontIdLink );
@@ -1224,7 +1321,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 			{
 				static const TCHAR* s_szNames[] = { _T("zhang_san"), _T("li_si"), _T("wang_wu") };
 				static unsigned int s_uNextName = 0;
-				HMEditorGateway* pGw = g_editorInput.GetGateway();
+				HMEditorGateway* pGw = EnsureCaretGw();
 				unsigned int uNameIdx = s_uNextName % 3;
 				CStuffObjMention* pMention = NULL;
 				PosObjBase* pPosObj = NULL;
@@ -1254,14 +1351,53 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 		break;
 
 	case WM_PAINT:
-		hdc = BeginPaint( hWnd, &ps );
-		PaintBackground( hdc );
-		g_chatList.OnPaint( hdc, ps.rcPaint );
-		PaintChrome( hdc );
-		g_editorInput.UpdateView( hdc, ps.rcPaint );
-		PaintPlaceholder( hdc );
-		PaintSendButton( hdc );
-		EndPaint( hWnd, &ps );
+		{
+			RECT rcClient;
+			RECT rcHit;
+			RECT rcCard = GetInputCardRect();
+			RECT rcBar;
+			HDC hdcMem;
+
+			hdc = ::BeginPaint( hWnd, &ps );
+			::GetClientRect( hWnd, &rcClient );
+			hdcMem = GetPaintBuffer( hdc, rcClient.right, rcClient.bottom );
+			if ( !hdcMem )
+				hdcMem = hdc;   // no buffer available: compose on screen, as before
+
+			// The frame, back to front; the editor's canvas blit lands on an
+			// already-painted card. Only what the update region can show is
+			// composed - the BitBlt is clipped to the region by BeginPaint, so
+			// the rest of the buffer may stay stale. Typing never gets here at
+			// all ( the engine blits its own dirty rect ); the frequent small
+			// repaints that do are the scrollbar fade ticks, which must not
+			// compose the whole frame.
+			{
+				HBRUSH hBrushBg = ::CreateSolidBrush( CLR_WINDOW_BG );
+				::FillRect( hdcMem, &ps.rcPaint, hBrushBg );
+				::DeleteObject( hBrushBg );
+			}
+			if ( ::IntersectRect( &rcHit, &ps.rcPaint, &g_chatList.GetRect() ) )
+				g_chatList.OnPaint( hdcMem, ps.rcPaint );
+			rcBar = rcClient;
+			rcBar.bottom = rcClient.top + Px( TOOLBAR_HEIGHT );
+			if ( ::IntersectRect( &rcHit, &ps.rcPaint, &rcBar ) || ::IntersectRect( &rcHit, &ps.rcPaint, &rcCard ) )
+				PaintChrome( hdcMem );
+			g_editorInput.UpdateView( hdcMem, ps.rcPaint );
+			if ( ::IntersectRect( &rcHit, &ps.rcPaint, &GetPlaceholderRect() ) )
+				PaintPlaceholder( hdcMem );
+			if ( ::IntersectRect( &rcHit, &ps.rcPaint, &GetSendBtnRect() ) )
+				PaintSendButton( hdcMem );
+
+			if ( hdcMem != hdc )
+				::BitBlt( hdc, 0, 0, rcClient.right, rcClient.bottom, hdcMem, 0, 0, SRCCOPY );
+			if ( g_bCountPaints ) {
+				TCHAR szCaption[ 128 ];
+				g_uPaintCount++;
+				_sntprintf_s( szCaption, _countof( szCaption ), _TRUNCATE, _T("%s  [host paints: %u]"), szTitle, g_uPaintCount );
+				::SetWindowText( hWnd, szCaption );
+			}
+			::EndPaint( hWnd, &ps );
+		}
 		break;
 
 	case WM_ERASEBKGND:
@@ -1290,6 +1426,7 @@ LRESULT CALLBACK WndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam 
 		::KillTimer( hWnd, TIMERID_AUTOREPLY );
 		::KillTimer( hWnd, TIMERID_AUTOGROW );
 		::KillTimer( hWnd, CChatList::TIMERID_SBAR );
+		FreePaintBuffer();
 		if ( !g_dropTarget.RevokeDropWnd() ) {
 			assert( FALSE );
 		}
