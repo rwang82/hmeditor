@@ -413,7 +413,7 @@ virtual unsigned int GetType() = 0;   // PICOBJTYPE_BMP/GIF/GDIPLUS
 
 ## 5. 宿主接线（指针）
 
-接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点都在 `Demo/Demo.cpp`：实例 `g_editorInput`（Scrollable 包装，聊天输入框）；`InitInstance` 里 `AttachWindow` / `Move` / `SetEnterNeedCtrl(FALSE)` / `RegCOCCItem`（空↔非空翻转时重绘输入卡片：发送键颜色、placeholder）/ 注册 `CStuffObjMention` 的 JSON 工厂；`WndProc` 里键盘/IME 只路由给焦点拥有者、"@" 按钮插入芯片、Enter 直接发送（Shift+Enter 换行交给引擎）；`_tWinMain` 消息循环结束后 `HMEditorShutdown()` 在 `GdiplusShutdown` 之前；芯片点击回调 `OnMentionClicked`；发送 `DoSend` 走 `ExportDataJson` → 宿主 `ParseMessageJson`（string / image / mention 三类节点）→ `CChatList` 渲染气泡，`CollectMentionIds`（`EnumStuffObjs` 回调）只收集 id 做元数据（芯片本身随 JSON 走）。消息列表 `CChatList`（Demo/ChatList.cpp，约 450 行）是宿主代码，不在 DLL 内——与 README 的定位一致：DLL 只管输入框。
+接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点都在 `Demo/Demo.cpp`：实例 `g_editorInput`（Scrollable 包装，聊天输入框）；`InitInstance` 里 `AttachWindow` / `Move` / `SetEnterNeedCtrl(FALSE)` / `RegCOCCItem`（空↔非空翻转时重绘输入卡片：发送键颜色、placeholder）/ 注册 `CStuffObjMention` 的 JSON 工厂；`WndProc` 里键盘/IME 只路由给焦点拥有者、"@" 图标按钮插入芯片、Enter 直接发送（Shift+Enter 换行交给引擎）；输入卡片高度跟 `GetCurAllStuffObjTotalHeight()` 走——引擎画布只增不减（`GrowToCover`），内容变矮时 CSCC 不触发，所以宿主用 120ms 轻量 tick 读这个 O(1) 缓存值而不是靠回调；`_tWinMain` 消息循环结束后 `HMEditorShutdown()` 在 `GdiplusShutdown` 之前；芯片点击回调 `OnMentionClicked`；发送 `DoSend` 走 `ExportDataJson` → 宿主 `ParseMessageJson`（string / image / mention 三类节点）→ `CChatList` 渲染气泡，`CollectMentionIds`（`EnumStuffObjs` 回调）只收集 id 做元数据（芯片本身随 JSON 走）。消息列表 `CChatList`（Demo/ChatList.cpp，约 450 行）是宿主代码，不在 DLL 内——与 README 的定位一致：DLL 只管输入框。
 
 ## 6. 事件总线速查（HMEditorEventDefs.h）
 

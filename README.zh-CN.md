@@ -164,7 +164,7 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 | 工程 | 产物 |
 |---|---|
 | `hmeditor` | DLL + 导入库 |
-| `Demo` | 聊天宿主示例:引擎只管输入框,上方的消息列表是宿主自绘的 `CChatList`(发送 = `ExportDataJson` → 宿主解析 JSON → 气泡);工具栏按钮、拖放、自定义超链接 + @mention 对象 |
+| `Demo` | 聊天宿主示例:引擎只管输入框(随内容增高),上方的消息列表是宿主自绘的 `CChatList`(发送 = `ExportDataJson` → 宿主解析 JSON → 气泡);图标工具栏带 tooltip、拖放、自定义超链接 + @mention 对象 |
 | `Sample` | 最小宿主 |
 | `TestHMEditorPhyCaret`、`TestHMScrollBar` | 独立组件测试(直编源码,不依赖 DLL) |
 | `HMEditorRegression` | 自动回归测试:隐藏宿主窗口驱动真实编辑器实例,退出码 = 失败用例数 |

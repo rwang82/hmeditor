@@ -246,7 +246,7 @@ and ARM64; Unicode) and build. Six projects:
 | Project | Output |
 |---|---|
 | `hmeditor` | the DLL + import lib |
-| `Demo` | chat host: the engine drives the input box, the host's own `CChatList` draws the transcript (send = `ExportDataJson` → host parses the JSON → bubble); toolbar buttons, drag-drop, custom hyperlink + @mention objects |
+| `Demo` | chat host: the engine drives the input box (it grows with the text), the host's own `CChatList` draws the transcript (send = `ExportDataJson` → host parses the JSON → bubble); icon toolbar with tooltips, drag-drop, custom hyperlink + @mention objects |
 | `Sample` | minimal host |
 | `TestHMEditorPhyCaret`, `TestHMScrollBar` | standalone component tests (compile the sources directly, no DLL dependency) |
 | `HMEditorRegression` | automated regression harness: drives real editor instances on a hidden host window; exit code = failed-case count |

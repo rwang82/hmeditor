@@ -29,6 +29,14 @@
 #define CL_IMG_MAX          ( 240 )
 #define CL_TEXT_H           ( -17 )
 #define CL_NAME_TEXT_H      ( -12 )
+// scrollbar indicator ( 96-dpi raw px / ms )
+#define CL_SBAR_W           ( 6 )
+#define CL_SBAR_INSET       ( 3 )
+#define CL_SBAR_MIN_LEN     ( 30 )
+#define CL_SBAR_HIDE_MS     ( 900 )   // idle before the fade starts
+#define CL_SBAR_TICK_MS     ( 30 )    // fade step period
+#define CL_SBAR_FADE_STEP   ( 24 )    // alpha per tick, ~320ms for the whole fade
+#define CLR_SBAR            RGB( 150, 156, 164 )
 
 // ------------------------------------------------------------------ ctor
 
@@ -39,7 +47,11 @@ CChatList::CChatList()
 , m_nScrollTop( 0 )
 , m_bStick( TRUE )
 , m_hFontText( NULL )
-, m_hFontName( NULL ) {
+, m_hFontName( NULL )
+, m_nSbarAlpha( 0 )
+, m_dwSbarLast( 0 )
+, m_bSbarDrag( FALSE )
+, m_nSbarDragOff( 0 ) {
 	::SetRect( &m_rcView, 0, 0, 0, 0 );
 }
 
@@ -68,11 +80,18 @@ void CChatList::SetDpi( int nDpi ) {
 
 void CChatList::Move( int x, int y, int nW, int nH ) {
 	RECT rcOld = m_rcView;
+	BOOL bWasStick = m_bStick;
+
 	::SetRect( &m_rcView, x, y, x + nW, y + nH );
 	// the wrap width follows the view: re-measure, keep the reader where they were
 	if ( ( rcOld.right - rcOld.left ) != nW )
 		_MeasureAll();
 	_ClampScroll();
+	// a reader at the bottom stays at the bottom through a resize ( the input
+	// card growing shrinks the view: the max scroll grows with it )
+	if ( bWasStick )
+		m_nScrollTop = _MaxScroll();
+	m_bStick = ( m_nScrollTop >= _MaxScroll() );
 	_Invalidate();
 }
 
@@ -102,6 +121,11 @@ void CChatList::_DestroyFonts() {
 
 void CChatList::Clear() {
 	msg_container_type::iterator it, iend;
+
+	m_nSbarAlpha = 0;
+	m_bSbarDrag = FALSE;
+	if ( m_hWnd )
+		::KillTimer( m_hWnd, TIMERID_SBAR );
 	iend = m_containerMsgs.end();
 	for ( it = m_containerMsgs.begin(); it != iend; ++it )
 		delete *it;
@@ -128,6 +152,7 @@ void CChatList::AppendText( ESender eSender, const TCHAR* szName, const TCHAR* s
 		m_nScrollTop = _MaxScroll();
 	else
 		_ClampScroll();
+	_ShowScrollbar();
 	_Invalidate();
 }
 
@@ -160,12 +185,14 @@ void CChatList::AppendImage( ESender eSender, const TCHAR* szName, const TCHAR* 
 		m_nScrollTop = _MaxScroll();
 	else
 		_ClampScroll();
+	_ShowScrollbar();
 	_Invalidate();
 }
 
 void CChatList::ScrollToBottom() {
 	m_nScrollTop = _MaxScroll();
 	m_bStick = TRUE;
+	_ShowScrollbar();
 	_Invalidate();
 }
 
@@ -192,6 +219,121 @@ void CChatList::_Invalidate() {
 		return;
 	RECT rc = m_rcView;
 	::InvalidateRect( m_hWnd, &rc, FALSE );
+}
+
+// ------------------------------------------------------------------ scrollbar
+
+RECT CChatList::_StripRect() const {
+	RECT rc = m_rcView;
+
+	rc.right -= _Px( CL_SBAR_INSET );
+	rc.left = rc.right - _Px( CL_SBAR_W );
+	rc.top += _Px( 4 );
+	rc.bottom -= _Px( 4 );
+	return rc;
+}
+
+RECT CChatList::_ThumbRect() const {
+	RECT rcTrack = _StripRect();
+	int nTrackH = rcTrack.bottom - rcTrack.top;
+	int nViewH = m_rcView.bottom - m_rcView.top;
+	int nLen;
+	int nMax = _MaxScroll();
+
+	if ( nTrackH <= 0 || m_nContentH <= 0 )
+		return rcTrack;
+	// the thumb shows the viewport's share of the content
+	nLen = ::MulDiv( nTrackH, nViewH, m_nContentH );
+	if ( nLen < _Px( CL_SBAR_MIN_LEN ) )
+		nLen = _Px( CL_SBAR_MIN_LEN );
+	if ( nLen > nTrackH )
+		nLen = nTrackH;
+	rcTrack.top += ( nMax > 0 ) ? ::MulDiv( nTrackH - nLen, m_nScrollTop, nMax ) : 0;
+	rcTrack.bottom = rcTrack.top + nLen;
+	return rcTrack;
+}
+
+void CChatList::_InvalidateStrip() {
+	RECT rc = _StripRect();
+
+	::InflateRect( &rc, _Px( 2 ), _Px( 2 ) );
+	::InvalidateRect( m_hWnd, &rc, FALSE );
+}
+
+void CChatList::_ShowScrollbar() {
+	BOOL bWasShown;
+
+	if ( !m_hWnd || m_nContentH <= ( m_rcView.bottom - m_rcView.top ) )
+		return;
+	bWasShown = ( m_nSbarAlpha > 0 );
+	m_nSbarAlpha = 255;
+	m_dwSbarLast = ::GetTickCount();
+	::SetTimer( m_hWnd, TIMERID_SBAR, CL_SBAR_TICK_MS, NULL );
+	if ( !bWasShown )
+		_InvalidateStrip();
+}
+
+BOOL CChatList::OnLButtonDown( const POINT& ptClient ) {
+	RECT rcThumb;
+
+	if ( m_nContentH <= ( m_rcView.bottom - m_rcView.top ) )
+		return FALSE;
+	rcThumb = _ThumbRect();
+	if ( !::PtInRect( &rcThumb, ptClient ) )
+		return FALSE;
+	m_bSbarDrag = TRUE;
+	m_nSbarDragOff = ptClient.y - rcThumb.top;
+	_ShowScrollbar();
+	return TRUE;
+}
+
+void CChatList::OnMouseMove( const POINT& ptClient ) {
+	RECT rcStrip = _StripRect();
+
+	if ( m_bSbarDrag ) {
+		RECT rcThumb = _ThumbRect();
+		int nTrackH = rcStrip.bottom - rcStrip.top;
+		int nLen = rcThumb.bottom - rcThumb.top;
+		int nMax = _MaxScroll();
+		int nSlack = nTrackH - nLen;
+		int nTop = ptClient.y - m_nSbarDragOff;
+
+		if ( nTop < rcStrip.top )
+			nTop = rcStrip.top;
+		if ( nTop > rcStrip.top + nSlack )
+			nTop = rcStrip.top + nSlack;
+		m_nScrollTop = ( nSlack > 0 ) ? ::MulDiv( nTop - rcStrip.top, nMax, nSlack ) : 0;
+		_ClampScroll();
+		_ShowScrollbar();
+		_Invalidate();
+		return;
+	}
+	// hovering the strip reveals the thumb without scrolling
+	if ( ::PtInRect( &rcStrip, ptClient ) )
+		_ShowScrollbar();
+}
+
+void CChatList::OnLButtonUp() {
+	if ( !m_bSbarDrag )
+		return;
+	m_bSbarDrag = FALSE;
+	m_dwSbarLast = ::GetTickCount();   // the fade clock restarts after a drag
+}
+
+void CChatList::OnTimer() {
+	if ( m_nSbarAlpha <= 0 || m_nContentH <= ( m_rcView.bottom - m_rcView.top ) ) {
+		m_nSbarAlpha = 0;
+		::KillTimer( m_hWnd, TIMERID_SBAR );
+		return;
+	}
+	if ( m_bSbarDrag || ( ::GetTickCount() - m_dwSbarLast ) < CL_SBAR_HIDE_MS )
+		return;
+	m_nSbarAlpha -= CL_SBAR_FADE_STEP;
+	if ( m_nSbarAlpha <= 0 ) {
+		m_nSbarAlpha = 0;
+		::KillTimer( m_hWnd, TIMERID_SBAR );
+	}
+	_InvalidateStrip();
 }
 
 int CChatList::_MeasureRow( CMessage* pMsg ) {
@@ -268,6 +410,13 @@ static void _FillRoundRect( Gdiplus::Graphics& g, const RECT& rc, int nCorner, C
 	_RoundRectPath( path, rc, nCorner );
 	Gdiplus::Color c( GetRValue( clr ), GetGValue( clr ), GetBValue( clr ) );
 	Gdiplus::SolidBrush brush( c );
+	g.FillPath( &brush, &path );
+}
+
+static void _FillRoundRect( Gdiplus::Graphics& g, const RECT& rc, int nCorner, const Gdiplus::Color& clr ) {
+	Gdiplus::GraphicsPath path;
+	_RoundRectPath( path, rc, nCorner );
+	Gdiplus::SolidBrush brush( clr );
 	g.FillPath( &brush, &path );
 }
 
@@ -472,6 +621,17 @@ void CChatList::OnPaint( HDC hdc, const RECT& rcPaint ) {
 			_DrawRow( hdc, msg, nTop, rcClip );
 		nTop += nRowH + _Px( CL_MSG_GAP );
 	}
+
+	// the scrollbar indicator, over the rows, inside the clip
+	if ( m_nSbarAlpha > 0 && m_nContentH > ( m_rcView.bottom - m_rcView.top ) ) {
+		Gdiplus::Graphics g( hdc );
+		RECT rcThumb = _ThumbRect();
+
+		g.SetSmoothingMode( Gdiplus::SmoothingModeAntiAlias );
+		g.SetPixelOffsetMode( Gdiplus::PixelOffsetModeHalf );
+		_FillRoundRect( g, rcThumb, ( rcThumb.right - rcThumb.left ) / 2,
+			Gdiplus::Color( (BYTE)m_nSbarAlpha, GetRValue( CLR_SBAR ), GetGValue( CLR_SBAR ), GetBValue( CLR_SBAR ) ) );
+	}
 	::RestoreDC( hdc, nSaved );
 }
 
@@ -482,6 +642,7 @@ BOOL CChatList::OnMouseWheel( int nDelta, const POINT& ptClient ) {
 	int nStep = _Px( CL_WHEEL_STEP );
 	m_nScrollTop -= ( nDelta / WHEEL_DELTA ) * nStep;
 	_ClampScroll();
+	_ShowScrollbar();
 	_Invalidate();
 	return TRUE;
 }

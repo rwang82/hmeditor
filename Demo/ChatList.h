@@ -19,6 +19,10 @@ class CChatList {
 public:
 	enum ESender { SENDER_PEER = 0, SENDER_SELF = 1, SENDER_SYSTEM = 2 };
 
+	// the scrollbar indicator's fade timer runs on the host window; the host
+	// forwards WM_TIMER with this id to OnTimer()
+	static const UINT_PTR TIMERID_SBAR = 1003;
+
 	struct CMessage {
 		ESender eSender;
 		std::basic_string< TCHAR > strName;
@@ -53,6 +57,16 @@ public:
 	void OnPaint( HDC hdc, const RECT& rcPaint );
 	BOOL OnMouseWheel( int nDelta, const POINT& ptClient );
 
+	// scrollbar indicator: a thin thumb at the right edge while the content
+	// overflows. It shows on scroll, on hovering the strip and while dragging,
+	// then fades out after a short idle. The thumb takes the click: the host
+	// SetCapture()s on TRUE and routes WM_MOUSEMOVE / WM_LBUTTONUP back.
+	BOOL OnLButtonDown( const POINT& ptClient );
+	void OnMouseMove( const POINT& ptClient );
+	void OnLButtonUp();
+	void OnTimer();
+	BOOL IsDragging() const { return m_bSbarDrag; }
+
 	unsigned int GetCount() const { return (unsigned int)m_containerMsgs.size(); }
 	BOOL IsAtBottom() const { return m_bStick; }
 
@@ -73,6 +87,10 @@ private:
 	int  _MaxScroll() const;
 	void _ClampScroll();
 	void _Invalidate();
+	RECT _StripRect() const;
+	RECT _ThumbRect() const;
+	void _ShowScrollbar();
+	void _InvalidateStrip();
 	void _CreateFonts();
 	void _DestroyFonts();
 
@@ -86,6 +104,10 @@ private:
 	BOOL m_bStick;              // the reader is at the bottom
 	HFONT m_hFontText;
 	HFONT m_hFontName;
+	int m_nSbarAlpha;           // 0 = hidden, 255 = fully shown, fades between
+	DWORD m_dwSbarLast;         // GetTickCount() of the last scroll / hover
+	BOOL m_bSbarDrag;
+	int m_nSbarDragOff;         // cursor y inside the thumb at drag start
 };
 
 #endif // __CHATLIST_H__
