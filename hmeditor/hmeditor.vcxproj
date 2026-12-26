@@ -124,7 +124,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\ThirdParty\jsoncpp\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -144,7 +144,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\ThirdParty\jsoncpp\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -164,7 +164,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\ThirdParty\jsoncpp\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -185,7 +185,7 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\ThirdParty\jsoncpp\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -207,7 +207,7 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\ThirdParty\jsoncpp\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -229,7 +229,7 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\..\ThirdLib\jsoncpp-1.9.6\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;.\inc;.\Common;.\StuffObjs;.\EditorCmds;.\CaretObjs;..\ThirdParty\jsoncpp\include;.\DataExport;.\StuffObjAttris;.\DataImport;.\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;HMEDITOR_EXPORTS;_BIND_TO_CURRENT_VCLIBS_VERSION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -377,13 +377,13 @@
     <ClCompile Include="StuffObjs\StuffObjPicGif.cpp" />
     <ClCompile Include="StuffObjs\StuffObjTab.cpp" />
     <ClCompile Include="StuffObjs\StuffObjTxtSeg.cpp" />
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_reader.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_reader.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_value.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_value.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_writer.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_writer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
   </ItemGroup>

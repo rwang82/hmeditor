@@ -30,13 +30,13 @@
     <ClCompile Include="OutSideStuffObjs\StuffObjMention.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_reader.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_reader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_value.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_value.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_writer.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_writer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -1,0 +1,25 @@
+@echo off
+rem Build the Demo host together with the DLL it imports.
+rem Usage: build_demo.cmd [x64|ARM64|Win32] [Release|Debug]   (defaults: ARM64 Release)
+rem HMEDITOR_MSBUILD_PROPS, if set, is appended to the msbuild command line
+rem ( CI uses it to pin the toolset the runner image actually has ).
+setlocal
+set "PLAT=%~1"
+if not defined PLAT set "PLAT=ARM64"
+set "CONFIG=%~2"
+if not defined CONFIG set "CONFIG=Release"
+cd /d "%~dp0"
+
+set "MSBUILD="
+for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe 2^>nul`) do set "MSBUILD=%%i"
+if not defined MSBUILD (
+    echo HMEditor: BUILD FAIL - MSBuild not found via vswhere
+    exit /b 100
+)
+
+"%MSBUILD%" hmeditor.sln /t:hmeditor;Demo /p:Configuration=%CONFIG% /p:Platform=%PLAT% /nr:false /v:m %HMEDITOR_MSBUILD_PROPS% > build_demo.log 2>&1
+if errorlevel 1 (
+    echo HMEditor: BUILD FAIL - see build_demo.log
+    exit /b 100
+)
+echo HMEditor: BUILD OK - Demo %PLAT% %CONFIG% in %PLAT%\%CONFIG%\

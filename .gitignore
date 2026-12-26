@@ -29,3 +29,6 @@ ARM64/
 
 # machine-specific values (real IPs / accounts / paths) - never commit
 doc/*.local.md
+
+# release packages (make_release.cmd)
+dist/

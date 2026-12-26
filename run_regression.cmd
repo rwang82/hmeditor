@@ -4,6 +4,9 @@ rem the automated regression harness. Exit code = number of failed cases
 rem (0 = all green). Run this after every bug fix / feature lands, and
 rem before & after large mechanical churn (renames, tree reshuffles).
 setlocal
+rem optional environment: HMEDITOR_MSBUILD_PROPS - extra msbuild properties appended verbatim
+rem   ( CI uses it to pin the toolset the runner image actually has, e.g.
+rem   "/p:PlatformToolset=v143" )
 rem optional arguments: platform (ARM64 (default), Win32 or x64) and
 rem configuration (Release (default) or Debug). Run the Debug gate as well
 rem for changes touching destruction / observer lifetimes: Release lets UB
@@ -25,7 +28,7 @@ rem serial + no node reuse: parallel/lingering cl.exe and msbuild nodes
 rem exhausted PCH virtual memory in the VM (C3859/C1076).
 rem Build ONLY the two projects the regression needs - unrelated host
 rem samples (Demo/Sample/...) must not be able to fail the gate.
-"%MSBUILD%" hmeditor.sln /t:hmeditor;HMEditorRegression /p:Configuration=%CONFIG% /p:Platform=%PLAT% /nr:false /v:m > regression.log 2>&1
+"%MSBUILD%" hmeditor.sln /t:hmeditor;HMEditorRegression /p:Configuration=%CONFIG% /p:Platform=%PLAT% /nr:false /v:m %HMEDITOR_MSBUILD_PROPS% > regression.log 2>&1
 if errorlevel 1 (
     echo HMEditor: REGRESS harness FAIL - build error, see regression.log
     exit /b 100

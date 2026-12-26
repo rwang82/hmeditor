@@ -2,7 +2,14 @@
 
 **中文** | [English](README.md)
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Win32%20%7C%20x64%20%7C%20ARM64-0078D6)
+![Regression](https://img.shields.io/badge/regression-34%2F34%20green-2ea44f)
+![DLL](https://img.shields.io/badge/DLL-~0.5%20MB-8b949e)
+
 **一个以 DLL 形态交付、附着在*你自己的*窗口上工作的 Win32 C++ 富文本编辑器**——它不创建自己的窗口,不依赖任何 UI 框架,从文字、图片到光标全部自己绘制。只面向一个场景:**聊天输入框**(消息显示框 / 历史列表不在本 DLL 范围,由宿主用列表控件另行实现)。
+
+一个 **~0.5 MB** 的 DLL(x64 Release 493 KB,ARM64 567 KB),运行时除 Windows 自身外零依赖;Win32 / x64 / ARM64;`git clone` 下来用 Visual Studio 2022+ 直接能编,不用装任何别的东西;34 个自动化回归用例是每次改动都要过的门禁。
 
 | | Win32 RichEdit(通用控件) | 内嵌浏览器跑 HTML 编辑器 | **HMEditor** |
 |---|---|---|---|
@@ -169,7 +176,7 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 | `TestHMEditorPhyCaret`、`TestHMScrollBar` | 独立组件测试(直编源码,不依赖 DLL) |
 | `HMEditorRegression` | 自动回归测试:隐藏宿主窗口驱动真实编辑器实例,退出码 = 失败用例数 |
 
-**前置条件**:[jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 须位于**本仓库同级**的 `ThirdLib/jsoncpp-1.9.6`(工程文件里写作 `..\..\ThirdLib\jsoncpp-1.9.6`,即相对 `hmeditor/` 工程目录;解决方案把它的三个 .cpp 直接编入 DLL)。要么在仓库检出目录旁放一个 `ThirdLib` 目录,要么改 `hmeditor/hmeditor.vcxproj` 里的引用路径。
+**前置条件**:Visual Studio 2022(“使用 C++ 的桌面开发”)和 Windows SDK,再无其他。唯一的第三方依赖 [jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 已随仓库放在 `ThirdParty/jsoncpp/`,直接编进 DLL——`git clone` 下来打开解决方案就能编。
 
 Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 `Release/Image/`(示例 EXE 从同级 `Image\` 目录加载皮肤);64 位输出目录(`x64/`、`ARM64/`)由生成后事件自动从 `Release/Image/` 拷出一份。
 
@@ -180,6 +187,7 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 | 路径 | 说明 |
 |---|---|
 | `hmeditor/` | 核心 DLL(引擎源码,`inc/` 公共头) |
+| `ThirdParty/jsoncpp/` | 唯一的第三方依赖,随仓库带入(头文件 + 三个 .cpp) |
 | `Demo/` | 聊天集成示例——输入框(引擎)+ 消息列表(宿主自绘 `CChatList`)、自定义对象、OLE 拖放 |
 | `Test/Sample/` | 最小宿主程序 |
 | `Test/TestHMEditorPhyCaret/`、`Test/TestHMScrollBar/` | 组件测试 |
@@ -191,7 +199,7 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 
 - **语言**:C++(Win32 API + GDI+),不用 MFC
 - **工具集**:Visual Studio 2026(v145),Win32 / x64 / ARM64,Unicode
-- **依赖**:jsoncpp 1.9.6(同级 `ThirdLib` 检出,直接编入 DLL)、ATL 头
+- **依赖**:jsoncpp 1.9.6(`ThirdParty/jsoncpp/` 随仓库,直接编入 DLL)、ATL 头
 - GDI+ 启动/关闭与 OLE 初始化由宿主程序负责
 
 ## 备注

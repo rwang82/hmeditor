@@ -124,7 +124,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\..\ThirdLib\jsoncpp-1.9.6\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\ThirdParty\jsoncpp\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -144,7 +144,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\..\ThirdLib\jsoncpp-1.9.6\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\ThirdParty\jsoncpp\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -167,7 +167,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\..\ThirdLib\jsoncpp-1.9.6\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\ThirdParty\jsoncpp\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -191,7 +191,7 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\..\ThirdLib\jsoncpp-1.9.6\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\ThirdParty\jsoncpp\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -213,7 +213,7 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\..\ThirdLib\jsoncpp-1.9.6\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\ThirdParty\jsoncpp\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -238,7 +238,7 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\..\ThirdLib\jsoncpp-1.9.6\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;..\hmeditor\inc;..\hmeditor\Common;..\hmeditor\DataExport;..\ThirdParty\jsoncpp\include;..\hmeditor\StuffObjAttris;..\hmeditor\DragDrop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -265,13 +265,13 @@
     <ClCompile Include="DropTarget.cpp" />
     <ClCompile Include="OutSideStuffObjs\StuffObjLinkAddr.cpp" />
     <ClCompile Include="OutSideStuffObjs\StuffObjMention.cpp" />
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_reader.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_reader.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_value.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_value.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdLib\jsoncpp-1.9.6\src\lib_json\json_writer.cpp">
+    <ClCompile Include="..\ThirdParty\jsoncpp\src\lib_json\json_writer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="stdafx.cpp">

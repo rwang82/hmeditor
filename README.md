@@ -2,11 +2,21 @@
 
 [中文](README.zh-CN.md) | **English**
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Win32%20%7C%20x64%20%7C%20ARM64-0078D6)
+![Regression](https://img.shields.io/badge/regression-34%2F34%20green-2ea44f)
+![DLL](https://img.shields.io/badge/DLL-~0.5%20MB-8b949e)
+
 **A Win32 C++ rich-text editor delivered as a DLL that attaches to *your*
 window** — it creates no window of its own, has no UI framework dependency,
 and renders every glyph, image and caret itself. Built for one scenario: the
 **chat input box** (message viewers and history lists are outside this DLL —
 hosts use a list control for those).
+
+One DLL of **~0.5 MB** (x64 Release 493 KB, ARM64 567 KB) with no runtime
+dependency beyond Windows itself. Win32 / x64 / ARM64. A fresh `git clone`
+builds in Visual Studio 2022+ with nothing else installed, and 34 automated
+regression cases are the gate every change has to pass.
 
 | | Win32 RichEdit (common control) | HTML editors in an embedded browser | **HMEditor** |
 |---|---|---|---|
@@ -251,13 +261,11 @@ and ARM64; Unicode) and build. Six projects:
 | `TestHMEditorPhyCaret`, `TestHMScrollBar` | standalone component tests (compile the sources directly, no DLL dependency) |
 | `HMEditorRegression` | automated regression harness: drives real editor instances on a hidden host window; exit code = failed-case count |
 
-**Prerequisite**: [jsoncpp](https://github.com/open-source-parsers/jsoncpp)
-1.9.6 must exist as a **sibling of this repository** —
-`ThirdLib/jsoncpp-1.9.6` next to the checkout (the project file spells it
-`..\..\ThirdLib\jsoncpp-1.9.6`, i.e. relative to the `hmeditor/` project
-directory; the solution compiles its three .cpp files directly into the
-DLL). Either place a `ThirdLib` directory next to the repo checkout, or
-adjust the include/compile paths in `hmeditor/hmeditor.vcxproj`.
+**Prerequisite**: nothing beyond Visual Studio 2022 (Desktop development
+with C++) and the Windows SDK. The one third-party dependency,
+[jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6, is vendored
+under `ThirdParty/jsoncpp/` and compiled straight into the DLL, so a fresh
+`git clone` opens and builds as is.
 
 Runtime skin/image resources for the demos live in `Debug/Image/` and
 `Release/Image/` at the repository root (the demo EXEs load skins from an
@@ -276,6 +284,7 @@ reports an assert-aborted case by name).
 | Path | Description |
 |---|---|
 | `hmeditor/` | core DLL (engine sources, `inc/` public headers) |
+| `ThirdParty/jsoncpp/` | the only third-party dependency, vendored (headers + three .cpp files) |
 | `Demo/` | chat integration demo — input box (engine) + transcript (host-drawn `CChatList`), custom objects, OLE drag-drop |
 | `Test/Sample/` | minimal host application |
 | `Test/TestHMEditorPhyCaret/`, `Test/TestHMScrollBar/` | component tests |
@@ -287,8 +296,8 @@ reports an assert-aborted case by name).
 
 - **Language**: C++ (Win32 API + GDI+), no MFC
 - **Toolset**: Visual Studio 2026 (v145), Win32 / x64 / ARM64, Unicode
-- **Dependencies**: jsoncpp 1.9.6 (expected as a sibling `ThirdLib`
-  checkout, compiled into the DLL), ATL headers
+- **Dependencies**: jsoncpp 1.9.6 (vendored in `ThirdParty/jsoncpp/`,
+  compiled into the DLL), ATL headers
 - The host application owns GDI+ startup/shutdown and OLE initialization
 
 ## Notes
