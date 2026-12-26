@@ -23,6 +23,13 @@ hosts use a list control for those).
 > self-drawn canvas with caret, selection, IME, clipboard, drag-and-drop and
 > a bounded undo stack (200 commands) out of the box.
 
+![HMEditor chat demo](doc/images/demo-chat.png)
+
+*The Demo app: the engine is the input card at the bottom (toolbar → engine
+input box → send button). The transcript above is the host's own plain
+`CChatList` — sending is `ExportDataJson` → host parses the JSON → bubble, the
+same exchange an IM would do.*
+
 ## Highlights
 
 ### Attach, Don't Create
@@ -45,8 +52,9 @@ if ( bEat ) return lRes;              // editor consumed the message
 g_editor.UpdateView( hDC, rc );         // 4) paint (from WM_PAINT; Scrollable has no Update2Wnd)
 ```
 
-Several editors can live on the **same window** side by side — the Demo app
-runs two independent instances on one HWND to prove isolation.
+Several editors can live on the **same window** side by side — each instance
+owns its own canvas, caret and focus state; the host routes keyboard/IME
+input to the focus owner only and broadcasts mouse/focus/GIF messages to all.
 
 ### Everything Is a StuffObj
 
@@ -238,7 +246,7 @@ and ARM64; Unicode) and build. Six projects:
 | Project | Output |
 |---|---|
 | `hmeditor` | the DLL + import lib |
-| `Demo` | host application: two editors on one window, buttons, drag-drop, custom hyperlink object |
+| `Demo` | chat host: the engine drives the input box, the host's own `CChatList` draws the transcript (send = `ExportDataJson` → host parses the JSON → bubble); toolbar buttons, drag-drop, custom hyperlink + @mention objects |
 | `Sample` | minimal host |
 | `TestHMEditorPhyCaret`, `TestHMScrollBar` | standalone component tests (compile the sources directly, no DLL dependency) |
 | `HMEditorRegression` | automated regression harness: drives real editor instances on a hidden host window; exit code = failed-case count |
@@ -268,7 +276,7 @@ reports an assert-aborted case by name).
 | Path | Description |
 |---|---|
 | `hmeditor/` | core DLL (engine sources, `inc/` public headers) |
-| `Demo/` | integration demo — two editors on one window, custom object, OLE drag-drop |
+| `Demo/` | chat integration demo — input box (engine) + transcript (host-drawn `CChatList`), custom objects, OLE drag-drop |
 | `Test/Sample/` | minimal host application |
 | `Test/TestHMEditorPhyCaret/`, `Test/TestHMScrollBar/` | component tests |
 | `Test/HMEditorRegression/` | automated regression harness project |

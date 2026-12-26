@@ -15,6 +15,10 @@
 
 > 一句话:**附着到窗口,喂给它对象,得到一个编辑器**——带字体/颜色的文字段、静态图片、GIF 动画、制表符、换行符,以及你自定义的对象类型,全部画在一块自绘画布里;光标、选取、输入法、剪贴板、拖放和 200 步撤销开箱即用。
 
+![HMEditor 聊天示例](doc/images/demo-chat.png)
+
+*Demo 程序:底部的输入卡片就是引擎(工具栏 → 引擎输入框 → 发送键);上方的消息列表是宿主自己写的 `CChatList`——发送走 `ExportDataJson` → 宿主解析 JSON → 气泡,和真实 IM 的交换方式完全一样。*
+
 ## 亮点
 
 ### 附着,而非创建
@@ -36,7 +40,7 @@ if ( bEat ) return lRes;              // 编辑器吃掉了该消息
 g_editor.UpdateView( hDC, rc );         // 4) 绘制(WM_PAINT 里;Scrollable 无 Update2Wnd)
 ```
 
-**同一个窗口上可以并排跑多个编辑器**——Demo 工程就在一个 HWND 上跑两个独立实例,证明互不干扰。
+**同一个窗口上可以并排跑多个编辑器**——每个实例有自己的画布、光标和焦点状态;宿主把键盘/IME 输入只路由给焦点拥有者,鼠标/焦点/GIF 消息广播给全部。
 
 ### 一切皆 StuffObj
 
@@ -160,7 +164,7 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 | 工程 | 产物 |
 |---|---|
 | `hmeditor` | DLL + 导入库 |
-| `Demo` | 宿主示例:一个窗口两个编辑器、按钮、拖放、自定义超链接对象 |
+| `Demo` | 聊天宿主示例:引擎只管输入框,上方的消息列表是宿主自绘的 `CChatList`(发送 = `ExportDataJson` → 宿主解析 JSON → 气泡);工具栏按钮、拖放、自定义超链接 + @mention 对象 |
 | `Sample` | 最小宿主 |
 | `TestHMEditorPhyCaret`、`TestHMScrollBar` | 独立组件测试(直编源码,不依赖 DLL) |
 | `HMEditorRegression` | 自动回归测试:隐藏宿主窗口驱动真实编辑器实例,退出码 = 失败用例数 |
@@ -176,7 +180,7 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 | 路径 | 说明 |
 |---|---|
 | `hmeditor/` | 核心 DLL(引擎源码,`inc/` 公共头) |
-| `Demo/` | 集成示例——一个窗口两个编辑器、自定义对象、OLE 拖放 |
+| `Demo/` | 聊天集成示例——输入框(引擎)+ 消息列表(宿主自绘 `CChatList`)、自定义对象、OLE 拖放 |
 | `Test/Sample/` | 最小宿主程序 |
 | `Test/TestHMEditorPhyCaret/`、`Test/TestHMScrollBar/` | 组件测试 |
 | `Test/HMEditorRegression/` | 自动回归测试工程 |

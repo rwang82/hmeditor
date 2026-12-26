@@ -211,8 +211,7 @@ Ctrl+C/V/X → WMPClipboard 置 m_bEatWndMsg → HMEditorDoCopy/DoPaste/DoCut
   WM_HMEDITOR_PHYCARET_BLINK1FRAME / WM_HMEDITOR_PHYCARET_DRAW2ORIGIN`
 - 光标闪烁规则（R32）：只为键盘焦点持有者闪烁（`_IsPhyCaretWanted`：FocusHive + 宿主覆盖位），每次光标移动/重建重新裁定；键盘焦点切换统一走 `FocusEngine::TakeKeyboardFocus()`（点击路径与 `Gateway::HoldKeyboardInputFocus` 共用），它重新裁定前一个持有者与本实例的两边光标
 - 修饰键（Shift / Ctrl）读取统一经 `GetAsyncKeyStateOverride`（HMEditorMisc.h：先查测试覆盖表，再回退 `::GetAsyncKeyState`）；回归 harness 用导出 `HMEditorSetKeyStateOverride` 注入按住/放开
-- 双编辑器路由策略见 Demo/Demo.cpp：键盘/IME 只发给 KEYBOARD 焦点拥有者（输出框是只读显示区：它成为持有者时宿主自己应答 Ctrl+C / Ctrl+A，其余吞掉），  
-  鼠标/焦点/GIF 广播给全部
+- 多编辑器路由策略（Demo/Demo.cpp 现为单编辑器形态，路由骨架不变）：键盘/IME 只发给 KEYBOARD 焦点拥有者，鼠标/焦点/GIF 广播给全部；只读显示区作为持有者时宿主自己应答 Ctrl+C / Ctrl+A，其余吞掉
 
 ### 3.7 排版（LayoutEngine 委托 LineLayoutUtil；TxtSeg 按 TxtBreaker 断段）
 
@@ -414,7 +413,7 @@ virtual unsigned int GetType() = 0;   // PICOBJTYPE_BMP/GIF/GDIPLUS
 
 ## 5. 宿主接线（指针）
 
-接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点都在 `Demo/Demo.cpp`：实例 `g_editorOutput`（上，只读显示区）/ `g_editorInput`（下）（Scrollable 包装）；`InitInstance` 里 `AttachWindow` / `Move` / 输出框 `SetReadOnly(TRUE)` / `SetEnterNeedCtrl(FALSE)` / 两个编辑器各注册 `CStuffObjMention` 的 JSON 工厂；`WndProc` 里键盘/IME 只路由给焦点持有者（输出框为持有者时只应答 Ctrl+C / Ctrl+A，其余吞掉；策略见 §3.6）、"@M" 按钮插入芯片；`_tWinMain` 消息循环结束后 `HMEditorShutdown()` 在 `GdiplusShutdown` 之前；芯片点击回调 `OnMentionClicked`；发送 `DoSend` 经 `CollectMentionIds`（`EnumStuffObjs` 回调）只收集 id 做元数据（芯片本身随 JSON 走）。
+接入步骤、必须转发的消息清单、GDI+ 契约以 **doc/HMEditorAPI.md §1** 为准，这里不重复。Demo 里的对应落点都在 `Demo/Demo.cpp`：实例 `g_editorInput`（Scrollable 包装，聊天输入框）；`InitInstance` 里 `AttachWindow` / `Move` / `SetEnterNeedCtrl(FALSE)` / `RegCOCCItem`（空↔非空翻转时重绘输入卡片：发送键颜色、placeholder）/ 注册 `CStuffObjMention` 的 JSON 工厂；`WndProc` 里键盘/IME 只路由给焦点拥有者、"@" 按钮插入芯片、Enter 直接发送（Shift+Enter 换行交给引擎）；`_tWinMain` 消息循环结束后 `HMEditorShutdown()` 在 `GdiplusShutdown` 之前；芯片点击回调 `OnMentionClicked`；发送 `DoSend` 走 `ExportDataJson` → 宿主 `ParseMessageJson`（string / image / mention 三类节点）→ `CChatList` 渲染气泡，`CollectMentionIds`（`EnumStuffObjs` 回调）只收集 id 做元数据（芯片本身随 JSON 走）。消息列表 `CChatList`（Demo/ChatList.cpp，约 450 行）是宿主代码，不在 DLL 内——与 README 的定位一致：DLL 只管输入框。
 
 ## 6. 事件总线速查（HMEditorEventDefs.h）
 

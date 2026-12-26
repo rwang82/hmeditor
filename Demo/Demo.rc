@@ -132,7 +132,7 @@ END
 STRINGTABLE
 BEGIN
    IDC_DEMO   "DEMO"
-   IDS_APP_TITLE       "Demo"
+   IDS_APP_TITLE       "HMEditor - Chat Input Demo"
 END
 
 #endif
