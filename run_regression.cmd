@@ -31,10 +31,14 @@ rem samples (Demo/Sample/...) must not be able to fail the gate.
 "%MSBUILD%" hmeditor.sln /t:hmeditor;HMEditorRegression /p:Configuration=%CONFIG% /p:Platform=%PLAT% /nr:false /v:m %HMEDITOR_MSBUILD_PROPS% > regression.log 2>&1
 if errorlevel 1 (
     echo HMEditor: REGRESS harness FAIL - build error, see regression.log
+    echo HMEditor: ---- last 60 lines of regression.log follow - the CI console is public, the artifact is not ----
+    powershell -NoProfile -Command "Get-Content regression.log -Tail 60"
+    echo HMEditor: ---- end of regression.log tail ----
     exit /b 100
 )
 
 echo HMEditor: REGRESS run begin (platform %PLAT%, %CONFIG%)
+echo HMEditor: MSBuild = %MSBUILD%
 set "EXEPATH=%CONFIG%\HMEditorRegression.exe"
 if not "%PLAT%"=="Win32" set "EXEPATH=%PLAT%\%CONFIG%\HMEditorRegression.exe"
 rem run the harness with output to BOTH the console and regression.log
