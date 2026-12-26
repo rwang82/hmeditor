@@ -28,6 +28,20 @@ jobs:
         shell: cmd
         run: build_demo.cmd x64 Release
 
+      # public and server-rendered: the job summary carries the build_demo.log
+      # tail when the Demo step fails, so the cause is readable without the
+      # admin-only log download
+      - name: Demo build failure summary
+        if: failure()
+        shell: pwsh
+        run: |
+          if (Test-Path build_demo.log) {
+            "### build_demo.log (last 80 lines)" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            "~~~" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            Get-Content build_demo.log -Tail 80 | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            "~~~" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          }
+
       - name: Regression log
         if: always()
         uses: actions/upload-artifact@v7
