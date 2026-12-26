@@ -17,9 +17,15 @@ if not defined MSBUILD (
     exit /b 100
 )
 
+echo HMEditor: MSBuild = %MSBUILD%
 "%MSBUILD%" hmeditor.sln /t:hmeditor;Demo /p:Configuration=%CONFIG% /p:Platform=%PLAT% /nr:false /v:m %HMEDITOR_MSBUILD_PROPS% > build_demo.log 2>&1
 if errorlevel 1 (
     echo HMEditor: BUILD FAIL - see build_demo.log
+    echo HMEditor: ---- last 80 lines of build_demo.log follow - the CI console is public, the artifact is not ----
+    powershell -NoProfile -Command "Get-Content build_demo.log -Tail 80"
+    echo HMEditor: ---- end of build_demo.log tail ----
+    echo HMEditor: ---- toolsets installed under this VS ----
+    powershell -NoProfile -Command "$vs = Split-Path (Split-Path (Split-Path (Split-Path $env:MSBUILD))); Get-ChildItem (Join-Path $vs 'VC\Tools\MSVC') -Name"
     exit /b 100
 )
 echo HMEditor: BUILD OK - Demo %PLAT% %CONFIG% in %PLAT%\%CONFIG%\

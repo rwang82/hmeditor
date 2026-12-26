@@ -33,12 +33,12 @@ regression cases are the gate every change has to pass.
 > self-drawn canvas with caret, selection, IME, clipboard, drag-and-drop and
 > a bounded undo stack (200 commands) out of the box.
 
-![HMEditor chat demo](doc/images/demo-chat.png)
+![HMEditor chat demo: typing, an @mention chip, an animated GIF, send](doc/images/demo.gif)
 
 *The Demo app: the engine is the input card at the bottom (toolbar → engine
 input box → send button). The transcript above is the host's own plain
 `CChatList` — sending is `ExportDataJson` → host parses the JSON → bubble, the
-same exchange an IM would do.*
+same exchange an IM would do. Static frame: [demo-chat.png](doc/images/demo-chat.png).*
 
 ## Highlights
 

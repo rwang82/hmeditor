@@ -22,9 +22,9 @@
 
 > 一句话:**附着到窗口,喂给它对象,得到一个编辑器**——带字体/颜色的文字段、静态图片、GIF 动画、制表符、换行符,以及你自定义的对象类型,全部画在一块自绘画布里;光标、选取、输入法、剪贴板、拖放和 200 步撤销开箱即用。
 
-![HMEditor 聊天示例](doc/images/demo-chat.png)
+![HMEditor 聊天示例:打字、@mention 芯片、插入 GIF、发送](doc/images/demo.gif)
 
-*Demo 程序:底部的输入卡片就是引擎(工具栏 → 引擎输入框 → 发送键);上方的消息列表是宿主自己写的 `CChatList`——发送走 `ExportDataJson` → 宿主解析 JSON → 气泡,和真实 IM 的交换方式完全一样。*
+*Demo 程序:底部的输入卡片就是引擎(工具栏 → 引擎输入框 → 发送键);上方的消息列表是宿主自己写的 `CChatList`——发送走 `ExportDataJson` → 宿主解析 JSON → 气泡,和真实 IM 的交换方式完全一样。静态帧:[demo-chat.png](doc/images/demo-chat.png)。*
 
 ## 亮点
 
