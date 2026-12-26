@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Win32%20%7C%20x64%20%7C%20ARM64-0078D6)
-![Regression](https://img.shields.io/badge/regression-34%2F34%20green-2ea44f)
+[![CI](https://github.com/rwang82/hmeditor/actions/workflows/ci.yml/badge.svg)](https://github.com/rwang82/hmeditor/actions/workflows/ci.yml)
 ![DLL](https://img.shields.io/badge/DLL-~0.5%20MB-8b949e)
 
 **A Win32 C++ rich-text editor delivered as a DLL that attaches to *your*

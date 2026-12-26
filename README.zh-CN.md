@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Win32%20%7C%20x64%20%7C%20ARM64-0078D6)
-![Regression](https://img.shields.io/badge/regression-34%2F34%20green-2ea44f)
+[![CI](https://github.com/rwang82/hmeditor/actions/workflows/ci.yml/badge.svg)](https://github.com/rwang82/hmeditor/actions/workflows/ci.yml)
 ![DLL](https://img.shields.io/badge/DLL-~0.5%20MB-8b949e)
 
 **一个以 DLL 形态交付、附着在*你自己的*窗口上工作的 Win32 C++ 富文本编辑器**——它不创建自己的窗口,不依赖任何 UI 框架,从文字、图片到光标全部自己绘制。只面向一个场景:**聊天输入框**(消息显示框 / 历史列表不在本 DLL 范围,由宿主用列表控件另行实现)。
