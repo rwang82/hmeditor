@@ -31,14 +31,24 @@ jobs:
       # public and server-rendered: the job summary carries the build_demo.log
       # tail when the Demo step fails, so the cause is readable without the
       # admin-only log download
+      # The job summary and the log download are both behind the web UI / admin
+      # rights; annotations are not - they surface in the check-run output the
+      # public API returns. Emit the error lines of build_demo.log as annotations.
       - name: Demo build failure summary
         if: failure()
         shell: pwsh
         run: |
           if (Test-Path build_demo.log) {
+            $all = Get-Content build_demo.log
+            $errs = $all | Select-String -Pattern 'error (C|LNK|MSB|RC|D)[0-9]+|fatal error' | Select-Object -First 6
+            if ($errs) {
+              foreach ($e in $errs) { "::error title=build_demo.log::$($e.Line.Trim())" }
+            } else {
+              $all | Select-Object -Last 8 | ForEach-Object { "::error title=build_demo.log::$($_.Trim())" }
+            }
             "### build_demo.log (last 80 lines)" | Out-File -Append $env:GITHUB_STEP_SUMMARY
             "~~~" | Out-File -Append $env:GITHUB_STEP_SUMMARY
-            Get-Content build_demo.log -Tail 80 | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            $all | Select-Object -Last 80 | Out-File -Append $env:GITHUB_STEP_SUMMARY
             "~~~" | Out-File -Append $env:GITHUB_STEP_SUMMARY
           }
 
