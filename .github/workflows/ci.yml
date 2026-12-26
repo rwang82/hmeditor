@@ -39,7 +39,7 @@ jobs:
           path: regression.log
           if-no-files-found: ignore
 
-      - name: Demo build (x64, runnable: keep Demo.exe, hmeditor.dll and Image together)
+      - name: Demo build (x64; keep Demo.exe, hmeditor.dll and Image together to run it)
         uses: actions/upload-artifact@v4
         with:
           name: hmeditor-demo-x64
