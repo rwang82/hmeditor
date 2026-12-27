@@ -35,6 +35,11 @@ protected:
 
 public:
 	BOOL GetPicFilePath( std::basic_string< TCHAR >& tstrImageFilePath );
+	// FALSE when the file did not load (missing / unreadable, or a GIF routed
+	// here): such an object must not enter a document, the insert paths refuse
+	// it (HMEditorData::IsStuffObjInsertable). Non-virtual on purpose - no
+	// vtable change for hosts deriving from StuffObjBase.
+	BOOL IsValid() const;
 
 private:
 	void _Init();

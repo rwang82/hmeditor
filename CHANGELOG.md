@@ -14,6 +14,17 @@ also tracked, with their regression case numbers, in `doc/Design.md`.
 - `CONTRIBUTING.md`, issue templates (bug / feature) and a pull-request
   template: build, the regression gate, style, commit and PR conventions.
 
+### Fixed
+
+- Inserting a picture whose file did not load (missing or unreadable path, a
+  GIF handed to the GDI+ class) crashed the layout in Release and tripped an
+  assert in Debug: nothing on the insert paths asked `IsValid()`. Such an
+  object is now refused with a log line and `FALSE`, the document untouched -
+  also when the caret sits inside a text run - a batch holding one is refused
+  as a whole, and a JSON paste drops the dead picture node but keeps its text.
+  `CStuffObjPicGdiplus::IsValid()` / `CStuffObjPicGif::IsValid()` are public;
+  regression case `InsertMissingPicture` (R35).
+
 ## [0.1.0] - 2026-12-26
 
 First public cut.

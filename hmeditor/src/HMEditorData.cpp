@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "HMEditorData.h"
 #include "StuffObjBase.h"
+#include "StuffObjPicGdiplus.h"
+#include "StuffObjPicGif.h"
 #include "HMEditorEventDefs.h"
 #include "FuncPack.h"
 #include "MemFuncPack.h"
@@ -10,6 +12,31 @@ HMEditorData::HMEditorData() {}
 
 HMEditorData::~HMEditorData() {
 	_DeleteAllStuffObj();
+}
+
+// The built-in picture ids belong to the built-in picture classes (a host's
+// own object types carry their own GetType ids, API doc section 7), so the
+// type switch plus static_cast is exact. A picture whose file did not load
+// used to reach the layout engine, which sized it from an unloaded image:
+// 0xC0000005 in Release, an assert in Debug. Now it is refused on the way in.
+BOOL HMEditorData::IsStuffObjInsertable( const StuffObjBase* pStuffObj ) {
+	if ( !pStuffObj )
+		return FALSE;
+	switch ( pStuffObj->GetType() ) {
+	case STUFFOBJTYPE_PICGDIPLUS:
+		if ( static_cast< const CStuffObjPicGdiplus* >( pStuffObj )->IsValid() )
+			return TRUE;
+		break;
+	case STUFFOBJTYPE_PICGIF:
+		if ( static_cast< const CStuffObjPicGif* >( pStuffObj )->IsValid() )
+			return TRUE;
+		break;
+	default:
+		return TRUE;
+	}
+	// one log line for every caller (data layer, commands, JSON import)
+	::OutputDebugString( _T("HMEditor: insert refused - the picture did not load\n") );
+	return FALSE;
 }
 
 unsigned int HMEditorData::GetStuffObjCount() {
@@ -53,6 +80,7 @@ BOOL HMEditorData::_InsertStuffObj( unsigned int uIndex, StuffObjBase* pStuffObj
 	if ( !pStuffObj ) return FALSE;
 	if ( uIndex > m_containerStuffObjs.size() ) return FALSE;
 	if ( _HasStuffObj( pStuffObj ) ) return FALSE;
+	if ( !IsStuffObjInsertable( pStuffObj ) ) return FALSE;   // runtime condition, no assert
 
 	m_containerStuffObjs.insert( m_containerStuffObjs.begin() + uIndex, pStuffObj );
 	return TRUE;
@@ -142,6 +170,10 @@ BOOL HMEditorData::InsertStuffObjs( unsigned int uIndex, stuffobj_container_type
 			assert( FALSE );
 			return FALSE;
 		}
+		// a picture that did not load is a runtime condition, not a programmer
+		// error: the whole batch is refused, without an assert
+		if ( !IsStuffObjInsertable( pStuffObj ) )
+			return FALSE;
 	}
 
 	m_containerStuffObjs.insert(m_containerStuffObjs.begin() + uIndex, containerStuffObj.begin(), containerStuffObj.end());

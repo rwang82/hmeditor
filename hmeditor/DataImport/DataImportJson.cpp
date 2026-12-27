@@ -3,6 +3,7 @@
 #include "DataExportJson.h"
 #include "PositionObj.h"
 #include "StuffObjBase.h"
+#include "HMEditorData.h"
 #include "HMEditorMisc.h"
 #include "HMEditorRoot.h"
 #include "HMEditorCfgParam.h"
@@ -65,6 +66,13 @@ BOOL CDataImportJson::DoImport2Editor( const PosObjBase* pPosObjInsert ) {
 			continue;
 		if ( !pStuffObjNew ) {
 			assert( FALSE );
+			continue;
+		}
+		// a picture node whose file is gone (pasted on another machine, cache
+		// cleaned): skip that node, keep the content around it. Inserting it
+		// would be refused as a whole batch and the paste would be lost.
+		if ( !HMEditorData::IsStuffObjInsertable( pStuffObjNew ) ) {
+			delete pStuffObjNew;
 			continue;
 		}
 		containerStuffObjNeedImport.push_back( pStuffObjNew );

@@ -41,6 +41,9 @@ protected:
 public:
 	unsigned int GetPicGifId() { return m_uPicGifId; };
 	BOOL GetPicFilePath( std::basic_string< TCHAR >& tstrImageFilePath );
+	// FALSE when the file did not load (missing / unreadable, or a non-GIF
+	// routed here): must not enter a document, see CStuffObjPicGdiplus.
+	BOOL IsValid() const;
 	void Draw1Frame( HMEditorRoot* pEditorRoot, PicGifObject* pPicGifObj, unsigned int uFrameIndex, BOOL bUpdate2View );
 	BOOL GetRectInWnd( HMEditorRoot* pEditorRoot, RECT& rcInWnd );
 	

@@ -33,6 +33,12 @@ public:
 	BOOL GetStuffObjIndex( unsigned int idStuffObj, unsigned int& uStuffObjIndex ) const;
 	BOOL Get1stStuffObjIndex( const stuffobjid_container_type& containerStuffObjId, unsigned int& u1stStuffObjIndex ) const;
 	BOOL GetAllStuffObj( stuffobj_container_type& containerStuffObj );
+	// runtime insertability of one object, as opposed to the invariant checks
+	// (NULL, already held by the document) the insert paths assert on: FALSE
+	// for a picture whose file did not load. Commands ask this before they
+	// touch the document; the insert paths refuse such an object, logging,
+	// without an assert. Static and non-virtual: no object layout change.
+	static BOOL IsStuffObjInsertable( const StuffObjBase* pStuffObj );
 
 protected:
 	BOOL _HasStuffObj( StuffObjBase* pStuffObj ) const;

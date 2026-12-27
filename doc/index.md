@@ -9,7 +9,7 @@ input box**.
 
 One DLL of **~0.5 MB** (x64 Release 493 KB, ARM64 567 KB) with no runtime
 dependency beyond Windows itself. Win32 / x64 / ARM64, Visual Studio 2022+,
-a fresh `git clone` builds as is. 34 automated regression cases gate every
+a fresh `git clone` builds as is. 35 automated regression cases gate every
 change on GitHub Actions.
 
 <div class="grid cards" markdown>

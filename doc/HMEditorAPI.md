@@ -68,6 +68,7 @@ Gdiplus::GdiplusShutdown( token );
 - `InsertStuffObj / InsertStuffObjs(pos, obj…)` — 插入对象
 - `InsertJsonData(pos, jsonString)` — 按 §5 JSON 导入
 - 以上插入类接口与 `ExportDataJson` 收到非法参数(NULL pos / NULL 对象 / 未知字体 id)时:`OutputDebugString` 日志(`HMEditor:` 前缀)+ 返回 FALSE,不断言、不崩溃
+- 图片文件加载失败(路径不存在、文件不可读)时同样不崩:`InsertStuffObj / InsertStuffObjs` 拒绝插入(日志 + FALSE,文档不变,被拒对象由引擎释放;整批含一张死图则整批拒绝),`InsertJsonData` 跳过该图片节点、其余内容照常导入。宿主想提前知道可问 `CStuffObjPicGdiplus / CStuffObjPicGif::IsValid()`(R35)
 - `DelStuffObjs(index, count)` / `DelStuffObjsPicked()`
 
 **位置(PosObj)**

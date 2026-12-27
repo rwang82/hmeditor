@@ -18,11 +18,30 @@ CStuffObjPicGdiplus::CStuffObjPicGdiplus( const string_type& strFilePath, unsign
 , m_bSelected( FALSE )
 , m_uZoomScaleCur( uZoomScale ) {
 	unsigned int uPicObjIdTmp = 0;
+	// every bail-out below leaves the object "invalid" (see IsValid); the raw
+	// size must not be garbage on those paths
+	memset( &m_sizeRawPic, 0, sizeof( SIZE ) );
+	//
 	if ( !TSPICOBJDEPOSITORY_INSTANCE->CreatePicObj( strFilePath, uPicObjIdTmp ) )
 		return;
 	m_uPicObjId = uPicObjIdTmp;
 	//
 	_Init();
+}
+
+BOOL CStuffObjPicGdiplus::IsValid() const {
+	// the same test _Init applies: the picture object is there, it loaded, and
+	// it is a GDI+ image (a GIF path routed here yields a valid object of the
+	// wrong type, which _Init rejects and the layout cannot draw)
+	if ( m_uPicObjId == TSPICOBJID_INVALID )
+		return FALSE;
+	PicObjBase* pPicObj = NULL;
+	if ( !TSPICOBJDEPOSITORY_INSTANCE->GetPicObj( m_uPicObjId, &pPicObj ) )
+		return FALSE;
+	CMemFuncPack mfpkReleasePicObj( TSPICOBJDEPOSITORY_INSTANCE, &CPicObjDepositoryTS::ReleasePicObj, m_uPicObjId );
+	if ( !pPicObj || !pPicObj->IsValid() || ( pPicObj->GetType() != PICOBJTYPE_GDIPLUS ) )
+		return FALSE;
+	return TRUE;
 }
 
 CStuffObjPicGdiplus::~CStuffObjPicGdiplus() {
@@ -228,6 +247,13 @@ void CStuffObjPicGdiplus::_ClearPickDistrict() {
 SIZE CStuffObjPicGdiplus::_GetDisplayPicSize() {
 	SIZE sizeDisplay;
 
+	// an object whose picture did not load is 1x1, never 0x0: the layout
+	// divides by the display width (same default as CStuffObjPicGif)
+	sizeDisplay.cx = 1;
+	sizeDisplay.cy = 1;
+	if ( ( m_uPicObjId == TSPICOBJID_INVALID ) || ( m_sizeRawPic.cx == 0 ) || ( m_sizeRawPic.cy == 0 ) )
+		return sizeDisplay;
+	//
 	sizeDisplay.cx = m_sizeRawPic.cx*m_uZoomScaleCur/ZOOMSCALE_RAW;
 	sizeDisplay.cy = m_sizeRawPic.cy*m_uZoomScaleCur/ZOOMSCALE_RAW;
 	// the display cap: shrink proportionally to fit, never upscale

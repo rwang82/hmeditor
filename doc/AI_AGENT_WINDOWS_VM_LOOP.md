@@ -172,7 +172,7 @@ echo exit %errorlevel%
 
 ## 12. hmeditor 实测补记（2026-12-20）
 
-- **当前基线（2026-12-21）**：harness 共 34 个用例（R1–R34，2026-12-21 加 `TypedTextQuality`），ssh 会话 ARM64 Release / Debug 与 x64 Release 均 34/34；`regression.log` 只保留最近一次运行，本节其余数字是 2026-12-20 各阶段的记录（用例数当天从 22 → 33）。
+- **当前基线（2026-12-27）**：harness 共 35 个用例（R1–R35，2026-12-27 加 `InsertMissingPicture`：图片文件缺失时插入被拒、不崩），ssh 会话 ARM64 Release / Debug 均 35/35，x64 Release 由 CI 把关；`regression.log` 只保留最近一次运行，本节其余数字是 2026-12-20 各阶段的记录（用例数当天从 22 → 33）。
 - 整轮门禁（增量构建 + 当时 25 个用例）约 **75 秒 ~ 2 分钟**（ssh 会话与桌面会话一样）。
 - **ssh 包装后的 exit code 永远是 0**（§3 那一行的末尾是 `popd`），拿不到门禁自己的退出码——结果只认
   `regression.log` 里的 `HMEditor: REGRESS summary N pass, M fail` / `REGRESS FAILED` 行；构建错误先

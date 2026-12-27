@@ -67,6 +67,7 @@ Gdiplus::GdiplusShutdown( token );
 - `InsertStuffObj / InsertStuffObjs(pos, obj…)` - insert objects
 - `InsertJsonData(pos, jsonString)` - import the §5 JSON
 - The insert APIs and `ExportDataJson` take bad arguments (NULL pos / NULL object / unknown font id) without asserting or crashing: an `OutputDebugString` line with the `HMEditor:` prefix, and `FALSE` is returned
+- A picture whose file did not load (missing path, unreadable file) does not crash either: `InsertStuffObj / InsertStuffObjs` refuse it (same log line and `FALSE`, the document untouched, the engine frees the refused object; a batch holding one dead picture is refused as a whole), and `InsertJsonData` skips that picture node and imports the rest. Ask `CStuffObjPicGdiplus / CStuffObjPicGif::IsValid()` beforehand if you want to know (R35)
 - `DelStuffObjs(index, count)` / `DelStuffObjsPicked()`
 
 **Positions (PosObj)**

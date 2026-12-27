@@ -37,6 +37,19 @@ unsigned int CStuffObjPicGif::GetHeight() { return m_uHeight; }
 
 unsigned int CStuffObjPicGif::GetLength() { return m_uLength; }
 
+BOOL CStuffObjPicGif::IsValid() const {
+	// the same test _GetDisplayPicSize applies: loaded, and a GIF
+	if ( m_uPicGifId == TSPICOBJID_INVALID )
+		return FALSE;
+	PicObjBase* pPicObj = NULL;
+	if ( !TSPICOBJDEPOSITORY_INSTANCE->GetPicObj( m_uPicGifId, &pPicObj ) )
+		return FALSE;
+	CMemFuncPack mfpkReleasePicObj( TSPICOBJDEPOSITORY_INSTANCE, &CPicObjDepositoryTS::ReleasePicObj, m_uPicGifId );
+	if ( !pPicObj || !pPicObj->IsValid() || ( pPicObj->GetType() != PICOBJTYPE_GIF ) )
+		return FALSE;
+	return TRUE;
+}
+
 BOOL CStuffObjPicGif::GetPicFilePath( std::basic_string< TCHAR >& tstrImageFilePath ) {
 	PicObjBase* pPicObjBase = NULL;
 

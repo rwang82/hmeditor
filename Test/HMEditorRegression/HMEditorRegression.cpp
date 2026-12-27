@@ -3344,6 +3344,116 @@ static BOOL TestCase_TypedTextQuality() {
 	return TRUE;
 }
 
+// R35: a picture whose file did not load is refused on the way into the
+// document - it must not reach the layout. PicGdipObject already guarded the
+// load (log + NULL image, IsValid()), but nothing asked on the insert paths:
+// the layout sized the object from an unloaded image, 0xC0000005 in Release
+// and an assert in Debug. Found 2026-12-27 when the fixture prune removed
+// 7cpt.bmp and seven cases crashed instead of failing cleanly.
+// Contract pinned here: refusal is a logged FALSE without an assert, the
+// document is untouched (also when the caret sits inside a text run: the
+// command refuses before splitting the run), a batch with one dead picture is
+// refused as a whole, and a JSON paste drops the dead picture node but keeps
+// its text. Ownership: the refused object is freed by the command, as on
+// every other refused insert.
+static BOOL TestCase_InsertMissingPicture() {
+	TCHAR szPathMissingBmp[ MAX_PATH ];
+	TCHAR szPathMissingGif[ MAX_PATH ];
+	TCHAR szPathRealGif[ MAX_PATH ];
+	REG_CHECK( MakeImagePath( _T("Image\\no_such_file.bmp"), szPathMissingBmp, MAX_PATH ), "InsertMissingPicture" );
+	REG_CHECK( MakeImagePath( _T("Image\\no_such_file.gif"), szPathMissingGif, MAX_PATH ), "InsertMissingPicture" );
+	REG_CHECK( MakeImagePath( _T("Image\\dwa.GIF"), szPathRealGif, MAX_PATH ), "InsertMissingPicture" );
+	// the premise: the two paths really do not exist
+	REG_CHECK( ::GetFileAttributes( szPathMissingBmp ) == INVALID_FILE_ATTRIBUTES, "InsertMissingPicture" );
+	REG_CHECK( ::GetFileAttributes( szPathMissingGif ) == INVALID_FILE_ATTRIBUTES, "InsertMissingPicture" );
+
+	// the objects know it themselves - the public IsValid() a host can ask
+	// before building an insert
+	{
+		CStuffObjPicGdiplus objMissingBmp( szPathMissingBmp );
+		CStuffObjPicGif objMissingGif( szPathMissingGif );
+		CStuffObjPicGif objRealGif( szPathRealGif );
+		REG_CHECK( !objMissingBmp.IsValid(), "InsertMissingPicture" );
+		REG_CHECK( !objMissingGif.IsValid(), "InsertMissingPicture" );
+		REG_CHECK( objRealGif.IsValid(), "InsertMissingPicture" );
+	}
+
+	// 1. the caret inside a text run: refused, the run stays intact
+	HMEditor* pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	HMEditorGateway* pGateway = pEditor->GetGateway();
+	REG_CHECK( InsertTextAtCaret( pGateway, _T("ab") ), "InsertMissingPicture" );
+	unsigned int uCountBefore = pGateway->GetStuffObjCount();
+	unsigned int uHeightBefore = pGateway->GetCurAllStuffObjTotalHeight();
+	REG_CHECK( uCountBefore == 1, "InsertMissingPicture" );
+
+	PosObjBase* pPosObj = NULL;
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InsertMissingPicture" );
+	REG_CHECK( !pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGdiplus( szPathMissingBmp ) ), "InsertMissingPicture" );
+	REG_CHECK( !pGateway->InsertStuffObj( pPosObj, new CStuffObjPicGif( szPathMissingGif ) ), "InsertMissingPicture" );
+	pGateway->DestroyPosObj( pPosObj );
+	pPosObj = NULL;
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == uCountBefore, "InsertMissingPicture" );          // nothing entered
+	REG_CHECK( pGateway->GetCurAllStuffObjTotalHeight() == uHeightBefore, "InsertMissingPicture" );
+	REG_CHECK( CountTextChars( pGateway ) == 2, "InsertMissingPicture" );                      // "ab" still there
+	delete pEditor;
+	pEditor = NULL;
+	PumpMessages();
+
+	// 2. a batch holding one dead picture is refused as a whole (empty
+	//    document: the stone command path)
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "InsertMissingPicture" );
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InsertMissingPicture" );
+	{
+		StuffObjBase* aryObjs[ 2 ] = { new CStuffObjPicGif( szPathRealGif ), new CStuffObjPicGdiplus( szPathMissingBmp ) };
+		REG_CHECK( !pGateway->InsertStuffObjs( pPosObj, aryObjs, 2 ), "InsertMissingPicture" );
+	}
+	pGateway->DestroyPosObj( pPosObj );
+	pPosObj = NULL;
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 0, "InsertMissingPicture" );                    // the live gif did not slip in either
+	delete pEditor;
+	pEditor = NULL;
+	PumpMessages();
+
+	// 3. a JSON paste carrying a dead picture node: the text around it lands
+	std::string strJson;
+	{
+		HMEditor* pEditorSrc = NewAttachedEditor( 10, 10, 300, 150 );
+		HMEditorGateway* pGatewaySrc = pEditorSrc->GetGateway();
+		REG_CHECK( InsertTextAtCaret( pGatewaySrc, _T("ab") ), "InsertMissingPicture" );
+		REG_CHECK( pGatewaySrc->CreateCurCaretPosObj( &pPosObj ), "InsertMissingPicture" );
+		REG_CHECK( pGatewaySrc->InsertStuffObj( pPosObj, new CStuffObjPicGif( szPathRealGif ) ), "InsertMissingPicture" );
+		pGatewaySrc->DestroyPosObj( pPosObj );
+		pPosObj = NULL;
+		PumpMessages();
+		REG_CHECK( InsertTextAtCaret( pGatewaySrc, _T("cd") ), "InsertMissingPicture" );
+		REG_CHECK( ExportWholeDocument( pGatewaySrc, strJson ), "InsertMissingPicture" );
+		delete pEditorSrc;
+		PumpMessages();
+	}
+	// the exporter wrote the gif path verbatim (ASCII file name): aim it at a
+	// file that does not exist, the way a paste from another machine would
+	std::string::size_type nPosGif = strJson.find( "dwa.GIF" );
+	REG_CHECK( nPosGif != std::string::npos, "InsertMissingPicture" );
+	strJson.replace( nPosGif, 7, "gone.GIF" );
+
+	pEditor = NewAttachedEditor( 10, 10, 300, 150 );
+	pGateway = pEditor->GetGateway();
+	REG_CHECK( pGateway->CreateCurCaretPosObj( &pPosObj ), "InsertMissingPicture" );
+	REG_CHECK( pGateway->InsertJsonData( pPosObj, strJson ), "InsertMissingPicture" );          // the paste as a whole succeeds
+	pGateway->DestroyPosObj( pPosObj );
+	pPosObj = NULL;
+	PumpMessages();
+	REG_CHECK( pGateway->GetStuffObjCount() == 2, "InsertMissingPicture" );                    // "ab" and "cd", no dead picture
+	REG_CHECK( CountTextChars( pGateway ) == 4, "InsertMissingPicture" );
+	delete pEditor;
+	PumpMessages();
+	return TRUE;
+}
+
 struct RegTestCase {
 	const char* m_szName;
 	BOOL ( *m_pfnTestCase )();
@@ -3384,6 +3494,7 @@ static RegTestCase s_aryTestCases[] = {
 	{ "CaretVisibilityRule", TestCase_CaretVisibilityRule }, // the caret blinks for the keyboard focus holder only; override survives rebuilds
 	{ "CopyPasteChips",    TestCase_CopyPasteChips },    // clipboard round trip with chips in the range: paste at end, paste over selection
 	{ "TypedTextQuality",  TestCase_TypedTextQuality },  // typed text antialiased: the canvas default font realizes as a TrueType face, not a raster fallback
+	{ "InsertMissingPicture", TestCase_InsertMissingPicture }, // R35: an unloaded picture is refused on insert, never laid out; JSON paste keeps its text
 };
 
 int main() {

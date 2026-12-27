@@ -15,7 +15,7 @@ hosts use a list control for those).
 
 One DLL of **~0.5 MB** (x64 Release 493 KB, ARM64 567 KB) with no runtime
 dependency beyond Windows itself. Win32 / x64 / ARM64. A fresh `git clone`
-builds in Visual Studio 2022+ with nothing else installed, and 34 automated
+builds in Visual Studio 2022+ with nothing else installed, and 35 automated
 regression cases are the gate every change has to pass.
 
 | | Win32 RichEdit (common control) | HTML editors in an embedded browser | **HMEditor** |

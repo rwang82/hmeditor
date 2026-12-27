@@ -76,6 +76,14 @@ BOOL CCmdInsertStuffObjArrayToTxtSeg::Execute() {
 		return FALSE;
 	}
 	if ( m_bExecute ) return TRUE;
+	// refuse before the origin segment leaves the document: an object the data
+	// layer will not take (a picture whose file did not load) must not cost
+	// the text it was about to be inserted into. The destructor frees the
+	// refused objects; the origin segment is still in the document.
+	for ( unsigned int uIndexCheck = 0; uIndexCheck < m_containerStuffObj.size(); ++uIndexCheck ) {
+		if ( !HMEditorData::IsStuffObjInsertable( m_containerStuffObj[ uIndexCheck ] ) )
+			return FALSE;
+	}
 	unsigned int uCharCount;
 	StuffObjBase* pStuffObjTmp = NULL;
 	StuffObjBase* pStuffObjInsertLastOne = NULL;
