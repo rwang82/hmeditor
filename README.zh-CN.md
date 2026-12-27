@@ -182,7 +182,7 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 
 Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 `Release/Image/`(示例 EXE 从同级 `Image\` 目录加载皮肤);64 位输出目录(`x64/`、`ARM64/`)由生成后事件自动从 `Release/Image/` 拷出一份。
 
-修 bug / 功能落地后,从仓库根运行 `run_regression.cmd [ARM64|x64] [Release|Debug]`(默认 ARM64 Release):重编 DLL 与回归工程并跑全部用例,退出码 0 = 全绿;涉及销毁 / 观察者生命周期的改动再加跑 `ARM64 Debug`(Debug 开着断言,harness 会把被断言中止的用例点名报出)。
+修 bug / 功能落地后,从仓库根运行 `run_regression.cmd [ARM64|x64] [Release|Debug]`(默认 ARM64 Release):重编 DLL 与回归工程并跑全部用例,退出码 0 = all green;harness 从 EXE 同级 `Image\` 加载 `7cpt.bMp`(故意大小写混写,测扩展名不区分大小写)和 `dwa.GIF`,并在运行时生成 `reg_pic_*.bmp` 夹具——这几个文件必须留在 `Release/Image/`;涉及销毁 / 观察者生命周期的改动再加跑 `ARM64 Debug`(Debug 开着断言,harness 会把被断言中止的用例点名报出)。
 
 ## 仓库结构
 
