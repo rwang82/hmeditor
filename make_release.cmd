@@ -58,10 +58,12 @@ if errorlevel 1 (
     echo HMEditor: hmeditor.dll copy failed
     exit /b 1
 )
-rem only what the demo loads at runtime ( the output Image\ also holds
-rem untracked test fixtures, some with non-ASCII names )
+rem Keep regression fixtures out of the Demo package.
 mkdir "%OUT%\Image" 2>nul
-for %%F in (SCrollBarPic.png _7cpt.bmp baiqiu.gIf) do copy /y "Release\Image\%%F" "%OUT%\Image\" >nul
+for %%F in (SCrollBarPic.png _7cpt.bmp baiqiu.gIf) do (
+    copy /y "%~1\Release\Image\%%F" "%OUT%\Image\" >nul
+    if errorlevel 1 exit /b 1
+)
 for %%F in (README.md README.zh-CN.md LICENSE) do copy /y "%%F" "%OUT%\" >nul
 > "%OUT%\HOW-TO-RUN.txt" (
     echo HMEditor demo %VERSION% - %~1 build

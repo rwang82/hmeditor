@@ -67,4 +67,6 @@ jobs:
           path: |
             x64/Release/Demo.exe
             x64/Release/hmeditor.dll
-            x64/Release/Image/
+            x64/Release/Image/SCrollBarPic.png
+            x64/Release/Image/_7cpt.bmp
+            x64/Release/Image/baiqiu.gIf

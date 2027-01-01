@@ -253,14 +253,14 @@ Online: **[rwang82.github.io/hmeditor](https://rwang82.github.io/hmeditor/)** (s
 ## Building
 
 Open `hmeditor.sln` in **Visual Studio 2026** (toolset **v145**; Win32, x64
-and ARM64; Unicode) and build. Six projects:
+and ARM64; Unicode) and build. Five projects:
 
 | Project | Output |
 |---|---|
 | `hmeditor` | the DLL + import lib |
 | `Demo` | chat host: the engine drives the input box (it grows with the text), the host's own `CChatList` draws the transcript (send = `ExportDataJson` → host parses the JSON → bubble); icon toolbar with tooltips, drag-drop, custom hyperlink + @mention objects |
-| `Sample` | minimal host |
-| `TestHMEditorPhyCaret`, `TestHMScrollBar` | standalone component tests (compile the sources directly, no DLL dependency) |
+| [Sample](Test/Sample/Sample.cpp) | Minimal resizable editor. Set Sample as the startup project and press F5. Only Sample.exe and hmeditor.dll are needed. |
+| `TestHMScrollBar` | Standalone scrollbar test (compiles the sources directly, no DLL dependency) |
 | `HMEditorRegression` | automated regression harness: drives real editor instances on a hidden host window; exit code = failed-case count |
 
 **Prerequisite**: nothing beyond Visual Studio 2022 (Desktop development
@@ -269,10 +269,10 @@ with C++) and the Windows SDK. The one third-party dependency,
 under `ThirdParty/jsoncpp/` and compiled straight into the DLL, so a fresh
 `git clone` opens and builds as is.
 
-Runtime skin/image resources for the demos live in `Debug/Image/` and
-`Release/Image/` at the repository root (the demo EXEs load skins from an
-`Image\` folder beside them); the 64-bit output directories (`x64/`,
-`ARM64/`) get their copy from `Release/Image/` via a post-build event.
+Keep the five source images in `Resources/Image/`. On all platforms MSBuild
+copies each project's images into `Image/` beside its executable. Demo needs
+`SCrollBarPic.png`, `_7cpt.bmp` and `baiqiu.gIf`. TestHMScrollBar only needs
+`SCrollBarPic.png`. Sample and the DLL need no image files.
 
 After every bug fix / feature lands, run `run_regression.cmd [ARM64|x64]
 [Release|Debug]` from the repository root (ARM64 Release by default): it
@@ -280,7 +280,7 @@ rebuilds the DLL and the regression project and runs every case — exit
 code 0 = all green. The harness loads `Image\7cpt.bMp` (yes, with that
 spelling - it checks that extensions match case-insensitively) and
 `Image\dwa.GIF` from beside its EXE, and generates its `reg_pic_*.bmp`
-fixtures at run time, so those files must stay in `Release/Image/`. For changes touching destruction / observer lifetimes
+fixtures at run time. For changes touching destruction / observer lifetimes
 run the `ARM64 Debug` gate as well (asserts are live there; the harness
 reports an assert-aborted case by name).
 
@@ -292,10 +292,10 @@ reports an assert-aborted case by name).
 | `ThirdParty/jsoncpp/` | the only third-party dependency, vendored (headers + three .cpp files) |
 | `Demo/` | chat integration demo — input box (engine) + transcript (host-drawn `CChatList`), custom objects, OLE drag-drop |
 | `Test/Sample/` | minimal host application |
-| `Test/TestHMEditorPhyCaret/`, `Test/TestHMScrollBar/` | component tests |
+| `Test/TestHMScrollBar/` | Scrollbar test |
 | `Test/HMEditorRegression/` | automated regression harness project |
 | `doc/` | four documents (Chinese), split as in the [documentation guide](#documentation-guide) |
-| `Debug/Image/`, `Release/Image/` | runtime skin resources for the demo hosts |
+| `Resources/Image/` | Demo images, scrollbar skin and regression fixtures |
 
 ## Platform & Dependencies
 

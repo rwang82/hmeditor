@@ -15,7 +15,7 @@ build, verify and land a change; the longer "why" lives in `doc/Design.md` and
 - From a command line: `build_demo.cmd [x64|ARM64|Win32] [Release|Debug]`
   builds the DLL and the Demo and tells you where `Demo.exe` landed. The demo
   loads its pictures and scrollbar skin from the `Image\` folder next to the
-  EXE (a post-build step copies `Release\Image\` there).
+  EXE (MSBuild copies the required files from `Resources/Image/`).
 - CI (`.github/workflows/ci.yml`) runs on every push and pull request on a
   `windows-latest` runner: `run_regression.cmd x64 Release`, then the Demo build.
 

@@ -1,287 +1,125 @@
-// Sample.cpp : Defines the entry point for the application.
-//
-
+// Minimal single-editor Win32 host. See Demo for chat-specific UI.
 #include "stdafx.h"
-#include "Sample.h"
+#include <gdiplus.h>
 #include "ScrollDecorator/HMEditorScrollable.h"
-#include "ScrollDecorator/HMSBIADefault.h"
 #include "HMEditor.h"
 
-//
-// GDI+
-Gdiplus::GdiplusStartupInput m_gdiplusStartupInput;
-ULONG_PTR m_gdiplusToken;
-//
-HMEditorScrollable g_instanceEditor;
-BOOL InitHMEditor( HWND hWndAttach, HMEditorScrollable* pHMEditor );
-void UninitHMEditor( HMEditorScrollable* pHMEditor );
+// Use system colors and buttons so the sample needs no image files.
+class SystemScrollBar : public HMScrollBarImageAdaptorBase {
+public:
+	BOOL CalcWidthRaw( unsigned int& width ) override { width = GetSystemMetrics( SM_CXVSCROLL ); return TRUE; }
+	BOOL CalcBtnStartThick( unsigned int& height ) override { height = GetSystemMetrics( SM_CYVSCROLL ); return TRUE; }
+	BOOL CalcBtnEndThick( unsigned int& height ) override { return CalcBtnStartThick( height ); }
 
-//
-#define MAX_LOADSTRING 100
-
-// Global Variables:
-HINSTANCE hInst;								// current instance
-TCHAR szTitle[MAX_LOADSTRING];					// The title bar text
-TCHAR szWindowClass[MAX_LOADSTRING];			// the main window class name
-
-// Forward declarations of functions included in this code module:
-ATOM				MyRegisterClass(HINSTANCE hInstance);
-BOOL				InitInstance(HINSTANCE, int);
-LRESULT CALLBACK	WndProc(HWND, UINT, WPARAM, LPARAM);
-INT_PTR CALLBACK	About(HWND, UINT, WPARAM, LPARAM);
-
-int APIENTRY _tWinMain(HINSTANCE hInstance,
-                     HINSTANCE hPrevInstance,
-                     LPTSTR    lpCmdLine,
-                     int       nCmdShow)
-{
-	UNREFERENCED_PARAMETER(hPrevInstance);
-	UNREFERENCED_PARAMETER(lpCmdLine);
-	
-	// START GDI+ SUB SYSTEM
-	GdiplusStartup(&m_gdiplusToken, &m_gdiplusStartupInput, NULL);
-
- 	// TODO: Place code here.
-	MSG msg;
-	HACCEL hAccelTable;
-
-	// Initialize global strings
-	LoadString(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
-	LoadString(hInstance, IDC_SAMPLE, szWindowClass, MAX_LOADSTRING);
-	MyRegisterClass(hInstance);
-
-	// Perform application initialization:
-	if (!InitInstance (hInstance, nCmdShow))
-	{
-		return FALSE;
+	void DrawScrollBar( HDC dc, HMScrollBar* bar ) override {
+		RECT rc;
+		_GetBkRect( rc, bar );
+		FillRect( dc, &rc, GetSysColorBrush( COLOR_SCROLLBAR ) );
+		_GetBtnStartRect( rc, bar );
+		DrawFrameControl( dc, &rc, DFC_SCROLL, DFCS_SCROLLUP | ( _GetBtnStartState( bar ) == EBTNSTATE_PRE ? DFCS_PUSHED : 0 ) );
+		_GetBtnEndRect( rc, bar );
+		DrawFrameControl( dc, &rc, DFC_SCROLL, DFCS_SCROLLDOWN | ( _GetBtnEndState( bar ) == EBTNSTATE_PRE ? DFCS_PUSHED : 0 ) );
+		if ( _GetBtnThumbRect( rc, bar ) )
+			DrawFrameControl( dc, &rc, DFC_BUTTON, DFCS_BUTTONPUSH );
 	}
+};
 
-	hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_SAMPLE));
-
-	// Main message loop:
-	while (GetMessage(&msg, NULL, 0, 0))
-	{
-		if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-		{
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
-		}
-	}
-
-	UninitHMEditor( &g_instanceEditor );
-
-	// release all GDI+ images held by HMEditor.dll before GDI+ shutdown.
-	HMEditorShutdown();
-	Gdiplus::GdiplusShutdown( m_gdiplusToken );
-
-	return (int) msg.wParam;
-}
-
-
-
-//
-//  FUNCTION: MyRegisterClass()
-//
-//  PURPOSE: Registers the window class.
-//
-//  COMMENTS:
-//
-//    This function and its usage are only necessary if you want this code
-//    to be compatible with Win32 systems prior to the 'RegisterClassEx'
-//    function that was added to Windows 95. It is important to call this function
-//    so that the application will get 'well formed' small icons associated
-//    with it.
-//
-ATOM MyRegisterClass(HINSTANCE hInstance)
-{
-	WNDCLASSEX wcex;
-
-	wcex.cbSize = sizeof(WNDCLASSEX);
-
-	wcex.style			= CS_HREDRAW | CS_VREDRAW;
-	wcex.lpfnWndProc	= WndProc;
-	wcex.cbClsExtra		= 0;
-	wcex.cbWndExtra		= 0;
-	wcex.hInstance		= hInstance;
-	wcex.hIcon			= LoadIcon(hInstance, MAKEINTRESOURCE(IDI_SAMPLE));
-	wcex.hCursor		= LoadCursor(NULL, IDC_ARROW);
-	wcex.hbrBackground	= (HBRUSH)(COLOR_WINDOW+1);
-	wcex.lpszMenuName	= MAKEINTRESOURCE(IDC_SAMPLE);
-	wcex.lpszClassName	= szWindowClass;
-	wcex.hIconSm		= LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
-
-	return RegisterClassEx(&wcex);
-}
-
-//
-//   FUNCTION: InitInstance(HINSTANCE, int)
-//
-//   PURPOSE: Saves instance handle and creates main window
-//
-//   COMMENTS:
-//
-//        In this function, we save the instance handle in a global variable and
-//        create and display the main program window.
-//
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
-{
-   HWND hWnd;
-
-   hInst = hInstance; // Store instance handle in our global variable
-
-   hWnd = CreateWindow(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
-      CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, NULL, NULL, hInstance, NULL);
-
-   if (!hWnd)
-   {
-      return FALSE;
-   }
-
-   InitHMEditor( hWnd, &g_instanceEditor );
-
-   ShowWindow(hWnd, nCmdShow);
-   UpdateWindow(hWnd);
-
-   return TRUE;
-}
-
-//
-//  FUNCTION: WndProc(HWND, UINT, WPARAM, LPARAM)
-//
-//  PURPOSE:  Processes messages for the main window.
-//
-//  WM_COMMAND	- process the application menu
-//  WM_PAINT	- Paint the main window
-//  WM_DESTROY	- post a quit message and return
-//
-//
-LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
-{
-	int wmId, wmEvent;
+static LRESULT CALLBACK WndProc( HWND wnd, UINT msg, WPARAM wp, LPARAM lp ) {
+	HMEditorScrollable* editor = reinterpret_cast<HMEditorScrollable*>( GetWindowLongPtr( wnd, GWLP_USERDATA ) );
 	PAINTSTRUCT ps;
-	HDC hdc;
-	BOOL bEatWndMsg = FALSE;
+	RECT rc;
+	BOOL handled = FALSE;
+	LRESULT result;
 
-	switch (message)
-	{
-	case WM_IME_STARTCOMPOSITION:
-	case WM_LBUTTONDOWN:
-	case WM_LBUTTONUP:
-	case WM_RBUTTONDOWN:
-	case WM_MOUSEMOVE:
-	case WM_MOUSEWHEEL:
-	case WM_SETFOCUS:
-	case WM_KILLFOCUS:
-	case WM_KEYDOWN:
-	case WM_CHAR:
-	case WM_SETCURSOR:
+	if ( msg == WM_CREATE ) {
+		editor = static_cast<HMEditorScrollable*>( reinterpret_cast<CREATESTRUCT*>( lp )->lpCreateParams );
+		SetWindowLongPtr( wnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>( editor ) );
+		editor->AttachWindow( wnd );
+		editor->GetGateway()->SetEnterNeedCtrl( FALSE );
+		return 0;
+	}
+	if ( !editor )
+		return DefWindowProc( wnd, msg, wp, lp );
+
+	switch ( msg ) {
+	case WM_SIZE:
+		if ( wp != SIZE_MINIMIZED ) {
+			GetClientRect( wnd, &rc );
+			if ( rc.right > 0 && rc.bottom > 0 ) {
+				editor->Move( 0, 0, rc.right, rc.bottom );
+				InvalidateRect( wnd, NULL, FALSE );
+			}
+		}
+		return 0;
+	case WM_PAINT:
+		BeginPaint( wnd, &ps );
+		editor->UpdateView( ps.hdc, ps.rcPaint );
+		EndPaint( wnd, &ps );
+		return 0;
+	case WM_DESTROY:
+		SetWindowLongPtr( wnd, GWLP_USERDATA, 0 );
+		PostQuitMessage( 0 );
+		return 0;
+	case WM_KEYDOWN: case WM_CHAR:
+	case WM_IME_STARTCOMPOSITION: case WM_IME_COMPOSITION: case WM_IME_ENDCOMPOSITION:
+	case WM_IME_NOTIFY: case WM_IME_REQUEST: case WM_IME_SETCONTEXT:
+	case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_RBUTTONDOWN:
+	case WM_MOUSEMOVE: case WM_MOUSEWHEEL: case WM_SETCURSOR:
+	case WM_SETFOCUS: case WM_KILLFOCUS:
 	case WM_HMEDITOR_DRAWGIFTRIGGER:
 	case WM_HMEDITOR_PHYCARET_BLINK1FRAME:
 	case WM_HMEDITOR_PHYCARET_DRAW2ORIGIN:
-		{
-			WndMsgSinkBase* pWndMsgSink = g_instanceEditor.GetWndMsgSink();
-			LRESULT lRes;
-			
-			bEatWndMsg = FALSE;
-			lRes = pWndMsgSink->OnWndMsg( hWnd, message, wParam, lParam, &bEatWndMsg );
-			if ( bEatWndMsg )
-				return lRes;
-		}
-		break;
-	default:
+		result = editor->GetWndMsgSink()->OnWndMsg( wnd, msg, wp, lp, &handled );
+		if ( handled )
+			return result;
 		break;
 	}
-	
-	switch (message)
-	{
-	case WM_SIZE:
-		{
-			RECT rcClient;
-
-			::GetClientRect( hWnd, &rcClient );
-			g_instanceEditor.Move( rcClient.left + 30, rcClient.top + 35, 300, 300 );
-		}
-	case WM_COMMAND:
-		wmId    = LOWORD(wParam);
-		wmEvent = HIWORD(wParam);
-		// Parse the menu selections:
-		switch (wmId)
-		{
-		case IDM_ABOUT:
-			DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
-			break;
-		case IDM_EXIT:
-			DestroyWindow(hWnd);
-			break;
-		default:
-			return DefWindowProc(hWnd, message, wParam, lParam);
-		}
-		break;
-	case WM_PAINT:
-		hdc = BeginPaint(hWnd, &ps);
-		// TODO: Add any drawing code here...
-		EndPaint(hWnd, &ps);
-		break;
-	case WM_DESTROY:
-		PostQuitMessage(0);
-		break;
-	default:
-		return DefWindowProc(hWnd, message, wParam, lParam);
-	}
-	return 0;
+	return DefWindowProc( wnd, msg, wp, lp );
 }
 
-// Message handler for about box.
-INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
-{
-	UNREFERENCED_PARAMETER(lParam);
-	switch (message)
-	{
-	case WM_INITDIALOG:
-		return (INT_PTR)TRUE;
+static int RunSample( HINSTANCE instance, int show ) {
+	SystemScrollBar scrollBar;
+	HMEditorScrollable editor;
+	WNDCLASS wc = {};
+	HWND wnd;
+	MSG msg;
+	BOOL status;
+	POINT start = { 2, 2 };
 
-	case WM_COMMAND:
-		if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)
-		{
-			EndDialog(hDlg, LOWORD(wParam));
-			return (INT_PTR)TRUE;
-		}
-		break;
+	wc.hInstance = instance;
+	wc.lpszClassName = _T("HMEditorSample");
+	wc.lpfnWndProc = WndProc;
+	wc.hCursor = LoadCursor( NULL, IDC_IBEAM );
+	if ( !RegisterClass( &wc ) )
+		return 1;
+
+	editor.SetScrollBarImageAdaptor( &scrollBar );
+	wnd = CreateWindow( wc.lpszClassName, _T("HMEditor Sample"), WS_OVERLAPPEDWINDOW,
+		CW_USEDEFAULT, CW_USEDEFAULT, 640, 360, NULL, NULL, instance, &editor );
+	if ( !wnd )
+		return 1;
+
+	ShowWindow( wnd, show );
+	UpdateWindow( wnd );
+	editor.GetGateway()->HoldKeyboardInputFocus();
+	editor.GetGateway()->SetNewCaretPos( start );
+	while ( ( status = GetMessage( &msg, NULL, 0, 0 ) ) > 0 ) {
+		TranslateMessage( &msg );
+		DispatchMessage( &msg );
 	}
-	return (INT_PTR)FALSE;
+	return status == -1 ? 1 : static_cast<int>( msg.wParam );
 }
 
-BOOL InitHMEditor( HWND hWndAttach, HMEditorScrollable* pHMEditor ) {
-	if ( !pHMEditor ) 
-		return FALSE;
-	TCHAR szFilePath[MAX_PATH];
-	TCHAR* pPosBackSlash = NULL;
-	HMScrollBarImageAdaptorBase* pImageAdaptor = NULL;
+int APIENTRY _tWinMain( HINSTANCE instance, HINSTANCE, LPTSTR, int show ) {
+	Gdiplus::GdiplusStartupInput input;
+	ULONG_PTR token;
+	int result;
 
-	// create HMEditor
-	if ( !::GetModuleFileName( NULL, szFilePath, MAX_PATH ) ) {
-		return FALSE;
-	}
-	pPosBackSlash = _tcsrchr( szFilePath, _T('\\') );
-	_tcsncpy_s( pPosBackSlash+1, _countof( szFilePath ) - ( pPosBackSlash + 1 - szFilePath ), _T("Image\\SCrollBarPic.png"), _TRUNCATE );
-	pImageAdaptor = new HMSBIADefault( szFilePath );
-	//
-	pHMEditor->SetScrollBarImageAdaptor( pImageAdaptor );
-	pHMEditor->AttachWindow( hWndAttach );
-	pHMEditor->Move( 25, 10, 100, 100 );
-	pHMEditor->GetGateway()->SetEnterNeedCtrl( FALSE );
-
-	return TRUE;
-}
-
-void UninitHMEditor( HMEditorScrollable* pHMEditor ) {
-	HMScrollBarImageAdaptorBase* pImageAdaptor = NULL;
-	if ( !pHMEditor )
-		return;
-	
-	pImageAdaptor = pHMEditor->SetScrollBarImageAdaptor( NULL );
-	if ( pImageAdaptor ) {
-		delete pImageAdaptor;
-		pImageAdaptor = NULL;
-	}
+	if ( Gdiplus::GdiplusStartup( &token, &input, NULL ) != Gdiplus::Ok )
+		return 1;
+	// Destroy the editor and its adapter before releasing DLL and GDI+ resources.
+	result = RunSample( instance, show );
+	HMEditorShutdown();
+	Gdiplus::GdiplusShutdown( token );
+	return result;
 }

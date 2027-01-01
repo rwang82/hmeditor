@@ -5,19 +5,9 @@
 *.aps
 .DS_Store
 
-# per-project build intermediates
-hmeditor/Debug/
-hmeditor/Release/
-Demo/Debug/
-Demo/Release/
-Test/*/Debug/
-Test/*/Release/
-
-# root build outputs (keep runtime Image resources)
-Debug/*
-!Debug/Image/
-Release/*
-!Release/Image/
+# Build outputs and intermediates at any depth
+Debug/
+Release/
 
 # misc
 *.log

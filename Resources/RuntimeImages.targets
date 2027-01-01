@@ -1,0 +1,10 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Each host lists only the file names it loads from Image beside its EXE. -->
+  <PropertyGroup>
+    <RuntimeImageDir>$(MSBuildThisFileDirectory)Image\</RuntimeImageDir>
+  </PropertyGroup>
+  <Target Name="CopyRuntimeImages" AfterTargets="Build">
+    <Copy SourceFiles="@(RuntimeImage->'$(RuntimeImageDir)%(Identity)')"
+          DestinationFolder="$(TargetDir)Image" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

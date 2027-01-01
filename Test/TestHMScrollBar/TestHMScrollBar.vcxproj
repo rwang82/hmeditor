@@ -162,9 +162,6 @@
       <SubSystem>Windows</SubSystem>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>
-    <PostBuildEvent>
-      <Command>xcopy /y /d /i "$(SolutionDir)Release\Image\*" "$(OutDir)Image\"</Command>
-    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
     <ClCompile>
@@ -183,9 +180,6 @@
       <SubSystem>Windows</SubSystem>
       <TargetMachine>MachineARM64</TargetMachine>
     </Link>
-    <PostBuildEvent>
-      <Command>xcopy /y /d /i "$(SolutionDir)Release\Image\*" "$(OutDir)Image\"</Command>
-    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
@@ -226,9 +220,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>
-    <PostBuildEvent>
-      <Command>xcopy /y /d /i "$(SolutionDir)Release\Image\*" "$(OutDir)Image\"</Command>
-    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
     <ClCompile>
@@ -249,9 +240,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <TargetMachine>MachineARM64</TargetMachine>
     </Link>
-    <PostBuildEvent>
-      <Command>xcopy /y /d /i "$(SolutionDir)Release\Image\*" "$(OutDir)Image\"</Command>
-    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\hmeditor\ScrollDecorator\HMSBDefs.cpp" />
@@ -296,6 +284,10 @@
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ItemGroup>
+    <RuntimeImage Include="SCrollBarPic.png" />
+  </ItemGroup>
   <ImportGroup Label="ExtensionTargets">
+    <Import Project="..\..\Resources\RuntimeImages.targets" />
   </ImportGroup>
 </Project>

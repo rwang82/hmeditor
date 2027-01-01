@@ -168,21 +168,21 @@ class CStuffObjLinkAddr : public CStuffObjTxtSeg {  // 超链接(来自 Demo)
 
 ## 构建
 
-用 **Visual Studio 2026** 打开 `hmeditor.sln`(工具集 **v145**,平台 Win32 / x64 / ARM64,Unicode)直接编。共 6 个工程:
+用 **Visual Studio 2026** 打开 `hmeditor.sln`(工具集 **v145**,平台 Win32 / x64 / ARM64,Unicode)直接编。共 5 个工程:
 
 | 工程 | 产物 |
 |---|---|
 | `hmeditor` | DLL + 导入库 |
 | `Demo` | 聊天宿主示例:引擎只管输入框(随内容增高),上方的消息列表是宿主自绘的 `CChatList`(发送 = `ExportDataJson` → 宿主解析 JSON → 气泡);图标工具栏带 tooltip、拖放、自定义超链接 + @mention 对象 |
-| `Sample` | 最小宿主 |
-| `TestHMEditorPhyCaret`、`TestHMScrollBar` | 独立组件测试(直编源码,不依赖 DLL) |
+| [Sample](Test/Sample/Sample.cpp) | 最小接入示例，编辑区随窗口缩放。将 Sample 设为启动项目，按 F5 运行。只需 Sample.exe 和 hmeditor.dll。 |
+| `TestHMScrollBar` | 滚动条独立测试(直编源码,不依赖 DLL) |
 | `HMEditorRegression` | 自动回归测试:隐藏宿主窗口驱动真实编辑器实例,退出码 = 失败用例数 |
 
 **前置条件**:Visual Studio 2022(“使用 C++ 的桌面开发”)和 Windows SDK,再无其他。唯一的第三方依赖 [jsoncpp](https://github.com/open-source-parsers/jsoncpp) 1.9.6 已随仓库放在 `ThirdParty/jsoncpp/`,直接编进 DLL——`git clone` 下来打开解决方案就能编。
 
-Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 `Release/Image/`(示例 EXE 从同级 `Image\` 目录加载皮肤);64 位输出目录(`x64/`、`ARM64/`)由生成后事件自动从 `Release/Image/` 拷出一份。
+5 张源图片统一放在 `Resources/Image/`。所有平台构建时，MSBuild 会将各工程所需的文件复制到 EXE 同级的 `Image/` 目录。Demo 使用 `SCrollBarPic.png`、`_7cpt.bmp` 和 `baiqiu.gIf`，TestHMScrollBar 只使用 `SCrollBarPic.png`。Sample 和 DLL 均不依赖外部图片。
 
-修 bug / 功能落地后,从仓库根运行 `run_regression.cmd [ARM64|x64] [Release|Debug]`(默认 ARM64 Release):重编 DLL 与回归工程并跑全部用例,退出码 0 = all green;harness 从 EXE 同级 `Image\` 加载 `7cpt.bMp`(故意大小写混写,测扩展名不区分大小写)和 `dwa.GIF`,并在运行时生成 `reg_pic_*.bmp` 夹具——这几个文件必须留在 `Release/Image/`;涉及销毁 / 观察者生命周期的改动再加跑 `ARM64 Debug`(Debug 开着断言,harness 会把被断言中止的用例点名报出)。
+修 bug / 功能落地后,从仓库根运行 `run_regression.cmd [ARM64|x64] [Release|Debug]`(默认 ARM64 Release):重编 DLL 与回归工程并跑全部用例,退出码 0 = all green;harness 从 EXE 同级 `Image\` 加载 `7cpt.bMp`(故意大小写混写,测扩展名不区分大小写)和 `dwa.GIF`,并在运行时生成 `reg_pic_*.bmp` 测试图片。涉及销毁 / 观察者生命周期的改动再加跑 `ARM64 Debug`(Debug 开着断言,harness 会把被断言中止的用例点名报出)。
 
 ## 仓库结构
 
@@ -192,10 +192,10 @@ Demo 的运行时皮肤/图片资源源目录在仓库根的 `Debug/Image/` 与 
 | `ThirdParty/jsoncpp/` | 唯一的第三方依赖,随仓库带入(头文件 + 三个 .cpp) |
 | `Demo/` | 聊天集成示例——输入框(引擎)+ 消息列表(宿主自绘 `CChatList`)、自定义对象、OLE 拖放 |
 | `Test/Sample/` | 最小宿主程序 |
-| `Test/TestHMEditorPhyCaret/`、`Test/TestHMScrollBar/` | 组件测试 |
+| `Test/TestHMScrollBar/` | 滚动条测试 |
 | `Test/HMEditorRegression/` | 自动回归测试工程 |
 | `doc/` | 文档(API 中英两版,其余中文),分工见[文档导航](#文档导航) |
-| `Debug/Image/`、`Release/Image/` | Demo 宿主的运行时皮肤资源 |
+| `Resources/Image/` | Demo 图片、滚动条皮肤和回归测试图片 |
 
 ## 平台与依赖
 
